@@ -1,0 +1,78 @@
+# 檔案分工規則：誰能改哪些檔案
+
+> 每個人在 GitHub 上都有權限改所有檔案，但**為了避免衝突，請只改自己負責的部分**。
+> 要改別人的東西，**先在群組講**，對方同意再改。
+
+---
+
+## 1. 各自負責的資料夾（自己的就放心改）
+
+| 負責人 | 可以自由改的資料夾 | 內容 |
+|---|---|---|
+| **A** 玩家 | `Assets/_Game/Player/` | 移動、跳躍、衝刺、彈刀、血量、測試射擊台 |
+| **B** 武器 | `Assets/_Game/Weapons/` | 三把武器、大招、走廊選武器 |
+| **C** Boss | `Assets/_Game/Boss/` | Boss 狀態機、招式、子彈 |
+| **D** 整合 | `Assets/_Game/UI/`<br>`Assets/_Game/Core/`<br>`Assets/_Game/Scenes/`（正式場景） | 血條、選單、共用程式、正式關卡 |
+| **每個人** | `Assets/_Game/Scenes/Test/Test_自己代號.unity` | 自己的測試場景，**只動自己那個** |
+
+---
+
+## 2. 共用區（可以加東西，改之前先講）
+
+| 位置 | 規則 |
+|---|---|
+| `Assets/_Game/Art/` | 可以新增圖片。**不要刪除或改名別人放的圖**（會讓引用壞掉） |
+| `Assets/_Game/Audio/` | 同上，可以新增音效 |
+| `Assets/_Game/Core/` | D 負責。別人需要新增共用介面或事件時，**先在群組講**再加，並告訴 D |
+| `README.md`、`TEAM_RULES.md` | 規則有變動時，大家討論後再改 |
+
+---
+
+## 3. 要先問過全隊才能動
+
+這些是整個專案的設定，改錯會影響所有人：
+
+| 位置 | 內容 | 為什麼要小心 |
+|---|---|---|
+| `Assets/Settings/` | 輸入按鍵設定（InputSystem_Actions）、畫面渲染設定 | 改按鍵會影響所有人的操作 |
+| `ProjectSettings/` | Unity 專案設定（圖層、物理、Tag 等） | 在 Unity 裡改 Project Settings 就會改到這裡 |
+| `Packages/` | 安裝的套件 | 在 Unity 裡裝新套件就會改到這裡，所有人都要跟著裝 |
+| `.gitignore` | 決定哪些檔案不上傳 | 改錯可能把幾 GB 的暫存檔傳上去 |
+
+> 例如：想新增一個「大招」按鍵、新增 Layer、安裝新套件 → **先在群組講**。
+
+---
+
+## 4. 絕對不要手動改
+
+| 檔案 | 說明 |
+|---|---|
+| `Library/`、`Temp/`、`Logs/`、`UserSettings/` | Unity 自動產生的暫存，不會上傳 |
+| `*.csproj`、`*.sln` | Unity 自動產生的程式專案檔，不會上傳 |
+| `.meta` 檔 | Unity 自動管理。**不要手動改或刪**，但**一定要跟著一起 Commit** |
+| `Assets/Welcome/` | 範本附的歡迎頁，不用管 |
+
+---
+
+## 5. 重要規則
+
+1. **不要在 github.com 網頁上直接改檔案**。一律在自己電腦的 Unity 改，再用 GitHub Desktop 上傳。
+2. **搬移、改名、刪除檔案要在 Unity 的 Project 面板做**，不要在檔案總管做（不然 `.meta` 會壞）。
+3. **場景檔（.unity）兩個人同時改一定會衝突**，所以正式場景只有 D 改。其他人把東西做成 **Prefab** 交給 D。
+4. **每天開工前**：GitHub Desktop 按 Fetch origin → Pull。
+5. **做完一小段就上傳**：寫清楚的 Summary → Commit → Push。不要累積好幾天。
+6. Push 時如果要求先 Pull，就先 Pull 再 Push。出現 **conflict（衝突）** 時不要亂按，截圖到群組一起處理。
+
+---
+
+## 6. 需要用到別人的東西時
+
+| 情況 | 做法 |
+|---|---|
+| 要讓 Boss 打玩家 | C 對玩家呼叫 `TakeDamage(new DamageInfo(...))`，不需要改 A 的檔案 |
+| 要讓子彈能被彈刀 | C 的子彈實作 `IParryable`，參考 `Player/Testing/TestProjectile.cs` |
+| 要讓武器傷害累積大招 | B 呼叫 `GameEvents.RaisePlayerDamageDealt(傷害)` |
+| 要顯示血條 | D 監聽 `GameEvents.PlayerHealthChanged`、`BossHealthChanged` |
+| 真的需要改別人的程式 | 在群組講，請負責人改，或對方同意後再改 |
+
+> 原則：**透過 `Core/` 裡的共用介面和事件溝通，不要直接改別人的程式。**

@@ -8,6 +8,8 @@
 - 輸入使用新版 Input System（`Assets/Settings/InputSystem_Actions.inputactions`）
 
 ## 分工與資料夾
+> 詳細的「誰能改哪些檔案」規則請看 **[TEAM_RULES.md](TEAM_RULES.md)**。
+
 所有我們自己的東西都放在 `Assets/_Game/` 底下：
 
 | 資料夾 | 負責人 | 內容 |
