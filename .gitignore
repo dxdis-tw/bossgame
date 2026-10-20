@@ -1,0 +1,49 @@
+# Unity 自動產生的資料夾（每台電腦會自己重建，不要上傳）
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 資產商店工具
+/[Aa]ssets/AssetStoreTools*
+
+# Visual Studio / Rider / VS Code 自動產生的檔案
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# 除錯符號與當機紀錄
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-buildid.txt
+
+# 建置輸出
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# 系統檔
+.DS_Store
+Thumbs.db
+desktop.ini
