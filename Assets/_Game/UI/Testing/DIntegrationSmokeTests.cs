@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
 /// <summary>透過 -dIntegrationTests 執行實際 Play Mode 驗證；一般遊玩不會啟動。</summary>
@@ -93,6 +94,47 @@ public static class DIntegrationSmokeTests
         Click(hud, "Resume");
         Check(flow.State == GameFlowState.Battle && !hud.PauseVisible, "Resume returns to battle");
         Check(Time.timeScale == 1f && flow.ActiveStage.GetComponentInChildren<PlayerParry>().enabled, "Resume restores time and parry");
+
+        // 由 Input System 收到按鍵，再經過實際 Update 切換流程，不直接呼叫 TogglePause。
+        var keyboard = InputSystem.AddDevice<Keyboard>("DIntegrationTestKeyboard");
+        var gamepad = InputSystem.AddDevice<Gamepad>("DIntegrationTestGamepad");
+        try
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            Check(flow.State == GameFlowState.Paused && hud.PauseVisible && Time.timeScale == 0f,
+                "Escape input pauses gameplay");
+            yield return null;
+            Check(flow.State == GameFlowState.Paused, "Held Escape does not repeatedly toggle pause");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            Check(flow.State == GameFlowState.Battle && Time.timeScale == 1f,
+                "Second Escape press resumes gameplay");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+
+            InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.Start));
+            yield return null;
+            Check(flow.State == GameFlowState.Paused && hud.PauseVisible && Time.timeScale == 0f,
+                "Gamepad Start input pauses gameplay");
+            yield return null;
+            Check(flow.State == GameFlowState.Paused, "Held Start does not repeatedly toggle pause");
+            InputSystem.QueueStateEvent(gamepad, new GamepadState());
+            yield return null;
+            InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.Start));
+            yield return null;
+            Check(flow.State == GameFlowState.Battle && Time.timeScale == 1f,
+                "Second Start press resumes gameplay");
+            InputSystem.QueueStateEvent(gamepad, new GamepadState());
+            yield return null;
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(gamepad);
+        }
 
         var oldStage = flow.ActiveStage;
         sandbox.Win();
