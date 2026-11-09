@@ -1,6 +1,6 @@
 # D 視覺素材來源
 
-- `ArenaBackdrop.png`：2026-11-10 使用 OpenAI 內建 imagegen 生圖，作為標題與遠景背景。原圖保留於生圖輸出資料夾，專案使用此處副本。沒有以生圖取代玩家或 Boss 的玩法資產。
+- `ArenaBackdrop.png`：2026-11-10 使用 OpenAI 內建 imagegen 生圖，舊版標題與遠景背景（保留作為參考）。原圖保留於生圖輸出資料夾，專案使用此處副本。沒有以生圖取代玩家或 Boss 的玩法資產。
 - `../Fonts/Bellefair-Regular.ttf`：[Google Fonts / Bellefair](https://github.com/google/fonts/tree/main/ofl/bellefair)，OFL 授權附於 `Bellefair-LICENSE.txt`。
 - `../Fonts/Rajdhani-Medium.ttf`：[Google Fonts / Rajdhani](https://github.com/google/fonts/tree/main/ofl/rajdhani)，OFL 授權附於 `Rajdhani-LICENSE.txt`。
 - 介面邊框、漸層、血條與焦點回饋由 Unity UI 程式繪製。
@@ -15,3 +15,7 @@ Composition: widescreen 16:9 landscape, 1920x1080 or larger. Left 45 percent ver
 Lighting and palette: charcoal blue-black, desaturated mineral teal fog, antique warm gold highlights, subdued bone-colored moonlight. Moody, elegant, high contrast focus on right; no saturated neon.
 Constraints: artwork only, edge-to-edge, absolutely no text, no lettering, no logo, no border, no UI, no watermarks, no characters, no weapons. Avoid photographic realism, muddy all-black output, sci-fi elements, modern objects.
 ```
+
+## 手繪風格環境素材更新
+
+現行標題與場景使用 [HandPainted/README.md](HandPainted/README.md) 所列的五件素材。完整提示詞、參考關係、透明背景與匯入規格均記錄於該文件。

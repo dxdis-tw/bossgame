@@ -15,6 +15,12 @@ public static class DIntegrationTools
     const string SpritePath = "Assets/_Game/UI/Art/White.png";
     const string MaterialPath = "Assets/_Game/UI/Art/Greybox.mat";
     const string BackdropPath = "Assets/_Game/UI/Art/ArenaBackdrop.png";
+    const string ThemeFolder = "Assets/_Game/UI/Art/HandPainted/";
+    const string TitleArt = ThemeFolder + "TitleArena.png";
+    const string BattleArt = ThemeFolder + "BattleArcade.png";
+    const string CorridorArt = ThemeFolder + "ArmoryCorridor.png";
+    const string GroundArt = ThemeFolder + "StonePlatform.png";
+    const string PedestalArt = ThemeFolder + "WeaponPedestal.png";
 
     [MenuItem("BossGame/D Integration/Create Missing Assets")]
     public static void CreateMissingAssets()
@@ -268,24 +274,14 @@ public static class DIntegrationTools
 
     static void ConfigureVisualAssets()
     {
-        var importer = AssetImporter.GetAtPath(BackdropPath) as TextureImporter;
-        if (importer == null) throw new InvalidOperationException("Arena background is missing.");
-        if (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled)
-        {
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = 100f;
-            importer.mipmapEnabled = false;
-            importer.maxTextureSize = 2048;
-            importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.SaveAndReimport();
-        }
+        foreach (string path in new[] { TitleArt, BattleArt, CorridorArt, GroundArt, PedestalArt })
+            ConfigureThemeSprite(path);
         var root = PrefabUtility.LoadPrefabContents(HudPrefab);
         try
         {
             var hud = root.GetComponent<GameHud>();
-            if (hud.backdrop == null) hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(BackdropPath);
+            if (hud.backdrop == null || AssetDatabase.GetAssetPath(hud.backdrop) == BackdropPath)
+                hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleArt);
             if (hud.displayFont == null) hud.displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Bellefair-Regular.ttf");
             if (hud.bodyFont == null) hud.bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Rajdhani-Medium.ttf");
             if (hud.backdrop == null || hud.displayFont == null || hud.bodyFont == null)
@@ -295,12 +291,40 @@ public static class DIntegrationTools
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
 
+    static void ConfigureThemeSprite(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) throw new InvalidOperationException("Missing theme artwork: " + path);
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        int maximum = path == PedestalArt ? 1024 : 2048;
+        bool transparent = path == PedestalArt;
+        if (importer.textureType == TextureImporterType.Sprite && !importer.mipmapEnabled &&
+            importer.maxTextureSize == maximum && importer.alphaIsTransparency == transparent &&
+            settings.spriteMeshType == SpriteMeshType.FullRect && importer.npotScale == TextureImporterNPOTScale.None)
+            return;
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 100f;
+        importer.mipmapEnabled = false;
+        importer.maxTextureSize = maximum;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        importer.alphaIsTransparency = transparent;
+        importer.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect;
+        importer.SetTextureSettings(settings);
+        importer.SaveAndReimport();
+    }
+
     // 只更新 D 的美術節點及裝飾顏色，不重建玩家、碰撞或團隊的 Prefab 掛點。
     [MenuItem("BossGame/D Integration/Apply Visual Theme")]
     public static void ApplyVisualTheme()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         CreateMissingAssets();
+        Rect pedestalBounds = ReadOpaqueBounds(PedestalArt);
         foreach (string path in new[] { MainScene, TestScene })
         {
             var scene = EditorSceneManager.OpenScene(path);
@@ -313,32 +337,84 @@ public static class DIntegrationTools
                     var go = new GameObject("Arena Backdrop", typeof(SpriteRenderer));
                     go.transform.SetParent(stage.transform, false); art = go.transform;
                 }
-                art.localPosition = new Vector3(0f, 0f, 4f);
+                art.localPosition = new Vector3(0f, 1.05f, 4f);
                 var renderer = art.GetComponent<SpriteRenderer>();
-                renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackdropPath);
+                renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(stage == flow.battleTemplate ? BattleArt : CorridorArt);
                 renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
                 renderer.sortingOrder = -30;
-                renderer.color = new Color(.58f, .66f, .67f, 1f);
+                renderer.color = new Color(.70f, .75f, .72f, 1f);
                 float scale = 15f / renderer.sprite.bounds.size.y;
                 art.localScale = new Vector3(scale, scale, 1f);
                 foreach (var sprite in stage.GetComponentsInChildren<SpriteRenderer>(true))
                 {
                     if (sprite.name.StartsWith("Background Pillar") || sprite.name.EndsWith("Boundary")) sprite.enabled = false;
-                    if (sprite.name == "Ground") sprite.color = new Color32(18, 28, 31, 255);
-                    if (sprite.name.StartsWith("Weapon Pedestal")) sprite.color = new Color32(85, 83, 65, 255);
+                    if (sprite.name == "Ground" || sprite.name == "Arena Edge" || sprite.name.StartsWith("Floor Seam")) sprite.enabled = false;
+                    if (sprite.name.StartsWith("Weapon Pedestal"))
+                    {
+                        sprite.enabled = false;
+                        var pedestal = Decoration(sprite.transform, "Pedestal Artwork", PedestalArt, 2);
+                        // 透明留白不參與尺寸計算；對齊原碰撞框高度，保留石沿的少量外挑。
+                        float pedestalScale = sprite.GetComponent<BoxCollider2D>().size.y /
+                            (pedestal.sprite.bounds.size.y * pedestalBounds.height);
+                        pedestal.transform.localScale = Vector3.one * pedestalScale;
+                        var center = pedestalBounds.center - Vector2.one * .5f;
+                        pedestal.transform.localPosition = new Vector3(-center.x * pedestal.sprite.bounds.size.x * pedestalScale,
+                            -center.y * pedestal.sprite.bounds.size.y * pedestalScale, 0f);
+                    }
                 }
-                if (stage.transform.Find("Arena Edge") == null)
-                    Block(stage.transform, "Arena Edge", new Vector2(0, -2.7f), new Vector2(25, .035f), new Color32(166, 145, 102, 255), false, 1);
                 if (stage.transform.Find("Arena Foundation") == null)
-                    Block(stage.transform, "Arena Foundation", new Vector2(0, -5.5f), new Vector2(32, 4f), new Color32(14, 23, 27, 255), false, -1);
-                for (int i = -10; i <= 10; i += 2)
-                    if (stage.transform.Find("Floor Seam " + i) == null)
-                        Block(stage.transform, "Floor Seam " + i, new Vector2(i, -3.1f), new Vector2(.018f, .74f), new Color32(42, 53, 53, 255), false, 1);
+                    Block(stage.transform, "Arena Foundation", new Vector2(0, -5.5f), new Vector2(32, 4f), Color.white, false, -1);
+                stage.transform.Find("Arena Foundation").GetComponent<SpriteRenderer>().color = new Color32(25, 31, 29, 255);
+                var ground = Decoration(stage.transform, "Stone Platform Facing", GroundArt, 1);
+                float groundScale = 2.5f / ground.sprite.bounds.size.y;
+                ground.drawMode = SpriteDrawMode.Tiled;
+                ground.tileMode = SpriteTileMode.Continuous;
+                ground.size = new Vector2(25f / groundScale, ground.sprite.bounds.size.y);
+                ground.transform.localScale = new Vector3(groundScale, groundScale, 1f);
+                ground.transform.localPosition = new Vector3(0f, -3.95f, 0f);
+                ground.color = new Color(.78f, .80f, .75f, 1f);
             }
             EditorSceneManager.SaveScene(scene);
         }
         AssetDatabase.SaveAssets();
         Debug.Log("PASS: Visual theme applied without replacing gameplay objects.");
+    }
+
+    static SpriteRenderer Decoration(Transform parent, string name, string spritePath, int order)
+    {
+        var child = parent.Find(name);
+        if (child == null)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(parent, false); child = go.transform;
+        }
+        var renderer = child.GetComponent<SpriteRenderer>();
+        renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+        renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        renderer.sortingOrder = order;
+        return renderer;
+    }
+
+    // 只分析原圖的透明範圍，不改動 PNG，也不讓發佈貼圖保留 CPU 讀取副本。
+    static Rect ReadOpaqueBounds(string path)
+    {
+        var texture = new Texture2D(2, 2);
+        try
+        {
+            if (!ImageConversion.LoadImage(texture, File.ReadAllBytes(path))) throw new InvalidOperationException("Invalid PNG: " + path);
+            var pixels = texture.GetPixels32();
+            int minX = texture.width, minY = texture.height, maxX = -1, maxY = -1;
+            for (int y = 0; y < texture.height; y++)
+                for (int x = 0; x < texture.width; x++)
+                    if (pixels[y * texture.width + x].a > 32)
+                    { minX = Math.Min(minX, x); minY = Math.Min(minY, y); maxX = Math.Max(maxX, x); maxY = Math.Max(maxY, y); }
+            if (maxX < minX || maxY < minY) throw new InvalidOperationException("Empty transparent prop: " + path);
+            if (minX == 0 && minY == 0 && maxX == texture.width - 1 && maxY == texture.height - 1)
+                throw new InvalidOperationException("Pedestal must have a transparent background.");
+            return new Rect((float)minX / texture.width, (float)minY / texture.height,
+                (float)(maxX - minX + 1) / texture.width, (float)(maxY - minY + 1) / texture.height);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(texture); }
     }
 
     public static void PolishAndValidate()

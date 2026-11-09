@@ -226,7 +226,7 @@ public sealed class GameHud : MonoBehaviour
     void BuildMenus()
     {
         corridorPanel = FullPanel("Corridor Menu", Color.clear, false);
-        var corridor = FramedCard(corridorPanel.transform, "Corridor Card", new Vector2(305, -238), new Vector2(830, 224));
+        var corridor = FramedCard(corridorPanel.transform, "Corridor Card", new Vector2(305, 142), new Vector2(830, 224));
         Label(corridor, "Step", "0 1   /   P R E P A R A T I O N", 16, Gold, new Vector2(0, 80), new Vector2(750, 30));
         Heading(corridor, "Title", "BEFORE THE FIGHT", 35, Paper, new Vector2(0, 36), new Vector2(750, 46));
         corridorHint = Label(corridor, "Hint", "", 22, Muted, new Vector2(0, -8), new Vector2(750, 36));
