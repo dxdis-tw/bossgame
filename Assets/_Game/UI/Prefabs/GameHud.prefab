@@ -45,3 +45,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameHud
   flow: {fileID: 0}
+  backdrop: {fileID: 2800000, guid: 7446e08b84d2060408018ab7e5d66ca6, type: 3}
+  displayFont: {fileID: 12800000, guid: 038ea306e94ec3f47a5ee39286be45bb, type: 3}
+  bodyFont: {fileID: 12800000, guid: 6fca4245129b0fe4da4c3ff6ca6a93a7, type: 3}

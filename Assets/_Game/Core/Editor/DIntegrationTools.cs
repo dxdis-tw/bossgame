@@ -14,6 +14,7 @@ public static class DIntegrationTools
     const string HudPrefab = "Assets/_Game/UI/Prefabs/GameHud.prefab";
     const string SpritePath = "Assets/_Game/UI/Art/White.png";
     const string MaterialPath = "Assets/_Game/UI/Art/Greybox.mat";
+    const string BackdropPath = "Assets/_Game/UI/Art/ArenaBackdrop.png";
 
     [MenuItem("BossGame/D Integration/Create Missing Assets")]
     public static void CreateMissingAssets()
@@ -33,6 +34,7 @@ public static class DIntegrationTools
         if (!File.Exists(MainScene)) CreateScene(MainScene, false);
         if (!File.Exists(TestScene)) CreateScene(TestScene, true);
         ConfigureTestFixtures();
+        ConfigureVisualAssets();
         AssetDatabase.SaveAssets();
         Debug.Log("D integration scenes and prefab are ready.");
     }
@@ -262,6 +264,88 @@ public static class DIntegrationTools
             sandbox.bossFixture = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/FixtureBoss.prefab"); changed = true;
         }
         if (changed) EditorSceneManager.SaveScene(scene);
+    }
+
+    static void ConfigureVisualAssets()
+    {
+        var importer = AssetImporter.GetAtPath(BackdropPath) as TextureImporter;
+        if (importer == null) throw new InvalidOperationException("Arena background is missing.");
+        if (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100f;
+            importer.mipmapEnabled = false;
+            importer.maxTextureSize = 2048;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+        }
+        var root = PrefabUtility.LoadPrefabContents(HudPrefab);
+        try
+        {
+            var hud = root.GetComponent<GameHud>();
+            if (hud.backdrop == null) hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(BackdropPath);
+            if (hud.displayFont == null) hud.displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Bellefair-Regular.ttf");
+            if (hud.bodyFont == null) hud.bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Rajdhani-Medium.ttf");
+            if (hud.backdrop == null || hud.displayFont == null || hud.bodyFont == null)
+                throw new InvalidOperationException("HUD artwork or fonts missing.");
+            PrefabUtility.SaveAsPrefabAsset(root, HudPrefab);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    // 只更新 D 的美術節點及裝飾顏色，不重建玩家、碰撞或團隊的 Prefab 掛點。
+    [MenuItem("BossGame/D Integration/Apply Visual Theme")]
+    public static void ApplyVisualTheme()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        CreateMissingAssets();
+        foreach (string path in new[] { MainScene, TestScene })
+        {
+            var scene = EditorSceneManager.OpenScene(path);
+            var flow = UnityEngine.Object.FindAnyObjectByType<GameFlowController>();
+            foreach (var stage in new[] { flow.corridorTemplate, flow.battleTemplate })
+            {
+                var art = stage.transform.Find("Arena Backdrop");
+                if (art == null)
+                {
+                    var go = new GameObject("Arena Backdrop", typeof(SpriteRenderer));
+                    go.transform.SetParent(stage.transform, false); art = go.transform;
+                }
+                art.localPosition = new Vector3(0f, 0f, 4f);
+                var renderer = art.GetComponent<SpriteRenderer>();
+                renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackdropPath);
+                renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+                renderer.sortingOrder = -30;
+                renderer.color = new Color(.58f, .66f, .67f, 1f);
+                float scale = 15f / renderer.sprite.bounds.size.y;
+                art.localScale = new Vector3(scale, scale, 1f);
+                foreach (var sprite in stage.GetComponentsInChildren<SpriteRenderer>(true))
+                {
+                    if (sprite.name.StartsWith("Background Pillar") || sprite.name.EndsWith("Boundary")) sprite.enabled = false;
+                    if (sprite.name == "Ground") sprite.color = new Color32(18, 28, 31, 255);
+                    if (sprite.name.StartsWith("Weapon Pedestal")) sprite.color = new Color32(85, 83, 65, 255);
+                }
+                if (stage.transform.Find("Arena Edge") == null)
+                    Block(stage.transform, "Arena Edge", new Vector2(0, -2.7f), new Vector2(25, .035f), new Color32(166, 145, 102, 255), false, 1);
+                if (stage.transform.Find("Arena Foundation") == null)
+                    Block(stage.transform, "Arena Foundation", new Vector2(0, -5.5f), new Vector2(32, 4f), new Color32(14, 23, 27, 255), false, -1);
+                for (int i = -10; i <= 10; i += 2)
+                    if (stage.transform.Find("Floor Seam " + i) == null)
+                        Block(stage.transform, "Floor Seam " + i, new Vector2(i, -3.1f), new Vector2(.018f, .74f), new Color32(42, 53, 53, 255), false, 1);
+            }
+            EditorSceneManager.SaveScene(scene);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("PASS: Visual theme applied without replacing gameplay objects.");
+    }
+
+    public static void PolishAndValidate()
+    {
+        ApplyVisualTheme();
+        RunTests();
+        BuildGame();
     }
 
     static void EnsureFolder(string path)
