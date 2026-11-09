@@ -10,8 +10,12 @@ using UnityEngine;
 /// </summary>
 public class TestShooter : MonoBehaviour
 {
-    [Tooltip("幾秒射一發")]
-    public float fireInterval = 1.5f;
+    [Tooltip("幾秒射一輪")]
+    public float fireInterval = 1f;
+    [Tooltip("一輪射幾發（扇形散開，1 = 只射一發直線）")]
+    [Min(1)] public int bulletsPerShot = 3;
+    [Tooltip("扇形總角度（度），發數大於 1 才有用")]
+    public float spreadAngle = 30f;
     [Tooltip("子彈速度")]
     public float bulletSpeed = 8f;
     [Tooltip("子彈傷害")]
@@ -37,8 +41,18 @@ public class TestShooter : MonoBehaviour
         if (timer > 0f) return;
         timer = fireInterval;
 
-        Vector2 dir = (player.position - transform.position).normalized;
-        bool canBeParried = Random.value < parryableChance;
-        TestProjectile.Spawn(transform.position, dir * bulletSpeed, damage, canBeParried, gameObject);
+        Vector2 aim = (player.position - transform.position).normalized;
+
+        for (int i = 0; i < bulletsPerShot; i++)
+        {
+            // 把子彈平均分在 -spreadAngle/2 ～ +spreadAngle/2 之間
+            float angle = 0f;
+            if (bulletsPerShot > 1)
+                angle = Mathf.Lerp(-spreadAngle / 2f, spreadAngle / 2f, i / (float)(bulletsPerShot - 1));
+
+            Vector2 dir = Quaternion.Euler(0f, 0f, angle) * aim;
+            bool canBeParried = Random.value < parryableChance;  // 每發各自決定顏色
+            TestProjectile.Spawn(transform.position, dir * bulletSpeed, damage, canBeParried, gameObject);
+        }
     }
 }

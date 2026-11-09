@@ -25,9 +25,13 @@
 - 輸入：**新版 Input System**，使用 project-wide actions（`Assets/Settings/InputSystem_Actions.inputactions`），程式用 `InputSystem.actions.FindAction("Player/Move")`。**不要用舊的 `Input.GetKey`**。
 - 物理：Rigidbody2D 用 `linearVelocity`（Unity 6 API，不是 `velocity`）。
 - 編輯器：VS Code + C# Dev Kit + Unity 擴充，已裝 .NET SDK 10。
-- Git：用 **GitHub Desktop**，系統**沒有另外安裝 Git**。命令列要用 GitHub Desktop 內建的：
+- Git：用 **GitHub Desktop**，系統**沒有另外安裝 Git**（暫時不裝）。命令列要用 GitHub Desktop 內建的：
   `$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`
+  - 這個 git **沒有 GitHub 登入憑證**：`fetch`/`pull`/`push` 會失敗，只能做本機操作（status、log、diff、commit）。上傳下載請使用者在 GitHub Desktop 按。
+  - 本機忽略清單 `.git/info/exclude` 已排除 `.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機，不影響隊友）。
 - Shell 是 Windows PowerShell 5.1。
+- 同層還有 `../practice`：使用者的**練習專案**（跟著 B 站教學學 Unity/C#），有自己的 CLAUDE.md，不在 Git 裡。做 bossgame 時不要動它。
+- 隊友在 GitHub 上裝了 ChatGPT Codex Connector（只開放 bossgame）。Codex 在雲端改的 `.cs` 不會有 `.meta`，要提醒用 Unity 開過再 commit。
 
 ## 專案結構與共用約定
 - 自己的東西都放 `Assets/_Game/`：`Core/`（D）、`Player/`（A）、`Weapons/`（B）、`Boss/`（C）、`UI/`（D）、`Scenes/`（正式場景只有 D 改）、`Scenes/Test/Test_X.unity`（各自測試場景）、`Art/`、`Audio/`。
@@ -39,6 +43,9 @@
   - `GameEvents`：static C# events（PlayerDamageDealt、PlayerParried、PlayerHealthChanged、BossHealthChanged、BossPhaseChanged、PlayerDied、BossDied），用 `RaiseXxx()` 發出，`OnEnable`/`OnDisable` 訂閱與取消
 - 玩家（A）已完成：`PlayerController`（移動、跳躍、coyote time、jump buffer）、`PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血）。
 - 測試工具：`Player/Testing/TestShooter`、`TestProjectile`（程式生成子彈，黃色可彈、紅色不可彈），也是 C 寫 Boss 子彈的範例。
+- 編輯器工具：`Player/Editor/TestSceneBuilder.cs` → 選單 **BossGame → A → 建立 Test_A 測試場景**，複製 `Assets/Scenes/SampleScene.unity`（有 Main Camera + Global Light 2D）後自動放地板、玩家、射擊台；方塊圖 `Player/Testing/TestSquare.png` 由它產生。
+- 目前手感數值（程式預設）：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14 + gravityScale 3。彈刀窗口使用者決定**先維持 0.2**（2026-11-09），之後可再調。
+- `TestShooter` 已加扇形彈幕：`bulletsPerShot`（預設 3）、`spreadAngle`（預設 30）、`fireInterval` 預設改 1。
 
 ## 規則（給 Claude）
 - **本機使用者是 A**：只改 `Assets/_Game/Player/` 和 `Assets/_Game/Scenes/Test/Test_A.unity`。其他人的資料夾（`Weapons/`、`Boss/`、`UI/`、`Core/`、其他人的測試場景、正式場景）**一律不改**；真的需要時，先說明原因並請使用者跟負責人確認。
@@ -49,12 +56,25 @@
 - 查看使用者電腦上的東西（程序、紀錄檔、Git 狀態等）前，先說明要查什麼（唯讀）。
 - 程式註解用繁體中文，Inspector 欄位加 `[Tooltip]` 中文說明，方便新手調整。
 
-## 目前待辦（2026-10-20）
-- [ ] `.gitignore` 加上 `.vscode/` 和 `*.slnx`（需全隊同意）
-- [ ] C（leonyu0929）上傳 `Test_C.unity` 時漏了 `.meta`；請 C 補上傳。本機不要提交 `Test_C.unity` 的變更與本機產生的 `Test_C.unity.meta`
-- [ ] A：在 Unity 建 `Test_A` 場景（地板、玩家、TestShooter）並測試
-- [ ] A：commit 玩家程式（Player/ 全部 .cs+.meta、Core/IParryable.cs+.meta、Test_A.unity+.meta）並 push
-- [ ] 通知 D：`Core/` 新增了 `IParryable.cs`；通知 C：子彈可參考 `TestProjectile.cs`
+## 目前進度與待辦（更新：2026-10-20）
+已完成：
+- [x] 規則檔（README、TEAM_RULES）已上傳；已 Pull 到 C 的 `Test_C.unity`
+- [x] 玩家程式、測試射擊台、Test_A 場景建立工具都寫好，Unity 編譯無錯誤
+- [x] 用選單建好 `Test_A` 場景，使用者已開始試玩
+
+待辦：
+- [x] A：調手感（彈刀窗口先維持 0.2）
+- [ ] A：commit 並 push（使用者在 GitHub Desktop 操作）：`Player/` 全部（含 `Editor/`、`Testing/`、`TestSquare.png` 與所有 `.meta`）、`Core/IParryable.cs`+`.meta`、`Scenes/Test/Test_A.unity`+`.meta`、`CLAUDE.md`。**不要勾 `Test_C.unity`**
+- [ ] 通知 D：`Core/` 新增 `IParryable.cs`；通知 C：子彈可參考 `TestProjectile.cs`；通知 B：面向用 `PlayerController.FacingDirection`（1 右、-1 左）
+- [ ] C（leonyu0929）的 `Test_C.unity` 是在 **GitHub 網頁建立的空檔案**（沒有 `.meta`）。請 C 在 Unity 裡重建場景並連 `.meta` 一起上傳。在那之前，本機 Unity 可能會自動改動 `Test_C.unity` → 不要提交，必要時 Discard
+- [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`
+- [ ] 確認 B、D 是誰，補到上面的分工
+
+A 之後可做（使用者選擇）：
+- 學習：先看 B 站教學的 Unity 基礎與 C# 基礎（在 practice 練），再讓 Claude 帶讀 `PlayerController.cs`
+- 把玩家做成 Prefab 交給 D
+- 加強：被打擊退、死亡後重來、彈刀 hitstop（hitstop 屬於 D 的打擊感，需協調）
+- 第 4 週：換角色圖與動畫（使用者提供圖片，Claude 可寫匯入設定與 Animator 切換程式）
 
 ## 時程
 | 週 | 目標 |
