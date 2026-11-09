@@ -1,0 +1,109 @@
+# D 整合交付
+
+適用 Unity **6000.6.6f1**。本次範圍：`Core/`、`UI/`、正式 `Scenes/Main.unity` 與 `Scenes/Test/Test_D.unity`。
+
+## 先看成果
+
+1. 在 Unity Hub 加入這個專案並用 6000.6.6f1 開啟。
+2. Unity 上方選單選 **BossGame → D Integration → Open Test D**。
+3. 按 Play，再按 **ENTER THE CORRIDOR → ENTER ARENA**。
+4. 使用底下的測試按鈕檢查玩家扣血、Boss 扣血、二階段、大招滿格／消耗、勝利、失敗。
+5. **Esc / 手把 Start** 暫停；可以繼續、重試、返回標題。失去視窗焦點也會自動暫停。
+
+玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的玩家受傷無敵時間設為 0，方便連續測試；正式 Main 維持 A 的 0.6 秒設定。
+
+`Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。尚未指定武器及 Boss Prefab 時，正式場景的 ENTER ARENA 按鈕會停用。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
+
+## 本次功能
+
+- 玩家／Boss 血條、Boss 階段、大招條；滿蓄力顯示 READY。
+- 標題、走廊、暫停、勝利、失敗、重試與返回標題。
+- `GameHud.prefab`：執行時建立可縮放的 Canvas，不需要逐一接 UI 元件。
+- UI 重新啟用時從共用快照取得最新數值；未收到資料顯示 `--`。
+- 暫停與結算會凍結時間、停用 Player action map，以及關卡內原本啟用的行為元件，包含 A 的獨立彈刀輸入。恢復時只重啟先前啟用的元件。
+- 重試重新建立關卡、玩家、武器與 Boss，清除上一場的死亡／子彈／血條／階段／大招狀態。先收到的勝敗結果為準。
+- 保留現有 GameEvents 的方法簽名；新增事件與快照供 UI 使用。
+
+## A：玩家
+
+無須修改 A 的程式。Main 與 Test_D 內已有掛好四個玩家元件的方塊角色。
+
+若 A 交付正式玩家 Prefab，D 可以在兩個未啟用的 `CorridorTemplate`／`BattleTemplate` 裡更換玩家，保留其子物件 `WeaponMount`。玩家血量仍透過原有 `RaisePlayerHealthChanged`／`RaisePlayerDied` 回報。
+
+## B：走廊、武器、大招
+
+1. 將選武器機制做成 Prefab，D 指定到 Main 的 `GameFlow → Weapon Selection Prefab`。
+2. 選擇完成後傳入**武器 Prefab 資產**，不要傳入走廊裡的實例：
+
+```csharp
+GameFlowController flow = FindAnyObjectByType<GameFlowController>();
+flow.SelectWeapon(selectedWeaponPrefab);
+// 可由畫面上的 ENTER ARENA 按鈕開始，也可在自己的確認按鈕呼叫：
+flow.BeginBattle();
+```
+
+3. 開始戰鬥時，D 會把武器產生在新玩家的 `WeaponMount` 下；Prefab 的本地原點以掛點為基準。重試保留所選 Prefab，產生全新實例。
+4. **大招蓄力與消耗由 B 管理**。在武器啟用／蓄力改變／消耗後發出：
+
+```csharp
+GameEvents.RaiseUltimateChargeChanged(currentCharge, maximumCharge);
+```
+
+現有 `PlayerDamageDealt` 仍可用來累積蓄力；D 的 UI 不再自行累加一次，也不提供大招按鍵或傷害邏輯。
+
+走廊範本提供 `WeaponSelectionSpawn` 及 `WeaponSlot1`～`WeaponSlot3`。Selector 產生於前者；位置可由 D 在正式場景調整。B 自己的元件不要 `DontDestroyOnLoad`，避免重試留下舊物件。
+
+## C：Boss
+
+1. 將 Boss 做成 Prefab，D 指定到 Main 的 `GameFlow → Boss Prefab`。
+2. 以 Prefab 原點對齊 `BattleTemplate/BossSpawn`。
+3. 啟用時回報初始血量與階段；之後隨數值更新回報：
+
+```csharp
+GameEvents.RaiseBossHealthChanged(currentHealth, maximumHealth);
+GameEvents.RaiseBossPhaseChanged(1); // 二階段時傳 2
+GameEvents.RaiseBossDied();         // 血量歸零後發一次
+```
+
+Boss 子彈與招式產生的物件應掛在 Boss 或關卡底下，才能在重試時一併清除。D 不代寫 Boss 招式或傷害行為。
+
+## 共用事件與快照
+
+`GameEvents.PlayerHealth`、`BossHealth`、`UltimateCharge` 為 `MeterSnapshot`，提供 `HasValue`、`Current`、`Maximum`、`Normalized`；階段由 `BossPhase` 取得。
+
+血條事件會把負數、超出上限、NaN／Infinity 轉為可顯示的範圍，避免破壞 UI。`ResetSessionState()` 只供 D 在新一輪清除快照，保留訂閱；進入 Play Mode 時另清除所有 static 事件訂閱，支援停用 Domain Reload 的設定。
+
+## 建置與驗證
+
+- **BossGame → D Integration → Build Windows Preview**：只建置 Test_D，輸出 `Builds/DIntegrationPreview/BossGame-D.exe`。
+- **Build Windows Game**：只建置 Main，輸出 `Builds/BossGame/BossGame.exe`。正式交付前先接好 B／C 的 Prefab。
+- **Create Missing Assets** 只建立缺少的初始資產，不覆寫已編輯的場景或 Prefab。`.meta` 由 Unity 產生並跟資產一起提交。
+- 建置程式明確指定場景清單，不改 `ProjectSettings/EditorBuildSettings.asset`。
+
+實際 Windows Player 自動驗證（先建置 Test_D，執行測試後退出）：
+
+```text
+Unity.exe -batchmode -nographics -quit -projectPath "<專案絕對路徑>" -executeMethod DIntegrationTools.RunTests -dResultsFile "<結果檔絕對路徑>" -logFile "<紀錄檔絕對路徑>"
+```
+
+涵蓋 UI 按鈕接線、A 的實際受傷／死亡事件、血條邊界、UI 晚啟用、暫停／恢復、勝敗互斥、連續重試、返回標題清理與正式場景未接妥時的阻擋。自動測試與模擬按鈕只由 Test_D 啟動。
+
+UI 使用專案內附的 Bellefair 標題字型與 Rajdhani 介面字型（OFL），以及 AI 生成的競技場背景；不需要額外下載。來源、授權與完整提示詞見 Art/ART_SOURCES.md。介面維持英文。
+
+## 驗收紀錄（2026-11-10）
+
+- Unity 6000.6.6f1 的 Windows x64 一般版建置成功，獨立 Player **63 項整合斷言通過**。
+- 已用滑鼠操作 Test_D：開始、進入戰鬥、玩家／Boss 扣血、第二階段、大招蓄滿與消耗、暫停／繼續、勝利／失敗、兩種結算後重試、返回標題、離開遊戲。
+- 已檢視上述視窗模式畫面：文字與按鈕可見，血條比例及數字一致；重試後玩家／Boss 回滿血、階段回到 1、大招歸零。
+- Esc 與手把 Start 各有三項 Input System 輸入測試：按下暫停、持續按住不重複切換、放開後再次按下恢復。測試會建立並清除虛擬裝置，經過實際遊戲 Update；未使用實體手把。
+- B／C 交付的武器及 Boss 仍需依上方介面接入 Main，再驗收正式戰鬥。Test_D 的事件模擬不代表武器或 Boss 玩法已完成。
+
+## 視覺整合（2026-11-10）
+
+- 標題改用石造競技場插畫、襯線標題與金色主按鈕；操作提示使用獨立按鍵標記。
+- HUD 以青綠區分玩家血量，暖金表示 Boss 與大招；扣血保留短暫延遲條，滿蓄力有柔和明暗提示，數字仍即時更新。
+- 暫停與勝敗使用一致的細框面板、漸層遮罩及淡入；焦點框同時支援滑鼠、鍵盤與手把導航。所有 UI 動畫使用 unscaled time，暫停時仍可操作。
+- Main／Test_D 遠景加入同一張插畫，裝飾地板與邊線統一配色；保留原碰撞、玩家與團隊 Prefab 掛點。
+- Apply Visual Theme 僅更新 D 的裝飾節點與視覺引用；不會重建玩法物件。使用前會提示儲存目前場景。
+- 所有字型、圖片與 Unity 產生的 .meta 均隨專案提供；GameHud.prefab 直接引用，離線建置可使用。
+- 視覺改版後再次通過 63 項整合斷言；Test_D 與正式 Main 的 Windows x64 建置均成功。實際檢視標題完整兩行、走廊、HUD、暫停、勝敗與重試；正式 Main 的未接妥入口保持停用且沒有測試控制列。
