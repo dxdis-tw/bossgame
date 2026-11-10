@@ -110,7 +110,7 @@ public sealed class GameHud : MonoBehaviour
 
         public RectTransform Fill, Trail, Edge, Shine;
         public Graphic FillFace, TrailFace, Rail, ReadoutBorder, ShineFace, ReadyAccent;
-        public Image Glow;
+        public readonly Graphic[] Glows = new Graphic[3];
         public Text Value;
         public readonly Graphic[] SegmentFlash = new Graphic[Segments];
         public Color Paper, Gold;
@@ -166,7 +166,7 @@ public sealed class GameHud : MonoBehaviour
             Trail.anchorMax = new Vector2(trailing, 1f);
             FillFace.color = ready ? Color.Lerp(Molten, MoltenHot, pulse * .6f + readyBurst * .4f) : Color.Lerp(BronzeLow, BronzeHigh, shown);
             TrailFace.color = gaining ? Incoming : Ember;
-            Rail.color = ready ? Color.Lerp(RailIdle, MoltenHot, .45f + .35f * pulse) : RailIdle;
+            Rail.color = ready ? Color.Lerp(RailIdle, MoltenHot, .3f + .25f * pulse) : RailIdle;
             ReadoutBorder.color = ready ? Color.Lerp(Molten, MoltenHot, pulse) : new Color(Gold.r, Gold.g, Gold.b, .45f);
             Value.color = ready ? MoltenText : Paper;
             ReadyAccent.color = MoltenHot;
@@ -191,9 +191,11 @@ public sealed class GameHud : MonoBehaviour
                 SegmentFlash[i].color = new Color(1f, .96f, .82f, flash[i] * .85f);
                 strongest = Mathf.Max(strongest, flash[i]);
             }
-            Glow.color = ready
-                ? new Color(1f, .5f, .1f, .2f + .12f * pulse + readyBurst * .35f)
-                : new Color(.9f, .62f, .28f, .03f + strongest * .16f);
+            // 三層由大到小疊起來的柔光，中間最亮、往外漸淡
+            float glow = ready ? .15f + .07f * pulse + readyBurst * .25f : .015f + strongest * .1f;
+            Color glowColor = ready ? new Color(1f, .52f, .1f) : new Color(.9f, .62f, .28f);
+            for (int i = 0; i < Glows.Length; i++)
+                Glows[i].color = new Color(glowColor.r, glowColor.g, glowColor.b, glow * .45f);
         }
     }
 
@@ -626,7 +628,10 @@ public sealed class GameHud : MonoBehaviour
         const float height = 10f;
         var root = Rect(parent, "ULTIMATE Meter", position, new Vector2(320, 46));
         Label(root, "Name", "S U P E R", 15, Muted, new Vector2(-105, 20), new Vector2(110, 22));
-        var glow = Box(root, "Meter Glow", Color.clear, new Vector2(-52, 0), new Vector2(236, 30)).GetComponent<Image>();
+        var meter = new SuperMeter();
+        for (int i = 0; i < meter.Glows.Length; i++)
+            meter.Glows[i] = SlantedBox(root, "Meter Glow " + (i + 1), Color.clear, new Vector2(-52, 0),
+                new Vector2(246 - i * 9, 36 - i * 7), 10 - i * 2).GetComponent<Graphic>();
         SlantedBox(root, "Drop Shadow", new Color(0f, 0f, 0f, .5f), new Vector2(-50, -2), new Vector2(222, 20), 6);
         var rail = SlantedBox(root, "Brass Rail", new Color32(140, 116, 74, 255), new Vector2(-52, 0), new Vector2(218, 18), 6, true);
         SlantedBox(root, "Iron Inset", Ink, new Vector2(-52, 0), new Vector2(214, 14), 5);
@@ -643,7 +648,6 @@ public sealed class GameHud : MonoBehaviour
         edge.pivot = new Vector2(1f, .5f);
         for (int i = 1; i < SuperMeter.Segments; i++)
             SlantedBox(track, "Segment Break " + i, Ink, new Vector2(-width / 2 + width * i / SuperMeter.Segments, 0), new Vector2(5, height + 2), 3);
-        var meter = new SuperMeter();
         float cell = width / SuperMeter.Segments;
         for (int i = 0; i < SuperMeter.Segments; i++)
             meter.SegmentFlash[i] = SlantedBox(track, "Segment Flash " + (i + 1), Color.clear,
@@ -661,7 +665,7 @@ public sealed class GameHud : MonoBehaviour
         meter.Trail = trail; meter.TrailFace = trail.GetComponent<Graphic>();
         meter.Edge = edge; meter.Shine = shine; meter.ShineFace = shine.GetComponent<Graphic>();
         meter.Rail = rail.GetComponent<Graphic>(); meter.ReadoutBorder = border.GetComponent<Graphic>();
-        meter.ReadyAccent = accent; meter.Glow = glow; meter.Value = value;
+        meter.ReadyAccent = accent; meter.Value = value;
         meter.Paper = Paper; meter.Gold = Gold;
         meter.Set(default);
         return meter;
