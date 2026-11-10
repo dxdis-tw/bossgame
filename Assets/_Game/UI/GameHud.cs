@@ -22,7 +22,7 @@ public sealed class GameHud : MonoBehaviour
 
     public float PlayerFill => playerMeter.Fill.anchorMax.x;
     public float BossFill => bossMeter.Fill.anchorMax.x;
-    public float UltimateFill => ultimateMeter.Fill.anchorMax.x;
+    public float UltimateFill => ultimateMeter.Target;
     public string PhaseText => bossPhase.text;
     public string UltimateText => ultimateMeter.Value.text;
     public bool ResultVisible => resultPanel.activeSelf;
@@ -51,7 +51,8 @@ public sealed class GameHud : MonoBehaviour
     readonly Image[] phaseMarks = new Image[2];
     Button startBattleButton, pauseButton, startButton, resumeButton, retryButton, titleButton;
     Button testToggle;
-    Meter playerMeter, bossMeter, ultimateMeter;
+    Meter playerMeter, bossMeter;
+    SuperMeter ultimateMeter;
     CanvasGroup reveal, announcement, notice, criticalEdges;
     float announcementUntil, noticeUntil;
     int observedPhase = 1;
@@ -88,6 +89,112 @@ public sealed class GameHud : MonoBehaviour
             Glow.color = new Color(Tint.r, Tint.g, Tint.b, Ready ? .16f + Mathf.Sin(Time.unscaledTime * 3f) * .05f : .025f + Impact * .17f);
         }
         public void SetTint(Color color) { Tint = color; Face.color = color; }
+    }
+
+    /// <summary>
+    /// 大招條的顯示：充能時是深銅到琥珀的漸層，增加時金色滑上去、每滿一格閃一下；
+    /// 集滿變成鮮明的熔金色，外框發光並有光澤掃過；放大招時整條閃一下，殘影像餘燼退掉。
+    /// 只負責畫面，蓄力數值仍由 B 用 GameEvents.RaiseUltimateChargeChanged 回報。
+    /// </summary>
+    sealed class SuperMeter
+    {
+        public const int Segments = 6;
+        static readonly Color BronzeLow = new Color32(118, 74, 34, 255);
+        static readonly Color BronzeHigh = new Color32(214, 150, 62, 255);
+        static readonly Color Molten = new Color32(255, 138, 24, 255);
+        static readonly Color MoltenHot = new Color32(255, 214, 92, 255);
+        static readonly Color MoltenText = new Color32(255, 226, 150, 255);
+        static readonly Color RailIdle = new Color32(140, 116, 74, 255);
+        static readonly Color Incoming = new Color(1f, .93f, .74f, .5f);
+        static readonly Color Ember = new Color(.88f, .36f, .16f, .85f);
+
+        public RectTransform Fill, Trail, Edge, Shine;
+        public Graphic FillFace, TrailFace, Rail, ReadoutBorder, ShineFace, ReadyAccent;
+        public Image Glow;
+        public Text Value;
+        public readonly Graphic[] SegmentFlash = new Graphic[Segments];
+        public Color Paper, Gold;
+        /// <summary>最新回報的比例（0~1）；測試與外部讀這個值，畫面會慢慢追上。</summary>
+        public float Target { get; private set; }
+        readonly float[] flash = new float[Segments];
+        float shown, trailing, trailDelay, readyBurst;
+        bool ready, gaining;
+
+        public void Set(MeterSnapshot snapshot)
+        {
+            float value = snapshot.HasValue ? snapshot.Normalized : 0f;
+            bool wasReady = ready;
+            ready = snapshot.HasValue && snapshot.Maximum > 0f && snapshot.Current >= snapshot.Maximum;
+            if (value > Target + .0001f)
+            {
+                // 增加：新的那段先用淺色預覽，金色在 Tick 裡滑上去；跨過的格子閃一下
+                int before = Mathf.FloorToInt(Target * Segments + .001f);
+                int after = Mathf.FloorToInt(value * Segments + .001f);
+                for (int i = before; i < after && i < Segments; i++) flash[i] = 1f;
+                gaining = true;
+            }
+            else if (value < Target - .0001f)
+            {
+                // 減少：金色立刻退，殘影停一下再像餘燼退掉；一次掉超過一半（放大招）整條閃一下
+                if (Target - value > .5f) for (int i = 0; i < Segments; i++) flash[i] = .9f;
+                trailing = Mathf.Max(trailing, shown);
+                shown = value; trailDelay = .25f; gaining = false;
+            }
+            Target = value;
+            if (ready && !wasReady) readyBurst = 1f;
+            Value.text = !snapshot.HasValue ? "--" : ready ? "READY" : $"{Mathf.RoundToInt(value * 100f):00}%";
+            Apply();
+        }
+
+        public void Tick()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (shown < Target) shown = Mathf.MoveTowards(shown, Target, dt * 1.4f);
+            if (gaining) trailing = Target;
+            else if ((trailDelay -= dt) <= 0f) trailing = Mathf.MoveTowards(trailing, shown, dt * .8f);
+            if (trailing < shown) trailing = shown;
+            for (int i = 0; i < Segments; i++) flash[i] = Mathf.MoveTowards(flash[i], 0f, dt * 2.6f);
+            readyBurst = Mathf.MoveTowards(readyBurst, 0f, dt * 1.4f);
+            Apply();
+        }
+
+        void Apply()
+        {
+            float t = Time.unscaledTime;
+            float pulse = .5f + .5f * Mathf.Sin(t * 5f);
+            Fill.anchorMax = new Vector2(shown, 1f);
+            Trail.anchorMax = new Vector2(trailing, 1f);
+            FillFace.color = ready ? Color.Lerp(Molten, MoltenHot, pulse * .6f + readyBurst * .4f) : Color.Lerp(BronzeLow, BronzeHigh, shown);
+            TrailFace.color = gaining ? Incoming : Ember;
+            Rail.color = ready ? Color.Lerp(RailIdle, MoltenHot, .45f + .35f * pulse) : RailIdle;
+            ReadoutBorder.color = ready ? Color.Lerp(Molten, MoltenHot, pulse) : new Color(Gold.r, Gold.g, Gold.b, .45f);
+            Value.color = ready ? MoltenText : Paper;
+            ReadyAccent.color = MoltenHot;
+            ReadyAccent.gameObject.SetActive(ready);
+
+            bool edge = shown > .002f && shown < .998f;
+            Edge.gameObject.SetActive(edge);
+            if (edge) Edge.anchorMin = Edge.anchorMax = new Vector2(shown, .5f);
+
+            Shine.gameObject.SetActive(ready);
+            if (ready)
+            {
+                float p = Mathf.Repeat(t / 1.6f, 1f) * 1.4f - .2f;
+                float x = Mathf.Clamp01(p);
+                Shine.anchorMin = Shine.anchorMax = new Vector2(x, .5f);
+                ShineFace.color = new Color(1f, .98f, .9f, .55f * Mathf.Sin(x * Mathf.PI));
+            }
+
+            float strongest = 0f;
+            for (int i = 0; i < Segments; i++)
+            {
+                SegmentFlash[i].color = new Color(1f, .96f, .82f, flash[i] * .85f);
+                strongest = Mathf.Max(strongest, flash[i]);
+            }
+            Glow.color = ready
+                ? new Color(1f, .5f, .1f, .2f + .12f * pulse + readyBurst * .35f)
+                : new Color(.9f, .62f, .28f, .03f + strongest * .16f);
+        }
     }
 
     void Awake()
@@ -181,7 +288,7 @@ public sealed class GameHud : MonoBehaviour
     {
         playerMeter.Set(GameEvents.PlayerHealth);
         bossMeter.Set(GameEvents.BossHealth);
-        ultimateMeter.Set(GameEvents.UltimateCharge, true);
+        ultimateMeter.Set(GameEvents.UltimateCharge);
         bool critical = GameEvents.PlayerHealth.HasValue && GameEvents.PlayerHealth.Current > 0f &&
             GameEvents.PlayerHealth.Normalized <= .25f && flow.State == GameFlowState.Battle;
         criticalText.gameObject.SetActive(critical);
@@ -512,32 +619,52 @@ public sealed class GameHud : MonoBehaviour
     }
 
     // 格鬥遊戲的短分段槽：只改顯示，仍使用 B 回報的同一條蓄力值。
-    Meter MakeUltimateMeter(Transform parent, Vector2 position)
+    // 由下到上：外光 → 陰影 → 黃銅框（有光澤）→ 鐵內框 → 槽底＋內陰影 → 殘影 → 金色（漸層＋上緣高光）→ 前端亮線 → 分格 → 格子閃光 → 集滿光澤。
+    SuperMeter MakeUltimateMeter(Transform parent, Vector2 position)
     {
         const float width = 210f;
         const float height = 10f;
         var root = Rect(parent, "ULTIMATE Meter", position, new Vector2(320, 46));
         Label(root, "Name", "S U P E R", 15, Muted, new Vector2(-105, 20), new Vector2(110, 22));
-        var glow = Box(root, "Meter Glow", Color.clear, new Vector2(-52, 0), new Vector2(226, 24)).GetComponent<Image>();
-        SlantedBox(root, "Brass Rail", new Color32(123, 106, 72, 255), new Vector2(-52, 0), new Vector2(218, 18), 6);
+        var glow = Box(root, "Meter Glow", Color.clear, new Vector2(-52, 0), new Vector2(236, 30)).GetComponent<Image>();
+        SlantedBox(root, "Drop Shadow", new Color(0f, 0f, 0f, .5f), new Vector2(-50, -2), new Vector2(222, 20), 6);
+        var rail = SlantedBox(root, "Brass Rail", new Color32(140, 116, 74, 255), new Vector2(-52, 0), new Vector2(218, 18), 6, true);
         SlantedBox(root, "Iron Inset", Ink, new Vector2(-52, 0), new Vector2(214, 14), 5);
-        var track = SlantedBox(root, "Track", new Color32(45, 46, 37, 255), new Vector2(-52, 0), new Vector2(width, height), 4);
-        var trail = SlantedBox(track, "Charge Trail", new Color32(98, 87, 58, 255), Vector2.zero, Vector2.zero, 4);
-        Stretch(trail);
-        var fill = SlantedBox(track, "Fill", Gold, Vector2.zero, Vector2.zero, 4, true);
-        Stretch(fill);
-        for (int i = 1; i < 6; i++)
-            SlantedBox(track, "Segment Break " + i, Ink, new Vector2(-width / 2 + width * i / 6, 0), new Vector2(5, height + 2), 3);
-        Box(root, "Lower Rule", new Color(Gold.r, Gold.g, Gold.b, .24f), new Vector2(-52, -14), new Vector2(206, 1));
-        SlantedBox(root, "Readout Border", new Color(Gold.r, Gold.g, Gold.b, .45f), new Vector2(118, 0), new Vector2(84, 30), 6);
+        var track = SlantedBox(root, "Track", new Color32(26, 27, 23, 255), new Vector2(-52, 0), new Vector2(width, height), 4);
+        Gradient(track, "Inner Shadow", new Color(0f, 0f, 0f, .55f), Color.clear, false);
+        var trail = SlantedBox(track, "Charge Trail", Color.clear, Vector2.zero, Vector2.zero, 4);
+        Stretch(trail); trail.anchorMax = new Vector2(0f, 1f);
+        var fill = SlantedBox(track, "Fill", new Color32(118, 74, 34, 255), Vector2.zero, Vector2.zero, 4, true);
+        Stretch(fill); fill.anchorMax = new Vector2(0f, 1f);
+        var highlight = SlantedBox(fill, "Fill Highlight", new Color(1f, .95f, .8f, .3f), Vector2.zero, Vector2.zero, 3);
+        highlight.anchorMin = new Vector2(0f, .55f); highlight.anchorMax = Vector2.one;
+        highlight.offsetMin = new Vector2(3f, 0f); highlight.offsetMax = new Vector2(-2f, -1f);
+        var edge = SlantedBox(track, "Fill Edge", new Color(1f, .95f, .82f, .9f), Vector2.zero, new Vector2(3f, height), 1);
+        edge.pivot = new Vector2(1f, .5f);
+        for (int i = 1; i < SuperMeter.Segments; i++)
+            SlantedBox(track, "Segment Break " + i, Ink, new Vector2(-width / 2 + width * i / SuperMeter.Segments, 0), new Vector2(5, height + 2), 3);
+        var meter = new SuperMeter();
+        float cell = width / SuperMeter.Segments;
+        for (int i = 0; i < SuperMeter.Segments; i++)
+            meter.SegmentFlash[i] = SlantedBox(track, "Segment Flash " + (i + 1), Color.clear,
+                new Vector2(-width / 2 + cell * (i + .5f), 0), new Vector2(cell - 5, height), 3).GetComponent<Graphic>();
+        var shine = SlantedBox(track, "Full Shine", Color.clear, Vector2.zero, new Vector2(22f, height), 6);
+        Box(root, "Lower Rule", new Color(Gold.r, Gold.g, Gold.b, .24f), new Vector2(-52, -15), new Vector2(206, 1));
+        var border = SlantedBox(root, "Readout Border", new Color(Gold.r, Gold.g, Gold.b, .45f), new Vector2(118, 0), new Vector2(84, 30), 6);
         SlantedBox(root, "Readout Inset", new Color32(21, 29, 29, 255), new Vector2(118, 0), new Vector2(80, 26), 5);
         var accent = SlantedBox(root, "Ready Accent", Gold, new Vector2(76, 0), new Vector2(4, 22), 1).GetComponent<Graphic>();
         accent.gameObject.SetActive(false);
         var value = Label(root, "Value", "--", 21, Paper, new Vector2(118, 0), new Vector2(76, 28), TextAnchor.MiddleCenter);
         value.fontStyle = FontStyle.Bold;
         value.horizontalOverflow = HorizontalWrapMode.Overflow;
-        return new Meter { Root = root, Fill = fill, Trail = trail, Value = value, Glow = glow,
-            Face = fill.GetComponent<Graphic>(), ReadyAccent = accent, Tint = Gold, Compact = true };
+        meter.Fill = fill; meter.FillFace = fill.GetComponent<Graphic>();
+        meter.Trail = trail; meter.TrailFace = trail.GetComponent<Graphic>();
+        meter.Edge = edge; meter.Shine = shine; meter.ShineFace = shine.GetComponent<Graphic>();
+        meter.Rail = rail.GetComponent<Graphic>(); meter.ReadoutBorder = border.GetComponent<Graphic>();
+        meter.ReadyAccent = accent; meter.Glow = glow; meter.Value = value;
+        meter.Paper = Paper; meter.Gold = Gold;
+        meter.Set(default);
+        return meter;
     }
 
     RectTransform SlantedBox(Transform parent, string name, Color color, Vector2 position, Vector2 size, float slant, bool sheen = false)
