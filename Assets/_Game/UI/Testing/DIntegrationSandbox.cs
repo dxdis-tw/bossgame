@@ -20,7 +20,9 @@ public sealed class DIntegrationSandbox : MonoBehaviour
     void Start()
     {
         var args = Environment.GetCommandLineArgs();
-        if (Array.IndexOf(args, "-cBossTests") >= 0)
+        if (Array.IndexOf(args, "-dHudCapture") >= 0)
+            StartCoroutine(DHudPreviewCapture.Run(flow));
+        else if (Array.IndexOf(args, "-cBossTests") >= 0)
             StartCoroutine(CBossIntegrationTests.Run(flow, this));
         else if (Array.IndexOf(args, "-dIntegrationTests") >= 0)
             StartCoroutine(DIntegrationSmokeTests.Run(flow, this));
