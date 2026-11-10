@@ -253,6 +253,7 @@ MonoBehaviour:
   coyoteTime: 0.1
   jumpBufferTime: 0.1
   jumpCutMultiplier: 0.5
+  disableImeWhilePlaying: 1
 --- !u!114 &591221772089076290
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -335,7 +336,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimator
   visual: {fileID: 6919824672183687716}
   idleSprite: {fileID: 21300000, guid: c3bee466080cc1149a9890657a0fb7d8, type: 3}
-  runSprite: {fileID: 0}
+  runSprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
   jumpSprite: {fileID: 0}
   fallSprite: {fileID: 0}
   dashSprite: {fileID: 0}
@@ -354,6 +355,7 @@ MonoBehaviour:
   dashLeanAngle: 10
   parryPunch: 0.1
   parryPunchDuration: 0.1
+  deathFallAngle: 85
   smoothing: 20
   jumpFallThreshold: 0.1
   runThreshold: 0.01

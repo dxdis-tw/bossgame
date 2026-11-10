@@ -20,6 +20,8 @@ public class PlayerAnimator : MonoBehaviour
     [Header("各動作的圖（拖 Wanderer_xxx 進來）")]
     [Tooltip("站立")] public Sprite idleSprite;
     [Tooltip("跑步")] public Sprite runSprite;
+    [Tooltip("跑步第 2 張（換另一隻腳）。有放的話跑步時兩張輪流切換，沒放就只用第 1 張")]
+    public Sprite runSprite2;
     [Tooltip("往上跳")] public Sprite jumpSprite;
     [Tooltip("往下掉（沒放會借用跳躍的圖）")] public Sprite fallSprite;
     [Tooltip("衝刺")] public Sprite dashSprite;
@@ -161,7 +163,7 @@ public class PlayerAnimator : MonoBehaviour
     {
         Sprite sprite = current switch
         {
-            State.Run => runSprite,
+            State.Run => RunFrame(),
             State.Jump => jumpSprite,
             State.Fall => fallSprite != null ? fallSprite : jumpSprite,
             State.Dash => dashSprite,
@@ -171,6 +173,14 @@ public class PlayerAnimator : MonoBehaviour
         };
         if (sprite == null) sprite = idleSprite;
         if (sprite != null && visual.sprite != sprite) visual.sprite = sprite;
+    }
+
+    /// <summary>跑步時每踏一步換一張圖（跟上下彈跳同步）</summary>
+    Sprite RunFrame()
+    {
+        if (runSprite2 == null) return runSprite;
+        int step = Mathf.FloorToInt(stateTime * runStepRate);
+        return step % 2 == 0 ? runSprite : runSprite2;
     }
 
     void UpdateMotion(float dt)

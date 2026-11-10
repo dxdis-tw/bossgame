@@ -108,13 +108,14 @@ public static class WandererSpriteSetup
                 if (sprite == null) continue;
                 string name = Path.GetFileNameWithoutExtension(info.path).ToLower();
                 if (name.EndsWith("idle")) animator.idleSprite = sprite;
+                else if (name.EndsWith("run2")) animator.runSprite2 = sprite;
                 else if (name.EndsWith("run")) animator.runSprite = sprite;
                 else if (name.EndsWith("jump")) animator.jumpSprite = sprite;
                 else if (name.EndsWith("fall")) animator.fallSprite = sprite;
                 else if (name.EndsWith("dash")) animator.dashSprite = sprite;
                 else if (name.EndsWith("parry")) animator.parrySprite = sprite;
                 else if (name.EndsWith("death")) animator.deathSprite = sprite;
-                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Jump/Fall/Dash/Parry/Death，沒有放進 PlayerAnimator");
+                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Jump/Fall/Dash/Parry/Death，沒有放進 PlayerAnimator");
             }
 
             if (animator.idleSprite == null)
