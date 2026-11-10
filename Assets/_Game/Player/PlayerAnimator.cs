@@ -10,7 +10,12 @@ using UnityEngine;
 ///   蹬地 Takeoff（起跳後 takeoffDuration 秒）→ 上升 Jump → 最高點 Apex（上下速度都很小）
 ///   → 下落 Fall → 落地 Land（著地後 landDuration 秒）
 ///
-/// 只會動子物件 Visual（放圖片的那個），不會影響碰撞框和 WeaponMount。
+/// 會動子物件 Visual（放圖片的那個），不會影響碰撞框。
+/// 遊戲執行時也會移動 WeaponMount（B 的武器掛在底下），跟著身體拉伸、傾斜：
+///   平常 → 目前這張圖的「腰間」（刀收在鞘裡插在腰帶上）
+///   WeaponInHand = true（B 的攻擊程式設定）→ 目前這張圖的「手」上；腰 ↔ 手之間會平滑移動，像拔刀
+/// Prefab 上存的 WeaponMount 位置不變（D 的檢查工具規定是 0.65, 0.2）。
+/// weaponFollowsBody 目前預設關閉（2026-11-10：還沒跟 B 討論好），關閉時 WeaponMount 完全不動，跟以前一樣。
 /// 圖沒放的動作會自動借用別張：Takeoff 借 Jump；沒有 Apex 就直接分上升／下落；
 /// Fall 借 Apex 再借 Jump；Land 沒圖就只壓扁；其他借 Idle；Idle 也沒放就維持原本的圖（方塊）。
 ///
@@ -21,6 +26,24 @@ using UnityEngine;
 public class PlayerAnimator : MonoBehaviour
 {
     enum State { Idle, Run, Takeoff, Jump, Apex, Fall, Land, Dash, Parry, Death }
+
+    /// <summary>某一張圖裡武器要放的位置（手或腰間）和角度</summary>
+    [System.Serializable]
+    public struct PoseAnchor
+    {
+        [Tooltip("哪一張圖")]
+        public Sprite sprite;
+        [Tooltip("位置，0～1 的比例（左下角是 0,0）。由整理角色圖的選單自動填")]
+        public Vector2 uv;
+        [Tooltip("武器在這個姿勢的角度（度）。0 = 刀尖朝正上方，負的 = 往前倒（-90 朝正前方、-140 斜向前下），正的 = 往後倒")]
+        public float angle;
+    }
+
+    /// <summary>
+    /// 給 B 的攻擊程式用：true = 刀拿在手上（攻擊中），false = 收在腰間。
+    /// 例：GetComponentInParent&lt;PlayerAnimator&gt;().WeaponInHand = true;
+    /// </summary>
+    public bool WeaponInHand { get; set; }
 
     [Tooltip("顯示角色圖的 SpriteRenderer（子物件 Visual 上）。留空會自動在子物件裡找")]
     public SpriteRenderer visual;
@@ -103,6 +126,19 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("換圖時舊圖慢慢淡掉的時間（秒），讓換姿勢比較自然。0 = 直接換。太長會像殘影")]
     public float crossfadeDuration = 0.1f;
 
+    [Header("武器掛點（平常在腰間，攻擊時在手上）")]
+    [Tooltip("打勾：遊戲執行時 WeaponMount 會跟著目前這張圖的腰間／手移動。取消：WeaponMount 固定在 Prefab 設定的位置。" +
+             "目前預設關閉，等跟 B 討論好武器怎麼顯示再打開（Play 中勾起來可以先看效果，停止後會自動恢復）")]
+    public bool weaponFollowsBody = false;
+    [Tooltip("武器掛點。留空會自動找名叫 WeaponMount 的子物件")]
+    public Transform weaponMount;
+    [Tooltip("掛點移到新位置有多快，越大越快（30 大約 0.1 秒到位，跟換圖淡化差不多；腰 → 手也是這個速度，像拔刀）")]
+    public float handFollowSpeed = 30f;
+    [Tooltip("每張圖的腰間（刀插在腰帶上的位置）。由選單 BossGame → A → 整理角色圖並套用到玩家 自動填入，不用手動改")]
+    public PoseAnchor[] waistPoints;
+    [Tooltip("每張圖的手（攻擊時拿刀的位置）。由選單 BossGame → A → 整理角色圖並套用到玩家 自動填入，不用手動改")]
+    public PoseAnchor[] handPoints;
+
     [Header("其他")]
     [Tooltip("姿勢切換的平滑速度，越大越快、越小越軟")]
     public float smoothing = 20f;
@@ -135,6 +171,18 @@ public class PlayerAnimator : MonoBehaviour
     SpriteRenderer ghost;
     float ghostTimer;
 
+    // 武器掛點跟著腰間／手
+    Vector3 mountBaseLocalPosition;
+    Quaternion mountBaseLocalRotation;
+    Sprite handSprite;          // 上次查位置的圖（同一張圖、同一個模式不用重查）
+    bool handLookupInHand;      // 上次查的是手（true）還是腰間（false）
+    bool hasHandTarget;         // 有沒有查到過任何位置
+    Vector2 handTarget;         // 目標：手在 Visual 裡的位置（單位）
+    Vector2 handCurrent;        // 平滑移動中的位置
+    float handTargetAngle;      // 目標：這個姿勢的武器角度
+    float handCurrentAngle;     // 平滑轉動中的角度
+    bool handSnapped;           // 第一次直接放到位，不要從原點滑過去
+
     void Awake()
     {
         controller = GetComponent<PlayerController>();
@@ -151,6 +199,13 @@ public class PlayerAnimator : MonoBehaviour
             baseLocalScale = visualTransform.localScale;
             baseAngle = visualTransform.localEulerAngles.z;
             CreateGhost();
+        }
+
+        if (weaponMount == null) weaponMount = transform.Find("WeaponMount");
+        if (weaponMount != null)
+        {
+            mountBaseLocalPosition = weaponMount.localPosition;
+            mountBaseLocalRotation = weaponMount.localRotation;
         }
     }
 
@@ -217,6 +272,7 @@ public class PlayerAnimator : MonoBehaviour
     {
         if (controller != null) controller.Jumped -= OnJumped;
         StopGhost();
+        ResetWeaponMount();
 
         // 停用時（例如暫停）把 Visual 恢復原狀
         if (visualTransform == null) return;
@@ -245,6 +301,80 @@ public class PlayerAnimator : MonoBehaviour
         UpdateSprite(stateChanged);
         UpdateMotion(dt);
         UpdateGhost(dt);
+        UpdateWeaponMount(dt);
+    }
+
+    /// <summary>
+    /// 把 WeaponMount 移到目前這張圖的手上。放在 UpdateMotion 後面，
+    /// 才會用到這一格的拉伸、傾斜、跑步彈跳。
+    /// </summary>
+    void UpdateWeaponMount(float dt)
+    {
+        if (weaponMount == null || visualTransform == null) return;
+        if (!weaponFollowsBody) { ResetWeaponMount(); return; }
+
+        // 換圖或切換腰／手了才重查；這張圖沒量過就留在上一個位置
+        if (visual.sprite != handSprite || WeaponInHand != handLookupInHand)
+        {
+            handSprite = visual.sprite;
+            handLookupInHand = WeaponInHand;
+            // 腰間沒量過（例如舊的 Prefab）就退回用手的位置
+            PoseAnchor[] anchors = WeaponInHand || waistPoints == null || waistPoints.Length == 0 ? handPoints : waistPoints;
+            if (TryGetAnchor(anchors, handSprite, out Vector2 point, out float angle))
+            {
+                handTarget = point;
+                handTargetAngle = angle;
+                hasHandTarget = true;
+            }
+        }
+        if (!hasHandTarget) return;
+
+        if (!handSnapped)
+        {
+            handCurrent = handTarget;
+            handCurrentAngle = handTargetAngle;
+            handSnapped = true;
+        }
+        else
+        {
+            // 換姿勢、腰 ↔ 手時，位置和角度一起平滑過去（腰 → 手看起來像拔刀）
+            float t = 1f - Mathf.Exp(-handFollowSpeed * dt);
+            handCurrent = Vector2.Lerp(handCurrent, handTarget, t);
+            handCurrentAngle = Mathf.LerpAngle(handCurrentAngle, handTargetAngle, t);
+        }
+
+        // Visual 裡的位置 → 世界座標（自動包含拉伸、傾斜、面向翻轉）
+        Vector3 world = visualTransform.TransformPoint(handCurrent);
+        weaponMount.position = new Vector3(world.x, world.y, weaponMount.position.z);
+        // 身體前傾、死亡倒下時跟著轉，再加上這個姿勢的武器角度
+        weaponMount.localRotation = visualTransform.localRotation * Quaternion.Euler(0f, 0f, handCurrentAngle);
+    }
+
+    /// <summary>查某張圖的腰間／手在 Visual 裡的位置（單位，相對於圖的基準點）和武器角度</summary>
+    static bool TryGetAnchor(PoseAnchor[] anchors, Sprite sprite, out Vector2 position, out float angle)
+    {
+        position = Vector2.zero;
+        angle = 0f;
+        if (sprite == null || anchors == null) return false;
+        foreach (var anchor in anchors)
+        {
+            if (anchor.sprite != sprite) continue;
+            Vector2 pixel = Vector2.Scale(anchor.uv, sprite.rect.size);   // 0～1 → 圖裡的像素
+            position = (pixel - sprite.pivot) / sprite.pixelsPerUnit;      // 以基準點為原點，換成單位
+            angle = anchor.angle;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>WeaponMount 回到 Prefab 設定的位置</summary>
+    void ResetWeaponMount()
+    {
+        handSprite = null;
+        handSnapped = false;
+        if (weaponMount == null) return;
+        weaponMount.localPosition = mountBaseLocalPosition;
+        weaponMount.localRotation = mountBaseLocalRotation;
     }
 
     /// <summary>依優先順序決定現在是什麼動作</summary>

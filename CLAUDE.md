@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 ## 回答語言
-- 一律使用繁體中文回答。
+- 一律使用繁體中文回答，**包含**長篇技術說明、「寫給：誰」那一行、要轉給隊友的訊息。程式碼、檔名、按鈕名稱、指令保持原文。
+- 2026-11-10 曾有兩次整段回答變成英文，使用者得提醒「中文回答」。送出回覆前先確認是繁體中文。
 
 ## 使用者與團隊
 - 4 人學生團隊，**全員都是 Unity / Git 新手**，時程約 1 個月（2026-10-20 開始）。
@@ -56,7 +57,7 @@
 ### 程式
 - `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`（用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力）。
 - `PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
-- `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，只動子物件 `Visual`。
+- `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，動子物件 `Visual`；遊戲執行時也把 `WeaponMount` 移到目前這張圖的手上（見下方「武器跟著手」）。
   - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
   - 狀態優先序：Death > Dash > Parry > 空中（Takeoff > Apex／Jump／Fall）> Land > Run > Idle
   - 缺圖：Takeoff→Jump；沒 Apex 就直接分上升／下落；Fall→Apex→Jump；Land 沒圖就只壓扁；其他→Idle
@@ -70,13 +71,21 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
   ├ Visual（SpriteRenderer，sortingOrder 10，腳底對齊碰撞框底 y = -0.6）
   └ WeaponMount（0.65, 0.2，scale 1；B 的武器掛這裡）
 ```
+- **武器掛點：平常在腰間、攻擊時在手上**（2026-11-10 使用者看預覽後覺得腰間不錯；拿在手上跑跳很怪、背在背上被兜帽斗篷擋住）。**還沒跟 B 討論**，所以功能先做好但**預設關閉**（使用者選擇「開關關著上 main」而不是開 branch）。
+  - `PlayerAnimator.weaponFollowsBody`（**預設 false**；舊名 weaponFollowsHand 故意沒用 FormerlySerializedAs，讓 Prefab 裡舊的 `weaponFollowsHand: 1` 被忽略）。關閉時 WeaponMount 每格回到 Prefab 位置，跟以前完全一樣、D 的測試也會過。打開時：遊戲執行時 `WeaponMount` 每格移到目前這張圖的 `waistPoints`（平常）或 `handPoints`（`WeaponInHand == true`），用 `Visual.TransformPoint`（含拉伸／傾斜／翻面），旋轉 = Visual 旋轉 + 該姿勢角度，換圖或腰↔手以 `handFollowSpeed` 30 平滑（腰→手像拔刀）。
+  - **`PlayerAnimator.WeaponInHand`** 是給 B 攻擊程式的介面：攻擊開始設 true、結束設 false。
+  - 位置表在 `WandererSpriteSetup.cs`：`WaistPixels`（刀柄中間在肚子前，角度 110～115 = 刀鞘往後）、`HandPixels`（前手，Idle -140、Run／Run2／Jump -30、Fall -140）。像素、左上原點、key = 檔名結尾，整理選單換算成 0～1 填入。角度 0 = 刀尖朝上、負 = 往前倒、正 = 往後倒。
+  - **Prefab 上存的 WeaponMount 一定維持 (0.65, 0.2)**：D 的 `Core/Editor/DIntegrationTools.cs:210` 在編輯器檢查這個值，不對會丟例外。
+  - D 的執行中測試 `UI/Testing/DIntegrationSmokeTests.cs:129` 檢查往左走後掛點在 (-0.65, 0.2) → 現在會失敗，已請使用者轉告 D 放寬（只檢查 x 跟面向同號、scale 1）。
+  - 預覽工具（scratchpad `tools/`）：`preview_sword.ps1 -Mode grid／final／carry`（合成角色＋刀挑角度）、`make_sheathed.ps1`（用 B 的 `Uchigatana.png` 刀柄＋`Saya.png` 刀鞘 ×0.72 合成 `Uchigatana_Sheathed.png`，畫布和基準點跟原刀圖一樣）、`check_saya.ps1`（證明直接疊刀鞘會露出刀身）、`mark_hands.ps1`。
+  - **給 B 的建議**（已給使用者轉傳）：`Uchigatana.prefab` 的 Visual Scale 0.0729（0.104 × 0.7）、Position y 0.381（0.544 × 0.7）、Order 維持 12（腰間在近側，畫在角色前面）；平常 sprite 用 `Uchigatana_Sheathed.png`，攻擊時換回 `Uchigatana.png` 並設 `WeaponInHand`；刪 `EquippedWeapon.LateUpdate`。
 - 換圖只改 `Visual`，**不要拉伸根物件**。D 已把這個 Prefab 接進 Main／Test_D（保留 Prefab 連結）。
 
 ### 美術：流浪女劍客（ChatGPT 生圖）
 - 造型：灰斗篷、兜帽、長辮子、暗紅圍巾、空手（武器由 B 掛）。風格配合 D 的手繪水粉背景。
 - 提示詞與 AI 素材來源紀錄：`Player/Art/Wanderer/PROMPTS.md`。
 - 每個動作一張關鍵姿勢，檔名 `Wanderer_<動作>.png`（Idle、Run、Run2、Takeoff、Jump、Apex、Fall、Land、Dash、Parry、Death）。
-- 匯入流程：使用者把圖下載到「下載」→ Claude 檢查透明（PNG color type 6、四角 alpha 0）→ **複製**到 `Player/Art/Wanderer/` 並改名 → 使用者**先點一下 Unity 讓它讀完（產生 .meta）** → 選單 **BossGame → A → 整理角色圖並套用到玩家** → Test_A 試玩。
+- 匯入流程：使用者把圖下載到「下載」→ Claude 檢查透明（PNG color type 6、四角 alpha 0）→ **複製**到 `Player/Art/Wanderer/` 並改名 → **Claude 量前手的像素位置、加進 `HandPixels`**（用 scratchpad 的 `tools/mark_hands.ps1` 在手上畫十字、裁切拼圖檢查；腳本裡的座標表要跟著改）→ 使用者**先點一下 Unity 讓它讀完（產生 .meta）** → 選單 **BossGame → A → 整理角色圖並套用到玩家** → Test_A 試玩。
 - 整理工具 `Player/Editor/WandererSpriteSetup.cs`：Pivot x 用**頭部中心**（角色最上面 12%）；y 地上姿勢用最低點（腳底），**空中姿勢（Jump／Apex／Fall）用頭頂對齊站立時的頭頂**（空中最低點常是斗篷尖）；用 Idle 身高算共用 PPU（身高 1.5 單位）；依檔名結尾自動放進 `PlayerAnimator`。改了對齊規則或加新圖後要重按選單。
 - AI 生圖經驗：要「左右腳對調」會失敗，改要 **passing pose（收腳姿勢）** 才成功；換姿勢時上傳站立圖當參考，在同一個對話裡畫最一致。
 
@@ -124,15 +133,17 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 隊友狀態（最後檢查：2026-11-10 晚）
 - **C**：Boss 程式與 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；.meta 與 `Test_C` 已補。**還缺**：Boss Prefab（D 的 Main 因此不能開戰）、二階段刀招。C 有一份獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`（路徑要從 `Assets/Boss` 改成 `Assets/_Game/Boss`），已請 C 用 Unity 拖進團隊專案。
 - **B**：11-10 17:22 上傳「選武器」：`CorridorWeaponSelection`（走廊靠近武器台按 **F** 裝備，實際生成到玩家的 `WeaponMount` 底下）、`EquippedWeapon`、3 把武器 Prefab（Uchigatana／Greatsword／Bow，**目前只有外觀、沒有攻擊**）、`Editor/WeaponSelectionSetup.cs`；也改了 D 的 Main.unity（接上 `weaponSelectionPrefab`）。
-  - **已知問題（程式推算，待 Play 確認）**：`EquippedWeapon.LateUpdate` 依 `FacingDirection` 自己再翻轉一次位置和 scale，但 `PlayerController` 已經翻轉玩家根物件 → 往左走時武器會跑到背後、方向朝右。修法：刪掉 `LateUpdate` 那段翻轉（交給玩家根物件翻就好）。這是 B 的檔案，請 B 改。
+  - **已確認（11-10 使用者在 Main 截圖）**：`EquippedWeapon.LateUpdate` 依 `FacingDirection` 自己再翻轉一次位置和 scale，但 `PlayerController` 已經翻轉玩家根物件 → 往左走時武器跑到背後。修法：刪掉 `LateUpdate` 那段翻轉。這是 B 的檔案，已請使用者轉告 B。
+  - **刀浮在角色前方半空**：B 的刀圖 Pivot 在中間、Visual 往上 0.544（刀柄端大約在 WeaponMount 下方 0.23）；問題主要是 A 的 `WeaponMount` 還在灰盒時期的 (0.65, 0.2)，女劍客 Idle 的前手約在 **(0.21, 0.07)**。手的位置每個姿勢都不同。
   - 武器攻擊程式還沒有 → 仍是最大時程風險。
-- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；等 B、C 的 Prefab。
+- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；11-10 晚把玩家血條／大招條改精簡（`HudSlantedGraphic`），也（用雲端 Claude）把走廊操作提示移開、不擋 B 的選武器提示。等 C 的 Boss Prefab。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-10 晚交接）：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用。先看上傳完成沒（`git status` 應該不再 behind）。然後：在 Main 實測 B 的「選武器 → 往左走」看武器有沒有翻兩次，結果告訴 B；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行）。
+> **下次對話從這裡開始**（2026-11-10 晚交接）：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論。接下來：確認這批已上傳；問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
 
-- [ ] 上傳（Commit → Fetch → Pull → Push）：`Player/Art/Wanderer/Wanderer_Jump.png.meta`、`Wanderer_Fall.png` ＋ `.meta`、`Player/Player.prefab`、`Player/PlayerAnimator.cs`（5 段跳躍）、`Player/PlayerController.cs`（`Jumped` 事件、下落加速）、`Player/Editor/WandererSpriteSetup.cs`（Takeoff／Apex、空中頭頂對齊）、`Player/Art/Wanderer/PROMPTS.md`（步驟 4 跳躍分解）、`CLAUDE.md`。本機那份沒追蹤的 `SceneTemplateSettings.json` 要先移走（跟 B 上傳的一模一樣），不然 Pull 會失敗
-- [ ] Pull 後實測 B 的選武器，回報 B「武器翻兩次」的問題
+- [x] Pull 後實測 B 的選武器 → 確認往左時刀跑到背後；已給使用者轉給 B 的訊息
+- [ ] 武器在腰間（程式已寫好、預設關閉）：使用者把「討論用訊息」傳給 B（附 `下載/刀預覽_給B.png`、`下載/刀預覽_腰間與背上.png`、`下載/Uchigatana_Sheathed.png`），等 B 回覆再決定要不要打開、要不要請 D 放寬測試
+- [ ] 等 B 改完再在 Main 看一次（含往左、攻擊時拔刀）；大劍、弓之後也要用 preview 工具挑腰間／背上位置
 - [ ] 生 Fall → Land → Takeoff → Apex（PROMPTS.md 步驟 4），再生 Dash → Parry
 - [ ] 在 Test_D 用 C 的真 Boss 試彈刀手感，需要時調整預設值
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則

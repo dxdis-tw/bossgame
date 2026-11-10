@@ -368,6 +368,42 @@ MonoBehaviour:
   parryPunch: 0.1
   parryPunchDuration: 0.1
   deathFallAngle: 85
+  crossfadeDuration: 0.1
+  weaponFollowsBody: 0
+  weaponMount: {fileID: 0}
+  handFollowSpeed: 30
+  waistPoints:
+  - sprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
+    uv: {x: 0.6220096, y: 0.59728867}
+    angle: 110
+  - sprite: {fileID: 21300000, guid: c3bee466080cc1149a9890657a0fb7d8, type: 3}
+    uv: {x: 0.6299841, y: 0.6411483}
+    angle: 110
+  - sprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
+    uv: {x: 0.6299841, y: 0.6052632}
+    angle: 115
+  - sprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
+    uv: {x: 0.6698565, y: 0.6012759}
+    angle: 115
+  - sprite: {fileID: 21300000, guid: c29103d4526fea64b81cafb9e5a10e81, type: 3}
+    uv: {x: 0.6738437, y: 0.6092504}
+    angle: 115
+  handPoints:
+  - sprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
+    uv: {x: 0.72727275, y: 0.6371611}
+    angle: -140
+  - sprite: {fileID: 21300000, guid: c3bee466080cc1149a9890657a0fb7d8, type: 3}
+    uv: {x: 0.6403509, y: 0.46730462}
+    angle: -140
+  - sprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
+    uv: {x: 0.69617224, y: 0.6834131}
+    angle: -30
+  - sprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
+    uv: {x: 0.7719298, y: 0.6985646}
+    angle: -30
+  - sprite: {fileID: 21300000, guid: c29103d4526fea64b81cafb9e5a10e81, type: 3}
+    uv: {x: 0.70574164, y: 0.6555024}
+    angle: -30
   smoothing: 20
   jumpFallThreshold: 0.1
   runThreshold: 0.01

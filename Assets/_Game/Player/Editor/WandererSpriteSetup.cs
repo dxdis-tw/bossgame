@@ -18,8 +18,11 @@ using UnityEngine;
 ///   3. 用站立圖的身高算出 Pixels Per Unit，所有圖共用 → 換姿勢時角色不會忽大忽小
 ///   4. 套用到 Player.prefab：Visual 換成站立圖、腳底對齊碰撞框底部、
 ///      掛上 PlayerAnimator 並依檔名（Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death）放入各姿勢圖
+///   5. 依下面的 WaistPixels／HandPixels 表，把每張圖「腰間」和「手」的位置填進 PlayerAnimator
+///      → 遊戲中武器平常插在腰間，攻擊時在手上
 ///
 /// 之後生了新姿勢，只要放進資料夾、照命名規則取名，再按一次選單就好。
+/// 新圖或重生的圖要先請 Claude 量手的位置、更新 HandPixels，武器才會在手上。
 /// </summary>
 public static class WandererSpriteSetup
 {
@@ -37,6 +40,33 @@ public static class WandererSpriteSetup
 
     /// <summary>角色最上面這個比例的範圍當作「頭部」，用來決定左右對齊的位置</summary>
     const float HeadPortion = 0.12f;
+
+    // ───────────────────────────────────────────────────────────────────────
+    // 武器位置表。像素位置（左上角是 0,0）＋武器角度，key 是檔名結尾（小寫）。
+    // 角度：0 = 刀尖朝正上方，負的 = 往前倒（-90 朝正前方、-140 斜向前下），正的 = 往後倒（110 往後稍微朝下）。
+    // 是 Claude 看圖量、用合成預覽挑的（2026-11-10，圖都是 1254×1254）。
+    // 換了新圖或重生某張圖，這裡要重新量，不然武器會偏掉。沒列在這裡的圖，武器會停在上一張圖的位置。
+    // ───────────────────────────────────────────────────────────────────────
+
+    /// <summary>平常：刀收在鞘裡插在腰帶上。位置是「刀柄中間」，在肚子前面；刀鞘往後伸出斗篷</summary>
+    static readonly Dictionary<string, (Vector2 pixel, float angle)> WaistPixels = new Dictionary<string, (Vector2 pixel, float angle)>
+    {
+        { "idle", (new Vector2(790, 450), 110f) },
+        { "run",  (new Vector2(840, 500), 115f) },  // 身體前傾，刀鞘跟著稍微多往下
+        { "run2", (new Vector2(845, 490), 115f) },
+        { "jump", (new Vector2(790, 495), 115f) },
+        { "fall", (new Vector2(780, 505), 110f) },
+    };
+
+    /// <summary>攻擊時（PlayerAnimator.WeaponInHand = true）：拿武器那隻手（朝前方那隻）</summary>
+    static readonly Dictionary<string, (Vector2 pixel, float angle)> HandPixels = new Dictionary<string, (Vector2 pixel, float angle)>
+    {
+        { "idle", (new Vector2(803, 668), -140f) },  // 垂在身旁的前手，刀斜向前下
+        { "run",  (new Vector2(968, 378),  -30f) },  // 往前擺的拳頭，刀往前上舉
+        { "run2", (new Vector2(885, 432),  -30f) },  // 收在胸前的拳頭，跟 Run 同角度（跑步才不會亂晃）
+        { "jump", (new Vector2(873, 397),  -30f) },  // 舉在胸前的拳頭，刀往前上舉
+        { "fall", (new Vector2(912, 455), -140f) },  // 往前張開的手，刀斜向前下準備落地
+    };
 
     struct ImageInfo
     {
@@ -111,12 +141,20 @@ public static class WandererSpriteSetup
             if (animator == null) animator = root.AddComponent<PlayerAnimator>();
             animator.visual = visual;
 
-            // 依檔名放入各姿勢圖（例如 Wanderer_Run.png → runSprite）
+            // 依檔名放入各姿勢圖（例如 Wanderer_Run.png → runSprite），同時填腰間和手的位置
+            var waists = new List<PlayerAnimator.PoseAnchor>();
+            var hands = new List<PlayerAnimator.PoseAnchor>();
             foreach (var info in infos)
             {
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(info.path);
                 if (sprite == null) continue;
                 string name = Path.GetFileNameWithoutExtension(info.path).ToLower();
+
+                bool hasWaist = AddAnchor(WaistPixels, name, sprite, info, waists);
+                bool hasHand = AddAnchor(HandPixels, name, sprite, info, hands);
+                if (!hasWaist || !hasHand)
+                    Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)} 還沒量過{(hasWaist ? "" : "腰間")}{(!hasWaist && !hasHand ? "和" : "")}{(hasHand ? "" : "手")}的位置，這張圖時武器會停在上一張圖的位置（請 Claude 量）");
+
                 if (name.EndsWith("idle")) animator.idleSprite = sprite;
                 else if (name.EndsWith("run2")) animator.runSprite2 = sprite;
                 else if (name.EndsWith("run")) animator.runSprite = sprite;
@@ -130,6 +168,9 @@ public static class WandererSpriteSetup
                 else if (name.EndsWith("death")) animator.deathSprite = sprite;
                 else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death，沒有放進 PlayerAnimator");
             }
+            animator.waistPoints = waists.ToArray();
+            animator.handPoints = hands.ToArray();
+            Debug.Log($"[整理角色圖] 武器位置：腰間 {waists.Count} 張、手 {hands.Count} 張圖有量過（平常在腰間，攻擊時在手上）");
 
             if (animator.idleSprite == null)
             {
@@ -199,6 +240,27 @@ public static class WandererSpriteSetup
         {
             Object.DestroyImmediate(tex);
         }
+    }
+
+    /// <summary>
+    /// 依檔名結尾查位置表（例如 wanderer_run2 → "run2"），查到就換算成 0～1 加進清單。
+    /// 像素是左上原點，PlayerAnimator 要左下原點，所以 y 要反過來。
+    /// </summary>
+    static bool AddAnchor(Dictionary<string, (Vector2 pixel, float angle)> table, string lowerName, Sprite sprite,
+                          ImageInfo info, List<PlayerAnimator.PoseAnchor> list)
+    {
+        foreach (var pair in table)
+        {
+            if (!lowerName.EndsWith(pair.Key)) continue;
+            list.Add(new PlayerAnimator.PoseAnchor
+            {
+                sprite = sprite,
+                uv = new Vector2(pair.Value.pixel.x / info.width, 1f - pair.Value.pixel.y / info.height),
+                angle = pair.Value.angle,
+            });
+            return true;
+        }
+        return false;
     }
 
     /// <summary>空中的姿勢（檔名結尾 Jump／Apex／Fall）用頭頂對齊，其他用腳底對齊</summary>
