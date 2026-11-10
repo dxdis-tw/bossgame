@@ -71,10 +71,23 @@ public static class DIntegrationTools
             {
                 var previous = stage.transform.Find("Player");
                 if (previous != null && PrefabUtility.GetCorrespondingObjectFromSource(previous.gameObject) ==
-                    AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab)) continue;
+                    AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab))
+                {
+                    RestorePlayerArtwork(previous.gameObject);
+                    continue;
+                }
                 Vector3 spawn = previous != null ? previous.localPosition : new Vector3(-7f, -1.5f, 0f);
                 if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
                 CreatePlayer(stage.transform, spawn, path == TestScene);
+            }
+            // A 的角色沿用 URP Sprite-Lit 材質，D 的關卡補上白色全域光。
+            if (!Array.Exists(UnityEngine.Object.FindObjectsByType<UnityEngine.Rendering.Universal.Light2D>(FindObjectsSortMode.None),
+                light => light.lightType == UnityEngine.Rendering.Universal.Light2D.LightType.Global))
+            {
+                var light = new GameObject("Arena Global Light").AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+                light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Global;
+                light.color = Color.white;
+                light.intensity = 1f;
             }
             EditorSceneManager.SaveScene(scene);
         }
@@ -93,10 +106,7 @@ public static class DIntegrationTools
         player.name = "Player";
         player.transform.localPosition = position;
         player.tag = "Player";
-        var sprite = player.GetComponent<SpriteRenderer>();
-        sprite.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-        sprite.color = new Color32(94, 211, 184, 255);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(sprite);
+        RestorePlayerArtwork(player);
         if (test)
         {
             var health = player.GetComponent<PlayerHealth>();
@@ -108,12 +118,38 @@ public static class DIntegrationTools
         return player;
     }
 
+    // 只回復 D 曾加入的顏色與材質覆寫；角色圖、動畫、碰撞與掛點繼續跟隨 A 的 Prefab。
+    static void RestorePlayerArtwork(GameObject player)
+    {
+        foreach (var sprite in player.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            var serialized = new SerializedObject(sprite);
+            PrefabUtility.RevertPropertyOverride(serialized.FindProperty("m_Color"), InteractionMode.AutomatedAction);
+            serialized.Update();
+            PrefabUtility.RevertPropertyOverride(serialized.FindProperty("m_Materials"), InteractionMode.AutomatedAction);
+        }
+    }
+
+    public static void IntegrateAndTest()
+    {
+        IntegratePlayerPrefab();
+        RunTests();
+    }
+
     // 建置後在獨立 Player 驗證，避免 Editor 進入 Play Mode 時的程式重載中斷協程。
     public static void RunTests()
     {
         CreateMissingAssets();
         ValidateSceneAssets();
         BuildPreview();
+        RunBuiltPlayerTests("-dIntegrationTests");
+    }
+
+    // 先 Build Windows Preview，再對同一份執行檔檢查 C 的實際程式。
+    public static void RunBossTests() => RunBuiltPlayerTests("-cBossTests");
+
+    static void RunBuiltPlayerTests(string testSwitch)
+    {
         string[] args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, "-dResultsFile");
         string results = index >= 0 && index + 1 < args.Length ? args[index + 1] :
@@ -122,7 +158,7 @@ public static class DIntegrationTools
         string playerResult = Path.Combine(Path.GetTempPath(), "bossgame-d-" + Guid.NewGuid().ToString("N") + ".txt");
         var start = new System.Diagnostics.ProcessStartInfo {
             FileName = Path.GetFullPath("Builds/DIntegrationPreview/BossGame-D.exe"),
-            Arguments = "-batchmode -nographics -dIntegrationTests -dResultsFile \"" + playerResult +
+            Arguments = "-batchmode -nographics " + testSwitch + " -dResultsFile \"" + playerResult +
                 "\" -logFile -",
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true,
@@ -137,12 +173,11 @@ public static class DIntegrationTools
             if (!process.WaitForExit(90000)) { process.Kill(); throw new TimeoutException("D tests timed out."); }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(results)));
             File.WriteAllText(results + ".player.log", output.Result + errors.Result);
-            if (process.ExitCode != 0) throw new InvalidOperationException("D tests failed. See " + results);
             if (!File.Exists(playerResult)) throw new InvalidOperationException("Player did not produce a fresh test result.");
             string report = File.ReadAllText(playerResult);
             File.WriteAllText(results, report);
             File.Delete(playerResult);
-            if (!report.StartsWith("PASS:")) throw new InvalidOperationException(report);
+            if (process.ExitCode != 0 || !report.StartsWith("PASS:")) throw new InvalidOperationException(report);
         }
         Debug.Log(File.ReadAllText(results));
     }
@@ -166,6 +201,11 @@ public static class DIntegrationTools
                     AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab))
                     throw new InvalidOperationException("Stage must use A's Player Prefab: " + path);
                 var mount = player.Find("WeaponMount");
+                var visual = player.GetComponentInChildren<SpriteRenderer>(true);
+                var sourceVisual = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab).GetComponentInChildren<SpriteRenderer>(true);
+                if (visual == null || visual.sprite != sourceVisual.sprite || visual.color != sourceVisual.color ||
+                    visual.sharedMaterial != sourceVisual.sharedMaterial)
+                    throw new InvalidOperationException("Player artwork must follow A's Prefab: " + path);
                 if (!player.CompareTag("Player") || mount == null ||
                     Vector3.Distance(mount.position - player.position, new Vector3(.65f, .2f, 0f)) > .001f ||
                     Vector3.Distance(mount.lossyScale, Vector3.one) > .001f)
