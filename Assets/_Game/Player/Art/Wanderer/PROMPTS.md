@@ -1,0 +1,59 @@
+# 玩家角色「流浪女劍客」— ChatGPT 生圖提示詞
+
+A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風格比照 D 的 `Assets/_Game/UI/Art/HandPainted/README.md`（手繪水粉、灰石、橄欖綠、暗金、低飽和）。
+
+每個動作只生**一張關鍵姿勢**，動作感（呼吸、晃動、拉伸、壓扁）由 `PlayerAnimator.cs` 用程式補。
+
+## 檔案命名
+
+| 檔名 | 動作 |
+|---|---|
+| `Wanderer_Idle.png` | 站立（基準圖） |
+| `Wanderer_Run.png` | 跑步 |
+| `Wanderer_Jump.png` | 往上跳 |
+| `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Jump） |
+| `Wanderer_Dash.png` | 衝刺 |
+| `Wanderer_Parry.png` | 彈刀 |
+
+## 步驟 1：基準圖（Idle）
+
+上傳 D 的 `Assets/_Game/UI/Art/HandPainted/BattleArcade.png` 當風格參考，再貼這段：
+
+```text
+Use case: 2D game character sprite (player character).
+Reference image: the attached arena background. Use it ONLY for art style, brushwork and palette. Do not copy its scene.
+
+Subject: one young wandering swordswoman (female) for a 2D side-scrolling boss-fight game. Strict side view (profile), facing RIGHT. Full body, standing in a relaxed, ready idle stance with knees slightly bent. A hood pulled back just enough to show her face in profile, a long dark braid falling out of the hood down her back, a long weathered travelling cloak reaching below the knees, practical layered cloth tunic, wrapped forearms, soft leather boots. Practical adventurer clothing, athletic build. A muted dark-red scarf around the neck as the one accent colour. EMPTY HANDS: no sword, no weapon, no scabbard, no bow, nothing held (weapons are added separately in the game).
+
+Style: refined traditional gouache and dry-brush illustration matching the reference. Matte, hand-painted, clear readable silhouette, restrained detail, soft light from the upper left. Palette: dusty olive-grey and charcoal cloak, bone and warm limestone highlights, small worn bronze buckles, muted dark-red scarf. Slightly higher contrast than the background so the character stands out.
+
+Framing: square 1024x1024 canvas. One character only, centred horizontally, the character fills about 85% of the canvas height, feet close to the bottom edge. Genuinely TRANSPARENT background (real alpha, PNG). No ground, no cast shadow, no scenery.
+
+Avoid: text, letters, logo, UI, border, watermark, painted checkerboard pattern, multiple characters, turnaround sheet, front or three-quarter view, glowing effects, photorealism, anime cel shading, pixel art.
+```
+
+## 步驟 2：其他姿勢
+
+每張都**上傳滿意的基準圖**，貼下面這段，再把 `<POSE>` 換成下表的英文句子：
+
+```text
+Use the attached image as the character reference. Draw the EXACT SAME female character: same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, same size on the canvas. Still strict side view facing RIGHT, still empty hands (no weapon).
+
+Change ONLY the pose to: <POSE>
+
+Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no text, one character only.
+```
+
+| 檔名 | `<POSE>` |
+|---|---|
+| Run | `mid-stride run: torso leaning forward, front knee raised, back leg pushing off, arms swinging, cloak, scarf and braid trailing behind.` |
+| Jump | `jumping upward: knees tucked up, body compact, arms slightly raised, cloak and braid hanging and flowing downward.` |
+| Fall | `falling downward: legs extended below, arms slightly out for balance, cloak, scarf and braid billowing upward.` |
+| Dash | `fast forward dash: body low and almost horizontal, leaning hard forward, back leg extended behind, cloak, scarf and braid stretched straight back.` |
+| Parry | `parry stance: feet planted wide and braced, torso turned slightly forward, front arm raised forward at chest height as if blocking a blow, back hand near the hip.` |
+
+## 常見問題
+
+- **背景不是透明的**（白底，或灰白格子直接畫在圖上）→ 回 ChatGPT 說：`Make the background genuinely transparent (real alpha channel). Do not paint a checkerboard.`
+- **角色長得跟基準圖不一樣** → 重新生成，或說：`Keep the character identical to the reference; only the pose may change.`
+- **拿著武器** → 說：`Remove the weapon. Empty hands.`

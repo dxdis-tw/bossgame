@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 /// <summary>
 /// 玩家的左右移動與跳躍（橫向卷軸）。
@@ -26,6 +27,10 @@ public class PlayerController : MonoBehaviour
     [Tooltip("放開空白鍵時，上升速度乘上這個值（做出短按小跳、長按大跳）")]
     [Range(0f, 1f)] public float jumpCutMultiplier = 0.5f;
 
+    [Header("輸入")]
+    [Tooltip("遊戲中關閉中文輸入法。注音輸入法按 Shift 會切成中文模式，之後 A/D/空白鍵會被輸入法吃掉、角色完全不能動")]
+    public bool disableImeWhilePlaying = true;
+
     /// <summary>面向：1 = 右，-1 = 左。武器和衝刺會用到。</summary>
     public int FacingDirection { get; private set; } = 1;
 
@@ -46,6 +51,10 @@ public class PlayerController : MonoBehaviour
     float coyoteTimer;
     float jumpBufferTimer;
 
+    // 左右同時按住時，用「最後按下」的方向
+    bool wasLeftHeld, wasRightHeld;
+    int lastPressedDirection = 1;
+
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -60,9 +69,20 @@ public class PlayerController : MonoBehaviour
         groundFilter.SetNormalAngle(45f, 135f);
     }
 
+    void OnEnable()
+    {
+        if (disableImeWhilePlaying && Keyboard.current != null) Keyboard.current.SetIMEEnabled(false);
+    }
+
+    void OnDisable()
+    {
+        // 離開遊戲或暫停時把輸入法還回去，才能在編輯器裡打中文
+        if (disableImeWhilePlaying && Keyboard.current != null) Keyboard.current.SetIMEEnabled(true);
+    }
+
     void Update()
     {
-        MoveInput = moveAction.ReadValue<Vector2>().x;
+        MoveInput = ReadMoveInput();
 
         IsGrounded = rb.IsTouching(groundFilter);
         coyoteTimer = IsGrounded ? coyoteTime : coyoteTimer - Time.deltaTime;
@@ -100,5 +120,33 @@ public class PlayerController : MonoBehaviour
     {
         if (!CanMove) return;
         rb.linearVelocity = new Vector2(MoveInput * moveSpeed, rb.linearVelocity.y);
+    }
+
+    /// <summary>
+    /// 讀左右輸入。一般情況直接用 Move 的值；
+    /// 但左右兩個鍵同時按住時，Move 會變成 0（互相抵消），這時改用「最後按下」的那個方向。
+    /// </summary>
+    float ReadMoveInput()
+    {
+        float x = moveAction.ReadValue<Vector2>().x;
+
+        // 看 Move 綁定的按鍵中，哪些「左」「右」鍵正被按著（A/D、←/→ 都算）
+        bool leftHeld = false, rightHeld = false;
+        foreach (var control in moveAction.controls)
+        {
+            if (control is not ButtonControl button || !button.isPressed) continue;
+            int bindingIndex = moveAction.GetBindingIndexForControl(control);
+            if (bindingIndex < 0) continue;
+            string part = moveAction.bindings[bindingIndex].name;  // 綁定的部位名稱：left / right / up / down
+            if (part == "left") leftHeld = true;
+            else if (part == "right") rightHeld = true;
+        }
+
+        if (leftHeld && !wasLeftHeld) lastPressedDirection = -1;
+        if (rightHeld && !wasRightHeld) lastPressedDirection = 1;
+        wasLeftHeld = leftHeld;
+        wasRightHeld = rightHeld;
+
+        return leftHeld && rightHeld ? lastPressedDirection : x;
     }
 }

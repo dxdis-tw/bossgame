@@ -30,6 +30,9 @@
   - 這個 git **沒有 GitHub 登入憑證**：`fetch`/`pull`/`push` 會失敗，只能做本機操作（status、log、diff、commit）。上傳下載請使用者在 GitHub Desktop 按。
   - 本機忽略清單 `.git/info/exclude` 已排除 `.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機，不影響隊友）。
 - Shell 是 Windows PowerShell 5.1。
+- 使用者電腦**只裝了微軟注音**（沒有英文鍵盤）。注音按 Shift 會切成中文模式，之後 A/D/空白鍵被輸入法吃掉 → 遊戲「按 Shift 衝刺後完全動不了」。已在 `PlayerController` 用 `Keyboard.current.SetIMEEnabled(false)` 在遊戲中關閉輸入法（`disableImeWhilePlaying`，OnDisable 還原）。
+- `ProjectSettings` 的 **Run In Background = 關**：Unity 不是最前面的視窗時遊戲會停住（子彈不動），不是 bug。
+- Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗畫面到 scratchpad 來看狀況（使用者同意過）。
 - 同層還有 `../practice`：使用者的**練習專案**（跟著 B 站教學學 Unity/C#），有自己的 CLAUDE.md，不在 Git 裡。做 bossgame 時不要動它。
 - 隊友在 GitHub 上裝了 ChatGPT Codex Connector（只開放 bossgame）。Codex 在雲端改的 `.cs` 不會有 `.meta`，要提醒用 Unity 開過再 commit。
 
@@ -70,7 +73,18 @@
 - [ ] C（leonyu0929）的 `Test_C.unity` 是在 **GitHub 網頁建立的空檔案**（沒有 `.meta`）。請 C 在 Unity 裡重建場景並連 `.meta` 一起上傳。在那之前，本機 Unity 可能會自動改動 `Test_C.unity` → 不要提交，必要時 Discard
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`
 - [ ] 確認 B 是誰（可能是 yangknight-O），補到上面的分工
-- [x] `Player.prefab` 已加子物件 `WeaponMount`（2026-11-10，未 push）。因 Player scale 是 (0.8, 1.2)，WeaponMount 用反向補償：position (0.8125, 0.1667)、scale (1.25, 0.8333)，世界座標等同 D 的 (0.65, 0.2)、scale 1。**之後換美術改了 Player scale，要一起改 WeaponMount**（或改成 Player scale=1、用 SpriteRenderer.size 控制外觀，跟 D 的做法一樣）
+- [x] `Player.prefab` 已加子物件 `WeaponMount`（已 push，commit 0bf472a）
+- [ ] 人物美術（計畫：`C:\Users\NICK\.claude\plans\reflective-mixing-lantern.md`）
+  - [x] Prefab 改結構（2026-11-10，未 push）：根物件 scale 1、BoxCollider2D size (0.8, 1.2)；圖移到子物件 `Visual`（SpriteRenderer，暫時 scale 0.8×1.2 顯示方塊）；`WeaponMount` (0.65, 0.2) scale 1。換圖只改 `Visual`，不要再拉伸根物件
+  - 改用 **ChatGPT 生圖**，角色「披斗篷的流浪**女**劍客」（長辮子、空手）。每個動作一張關鍵姿勢，動作感用程式補，**不用 Animator**
+  - [x] 提示詞：`Player/Art/Wanderer/PROMPTS.md`（也是 AI 素材來源紀錄）
+  - [x] `PlayerAnimator.cs`：依狀態換圖（Idle/Run/Jump/Fall/Dash/Parry/Death，缺圖 Fall→Jump、其他→Idle）＋程式動作（呼吸、跑步晃動前傾、跳躍拉長、落地壓扁、衝刺拉長、彈刀放大），只動 `Visual`。尚未掛到 Prefab
+  - [x] 編輯器工具 `Player/Editor/WandererSpriteSetup.cs`：選單 **BossGame → A → 整理角色圖並套用到玩家**。pivot 設腳底中央、用 Idle 身高算共用 PPU（身高 1.5 單位）；並自動套到 `Player.prefab`（Visual 換圖、scale 1、腳底對齊碰撞框底、sortingOrder 10、掛 `PlayerAnimator` 並依檔名結尾放入各姿勢圖）。新姿勢放進資料夾後再按一次即可
+  - [x] `Wanderer_Idle.png`（1254×1254，真透明）已從下載資料夾「灰袍紅巾側身遊俠.png」複製進來（2026-11-10）
+  - [ ] 使用者在 Unity 執行整理工具、在 Test_A 確認大小與顏色
+  - [ ] 生其他姿勢（Run → Jump → Dash → Parry，Fall 可選），命名 `Wanderer_<動作>.png`
+- [ ] 通知 D：D 已把 `Player.prefab` 接進 Main/Test_D（commit f6e1ae1），但他在場景實例對 SpriteRenderer（fileID 6919824672183687716，現在在 `Visual` 上）覆寫了青綠色與 Greybox 材質 → 女劍客會被染成青綠，請 D Revert；`DIntegrationTools.CreatePlayer` 的 `player.GetComponent<SpriteRenderer>()` 要改 `GetComponentInChildren`
+- [ ] 通知 C：`Boss/` 的 4 個 .cs 是在 GitHub 網頁建立的，沒有 .meta，請 C 用 Unity 開過後上傳 .meta（本機 Unity 產生的 Boss/*.meta 不要提交）
 - [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）。截至 2026-11-10，B、C 尚未上傳程式
 
 A 之後可做（使用者選擇）：
