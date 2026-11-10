@@ -1,51 +1,41 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class TestInteractiveController : MonoBehaviour
 {
-    [Header("測試按鍵說明")]
-    [SerializeField] private KeyCode damageKey = KeyCode.Space;      // 按 Space 扣 Boss 50 血
-    [SerializeField] private KeyCode phase2Key = KeyCode.Alpha2;    // 按 2 鍵直接切換至二階段
-    [SerializeField] private KeyCode parryBackKey = KeyCode.P;      // 按 P 鍵模擬彈反場上的 Boss 子彈
-
     private BossController boss;
 
     private void Update()
     {
-        // 快取尋找 Boss
+        if (Keyboard.current == null) return;
         if (boss == null)
         {
             boss = FindAnyObjectByType<BossController>();
             return;
         }
 
-        // 1. 按下空白鍵：直接對 Boss 造成 50 點傷害（可用來測試血量門檻與死亡）
-        if (Input.GetKeyDown(damageKey))
+        // 空白鍵：對 Boss 造成 50 傷害
+        if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            DamageInfo info = new DamageInfo(50f, gameObject, false);
-            boss.TakeDamage(info);
-            Debug.Log($"<color=yellow>[TestInput] 手動攻擊 Boss！扣除 50 點血量。</color>");
+            boss.TakeDamage(new DamageInfo(50f, gameObject, false));
+            Debug.Log("[TestInput] 手動造成 50 傷害");
         }
 
-        // 2. 按下 2 鍵：直接觸發 Boss 進入硬直 (Stagger) 狀態 2 秒
-        if (Input.GetKeyDown(phase2Key))
+        // 2 鍵：觸發硬直 Stagger
+        if (Keyboard.current.digit2Key.wasPressedThisFrame)
         {
             boss.TriggerStagger(2.0f);
-            Debug.Log($"<color=yellow>[TestInput] 手動觸發 Boss 進入 2 秒硬直 (Stagger)！</color>");
+            Debug.Log("[TestInput] 手動觸發 2 秒硬直 (Stagger)");
         }
 
-        // 3. 按下 P 鍵：尋找場上最近的一顆黃色 Boss 子彈並模擬被「彈刀」
-        if (Input.GetKeyDown(parryBackKey))
+        // P 鍵：模擬彈刀場上子彈
+        if (Keyboard.current.pKey.wasPressedThisFrame)
         {
             BossBullet[] bullets = FindObjectsByType<BossBullet>(FindObjectsSortMode.None);
             if (bullets.Length > 0)
             {
-                // 找尋第一個子彈進行彈反
                 bullets[0].OnParried(gameObject);
-                Debug.Log($"<color=cyan>[TestInput] 模擬彈刀成功！子彈已被反彈回擊 Boss。</color>");
-            }
-            else
-            {
-                Debug.LogWarning("[TestInput] 場上目前沒有可彈反的 Boss 子彈！");
+                Debug.Log("[TestInput] 模擬彈刀成功！");
             }
         }
     }
