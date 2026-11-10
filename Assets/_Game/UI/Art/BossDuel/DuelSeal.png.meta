@@ -1,0 +1,2342 @@
+fileFormatVersion: 2
+guid: 8ab67ba2f9c253d4b9ecadb5869af192
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -927093538260951263
+    second: DuelSeal_0
+  - first:
+      213: -8334967759378311381
+    second: DuelSeal_1
+  - first:
+      213: -7815819594193664985
+    second: DuelSeal_2
+  - first:
+      213: 2420604311231480390
+    second: DuelSeal_3
+  - first:
+      213: 69465411684112670
+    second: DuelSeal_4
+  - first:
+      213: -4287281006159931073
+    second: DuelSeal_5
+  - first:
+      213: -565475862569036086
+    second: DuelSeal_6
+  - first:
+      213: -1671246948179173913
+    second: DuelSeal_7
+  - first:
+      213: -6926812434314070846
+    second: DuelSeal_8
+  - first:
+      213: 5588341148982554234
+    second: DuelSeal_9
+  - first:
+      213: -5563145252771459928
+    second: DuelSeal_10
+  - first:
+      213: 229608871714587536
+    second: DuelSeal_11
+  - first:
+      213: -5552760358532465360
+    second: DuelSeal_12
+  - first:
+      213: -5304087533029843409
+    second: DuelSeal_13
+  - first:
+      213: 4202277827890648078
+    second: DuelSeal_14
+  - first:
+      213: 1673950188056976500
+    second: DuelSeal_15
+  - first:
+      213: -3485741970635185956
+    second: DuelSeal_16
+  - first:
+      213: -4409719925596613844
+    second: DuelSeal_17
+  - first:
+      213: 910298388878635297
+    second: DuelSeal_18
+  - first:
+      213: -7377295657819312204
+    second: DuelSeal_19
+  - first:
+      213: -2237024553331700372
+    second: DuelSeal_20
+  - first:
+      213: -8883080997941433522
+    second: DuelSeal_21
+  - first:
+      213: 6956307463875662671
+    second: DuelSeal_22
+  - first:
+      213: 3613441600547178862
+    second: DuelSeal_23
+  - first:
+      213: 8644703603576678659
+    second: DuelSeal_24
+  - first:
+      213: -1958582014639241871
+    second: DuelSeal_25
+  - first:
+      213: 5472657706511458041
+    second: DuelSeal_26
+  - first:
+      213: 6467369000081843740
+    second: DuelSeal_27
+  - first:
+      213: 6403981417606902892
+    second: DuelSeal_28
+  - first:
+      213: -5717725698174624954
+    second: DuelSeal_29
+  - first:
+      213: 3212689926817235971
+    second: DuelSeal_30
+  - first:
+      213: 7223247099764375321
+    second: DuelSeal_31
+  - first:
+      213: -6150901209139142466
+    second: DuelSeal_32
+  - first:
+      213: 6644382199681858459
+    second: DuelSeal_33
+  - first:
+      213: -7648240626421042769
+    second: DuelSeal_34
+  - first:
+      213: -613075219046884482
+    second: DuelSeal_35
+  - first:
+      213: -8171603608085166478
+    second: DuelSeal_36
+  - first:
+      213: 340370368885291519
+    second: DuelSeal_37
+  - first:
+      213: -3085292592608563652
+    second: DuelSeal_38
+  - first:
+      213: 7472232241691061828
+    second: DuelSeal_39
+  - first:
+      213: -5732710119912240768
+    second: DuelSeal_40
+  - first:
+      213: -5227744034675050691
+    second: DuelSeal_41
+  - first:
+      213: -5639781279992305282
+    second: DuelSeal_42
+  - first:
+      213: -2392650016539353197
+    second: DuelSeal_43
+  - first:
+      213: -4097358444053963863
+    second: DuelSeal_44
+  - first:
+      213: 7201493770162851817
+    second: DuelSeal_45
+  - first:
+      213: 1339187862034026705
+    second: DuelSeal_46
+  - first:
+      213: 8556565656169818795
+    second: DuelSeal_47
+  - first:
+      213: -1891272448852581837
+    second: DuelSeal_48
+  - first:
+      213: 5349713297933453549
+    second: DuelSeal_49
+  - first:
+      213: -8065947120476962381
+    second: DuelSeal_50
+  - first:
+      213: 5566210084471904110
+    second: DuelSeal_51
+  - first:
+      213: -7867941740047485122
+    second: DuelSeal_52
+  - first:
+      213: -5875134298086408615
+    second: DuelSeal_53
+  - first:
+      213: -9082042071348637477
+    second: DuelSeal_54
+  - first:
+      213: -8212703169943030476
+    second: DuelSeal_55
+  - first:
+      213: 1282876299891765249
+    second: DuelSeal_56
+  - first:
+      213: 943856283936528896
+    second: DuelSeal_57
+  - first:
+      213: 266837966737095122
+    second: DuelSeal_58
+  - first:
+      213: -6976705894409776032
+    second: DuelSeal_59
+  - first:
+      213: 4754792760243149971
+    second: DuelSeal_60
+  - first:
+      213: -2079516149220001005
+    second: DuelSeal_61
+  - first:
+      213: 8848833362970072720
+    second: DuelSeal_62
+  - first:
+      213: -2133661013450832684
+    second: DuelSeal_63
+  - first:
+      213: 5609860236216872939
+    second: DuelSeal_64
+  - first:
+      213: 4625732998902452903
+    second: DuelSeal_65
+  - first:
+      213: 1874336974856724840
+    second: DuelSeal_66
+  - first:
+      213: 8146521411214354413
+    second: DuelSeal_67
+  - first:
+      213: -6583994234437245343
+    second: DuelSeal_68
+  - first:
+      213: -6770409029814518396
+    second: DuelSeal_69
+  - first:
+      213: 7814013340717025179
+    second: DuelSeal_70
+  - first:
+      213: 4678688104352886123
+    second: DuelSeal_71
+  - first:
+      213: -7227112858273352184
+    second: DuelSeal_72
+  - first:
+      213: -9106384910339867627
+    second: DuelSeal_73
+  - first:
+      213: 4895009221408025664
+    second: DuelSeal_74
+  - first:
+      213: -4028694059377581408
+    second: DuelSeal_75
+  - first:
+      213: 8881322157075514003
+    second: DuelSeal_76
+  - first:
+      213: -6613634277360926214
+    second: DuelSeal_77
+  - first:
+      213: 2235832449845700004
+    second: DuelSeal_78
+  - first:
+      213: -4961772068836350353
+    second: DuelSeal_79
+  - first:
+      213: -9007118511262016380
+    second: DuelSeal_80
+  - first:
+      213: 5386993041198387137
+    second: DuelSeal_81
+  - first:
+      213: -1816937825833895736
+    second: DuelSeal_82
+  - first:
+      213: 2023244805821274795
+    second: DuelSeal_83
+  - first:
+      213: 1562220115623412254
+    second: DuelSeal_84
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DuelSeal_0
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 1155
+        width: 76
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12f5562c65d4223f0800000000000000
+      internalID: -927093538260951263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_1
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 1175
+        width: 152
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b271cefbbfe345c80800000000000000
+      internalID: -8334967759378311381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_2
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 1211
+        width: 17
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7248c833d71a88390800000000000000
+      internalID: -7815819594193664985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_3
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 0
+        width: 349
+        height: 1228
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6424bb0dbc6b79120800000000000000
+      internalID: 2420604311231480390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_4
+      rect:
+        serializedVersion: 2
+        x: 812
+        y: 1124
+        width: 73
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e199b938c6ac6f000800000000000000
+      internalID: 69465411684112670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_5
+      rect:
+        serializedVersion: 2
+        x: 898
+        y: 1139
+        width: 112
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f39de8fc3a48084c0800000000000000
+      internalID: -4287281006159931073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_6
+      rect:
+        serializedVersion: 2
+        x: 1021
+        y: 1213
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac6d382f2b60728f0800000000000000
+      internalID: -565475862569036086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_7
+      rect:
+        serializedVersion: 2
+        x: 1027
+        y: 1118
+        width: 180
+        height: 118
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ed13d951c98ec8e0800000000000000
+      internalID: -1671246948179173913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_8
+      rect:
+        serializedVersion: 2
+        x: 100
+        y: 1161
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c473f27ac40fdf90800000000000000
+      internalID: -6926812434314070846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_9
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 1136
+        width: 47
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7eadccaaa6cd8d40800000000000000
+      internalID: 5588341148982554234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_10
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 1114
+        width: 64
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ac08ae0edcbbc2b0800000000000000
+      internalID: -5563145252771459928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_11
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 1145
+        width: 63
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09383d36d0cbf2300800000000000000
+      internalID: 229608871714587536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_12
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 1165
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03d3dcaafd1a0f2b0800000000000000
+      internalID: -5552760358532465360
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 13
+        width: 536
+        height: 1145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2e9d20bd781466b0800000000000000
+      internalID: -5304087533029843409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_14
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 1140
+        width: 8
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e041cea7b6d715a30800000000000000
+      internalID: 4202277827890648078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_15
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 1140
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47c95dab3d01b3710800000000000000
+      internalID: 1673950188056976500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_16
+      rect:
+        serializedVersion: 2
+        x: 444
+        y: 1148
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd0ae9d552820afc0800000000000000
+      internalID: -3485741970635185956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_17
+      rect:
+        serializedVersion: 2
+        x: 796
+        y: 1136
+        width: 15
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c231ad367178dc2c0800000000000000
+      internalID: -4409719925596613844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_18
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 1123
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 121b8bccf8702ac00800000000000000
+      internalID: 910298388878635297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_19
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 1123
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bfe5a09fa49e9990800000000000000
+      internalID: -7377295657819312204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_20
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 1128
+        width: 30
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6d46d0650e74f0e0800000000000000
+      internalID: -2237024553331700372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_21
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 1122
+        width: 22
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4badae95e4f8b480800000000000000
+      internalID: -8883080997941433522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_22
+      rect:
+        serializedVersion: 2
+        x: 952
+        y: 1140
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4315b448c4c98060800000000000000
+      internalID: 6956307463875662671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_23
+      rect:
+        serializedVersion: 2
+        x: 963
+        y: 1122
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e69cb39adf5852230800000000000000
+      internalID: 3613441600547178862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_24
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 1108
+        width: 45
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3092ab7302828f770800000000000000
+      internalID: 8644703603576678659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_25
+      rect:
+        serializedVersion: 2
+        x: 1085
+        y: 1126
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17585f1e808b1d4e0800000000000000
+      internalID: -1958582014639241871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_26
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 0
+        width: 534
+        height: 1127
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fe5bed4039c2fb40800000000000000
+      internalID: 5472657706511458041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_27
+      rect:
+        serializedVersion: 2
+        x: 934
+        y: 1114
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c16604907d5b0c950800000000000000
+      internalID: 6467369000081843740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_28
+      rect:
+        serializedVersion: 2
+        x: 1003
+        y: 1107
+        width: 9
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6479a86b238fd850800000000000000
+      internalID: 6403981417606902892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_29
+      rect:
+        serializedVersion: 2
+        x: 1039
+        y: 1108
+        width: 23
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64bdd2575ce86a0b0800000000000000
+      internalID: -5717725698174624954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_30
+      rect:
+        serializedVersion: 2
+        x: 1061
+        y: 1090
+        width: 37
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 304ca658774c59c20800000000000000
+      internalID: 3212689926817235971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_31
+      rect:
+        serializedVersion: 2
+        x: 1157
+        y: 1108
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91f735287f02e3460800000000000000
+      internalID: 7223247099764375321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_32
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 1030
+        width: 15
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb0adbc60fb93aaa0800000000000000
+      internalID: -6150901209139142466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_33
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 982
+        width: 125
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9b37fb3866953c50800000000000000
+      internalID: 6644382199681858459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_34
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 968
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa176712cadfbd590800000000000000
+      internalID: -7648240626421042769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_35
+      rect:
+        serializedVersion: 2
+        x: 1176
+        y: 897
+        width: 67
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7b9d14265bed77f0800000000000000
+      internalID: -613075219046884482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_36
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 728
+        width: 5
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27688ce30d1a89e80800000000000000
+      internalID: -8171603608085166478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_37
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 714
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff9f9711c0d39b400800000000000000
+      internalID: 340370368885291519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_38
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 244
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3e2c6dcbb6de25d0800000000000000
+      internalID: -3085292592608563652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_39
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 184
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44e673d52a3b2b760800000000000000
+      internalID: 7472232241691061828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_40
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 71
+        width: 51
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0890856e4825170b0800000000000000
+      internalID: -5732710119912240768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_41
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 77
+        width: 29
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d37b68c8f725377b0800000000000000
+      internalID: -5227744034675050691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_42
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 71
+        width: 27
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7929238ec87bb1b0800000000000000
+      internalID: -5639781279992305282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_43
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 77
+        width: 83
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39fd65c9c799bced0800000000000000
+      internalID: -2392650016539353197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_44
+      rect:
+        serializedVersion: 2
+        x: 1141
+        y: 87
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ab57b034324327c0800000000000000
+      internalID: -4097358444053963863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_45
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 103
+        width: 57
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9efceb6cd68d0f360800000000000000
+      internalID: 7201493770162851817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_46
+      rect:
+        serializedVersion: 2
+        x: 253
+        y: 81
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d09d04e340c59210800000000000000
+      internalID: 1339187862034026705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_47
+      rect:
+        serializedVersion: 2
+        x: 283
+        y: 81
+        width: 26
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: baa2f4131270fb670800000000000000
+      internalID: 8556565656169818795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_48
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 83
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 332a8a86ab9d0c5e0800000000000000
+      internalID: -1891272448852581837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_49
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 57
+        width: 25
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de8c18586effd3a40800000000000000
+      internalID: 5349713297933453549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_50
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 51
+        width: 21
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b1c2e244dfff0090800000000000000
+      internalID: -8065947120476962381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_51
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 69
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e67152ea4962f3d40800000000000000
+      internalID: 5566210084471904110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_52
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 69
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e37300f6ca47fc290800000000000000
+      internalID: -7867941740047485122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_53
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 72
+        width: 17
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95e78d2db74577ea0800000000000000
+      internalID: -5875134298086408615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_54
+      rect:
+        serializedVersion: 2
+        x: 874
+        y: 49
+        width: 45
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd09c16dada16f180800000000000000
+      internalID: -9082042071348637477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_55
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 69
+        width: 24
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43532ddcafd960e80800000000000000
+      internalID: -8212703169943030476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_56
+      rect:
+        serializedVersion: 2
+        x: 951
+        y: 81
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 100f0d1a231bdc110800000000000000
+      internalID: 1282876299891765249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_57
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 62
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00a9e0b1a40491d00800000000000000
+      internalID: 943856283936528896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_58
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 37
+        width: 13
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d9b3fb87bff3b300800000000000000
+      internalID: 266837966737095122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_59
+      rect:
+        serializedVersion: 2
+        x: 410
+        y: 69
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 064d45504f2cd2f90800000000000000
+      internalID: -6976705894409776032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_60
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 61
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39c54eec2da6cf140800000000000000
+      internalID: 4754792760243149971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_61
+      rect:
+        serializedVersion: 2
+        x: 314
+        y: 58
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31bbd0d74131423e0800000000000000
+      internalID: -2079516149220001005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_62
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 46
+        width: 21
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 096d47c7f0f5dca70800000000000000
+      internalID: 8848833362970072720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_63
+      rect:
+        serializedVersion: 2
+        x: 926
+        y: 47
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d4c926ec96b362e0800000000000000
+      internalID: -2133661013450832684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_64
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 57
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: befab4b992a3add40800000000000000
+      internalID: 5609860236216872939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_65
+      rect:
+        serializedVersion: 2
+        x: 987
+        y: 47
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a2126187a7e13040800000000000000
+      internalID: 4625732998902452903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_66
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 49
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86127b74c8bf20a10800000000000000
+      internalID: 1874336974856724840
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_67
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 27
+        width: 15
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de7ab86bf024e0170800000000000000
+      internalID: 8146521411214354413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_68
+      rect:
+        serializedVersion: 2
+        x: 289
+        y: 45
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 166e5259024f0a4a0800000000000000
+      internalID: -6583994234437245343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_69
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 41
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48dfec9cbdcaa02a0800000000000000
+      internalID: -6770409029814518396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_70
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 41
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b970a93abb3f07c60800000000000000
+      internalID: 7814013340717025179
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_71
+      rect:
+        serializedVersion: 2
+        x: 374
+        y: 49
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6daccaca0a0ee040800000000000000
+      internalID: 4678688104352886123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_72
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 35
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80675f2752324bb90800000000000000
+      internalID: -7227112858273352184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_73
+      rect:
+        serializedVersion: 2
+        x: 898
+        y: 35
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51cf637fb2f9f9180800000000000000
+      internalID: -9106384910339867627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_74
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 45
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04c6946b3f09ee340800000000000000
+      internalID: 4895009221408025664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_75
+      rect:
+        serializedVersion: 2
+        x: 1127
+        y: 43
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a2a21219143718c0800000000000000
+      internalID: -4028694059377581408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_76
+      rect:
+        serializedVersion: 2
+        x: 1135
+        y: 46
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 392ca44527bc04b70800000000000000
+      internalID: 8881322157075514003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_77
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 0
+        width: 195
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af10e8f4aa6a734a0800000000000000
+      internalID: -6613634277360926214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_78
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 30
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a5285664c5470f10800000000000000
+      internalID: 2235832449845700004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_79
+      rect:
+        serializedVersion: 2
+        x: 918
+        y: 31
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f66ed8c879e342bb0800000000000000
+      internalID: -4961772068836350353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_80
+      rect:
+        serializedVersion: 2
+        x: 948
+        y: 18
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48cd16e8f69400380800000000000000
+      internalID: -9007118511262016380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_81
+      rect:
+        serializedVersion: 2
+        x: 971
+        y: 13
+        width: 45
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cf812421a172ca40800000000000000
+      internalID: 5386993041198387137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_82
+      rect:
+        serializedVersion: 2
+        x: 1021
+        y: 31
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c833388ca0f8c6e0800000000000000
+      internalID: -1816937825833895736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_83
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 15
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: baa91a86e62041c10800000000000000
+      internalID: 2023244805821274795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelSeal_84
+      rect:
+        serializedVersion: 2
+        x: 332
+        y: 0
+        width: 45
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1204bc0bee1ea510800000000000000
+      internalID: 1562220115623412254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DuelSeal_0: -927093538260951263
+      DuelSeal_1: -8334967759378311381
+      DuelSeal_10: -5563145252771459928
+      DuelSeal_11: 229608871714587536
+      DuelSeal_12: -5552760358532465360
+      DuelSeal_13: -5304087533029843409
+      DuelSeal_14: 4202277827890648078
+      DuelSeal_15: 1673950188056976500
+      DuelSeal_16: -3485741970635185956
+      DuelSeal_17: -4409719925596613844
+      DuelSeal_18: 910298388878635297
+      DuelSeal_19: -7377295657819312204
+      DuelSeal_2: -7815819594193664985
+      DuelSeal_20: -2237024553331700372
+      DuelSeal_21: -8883080997941433522
+      DuelSeal_22: 6956307463875662671
+      DuelSeal_23: 3613441600547178862
+      DuelSeal_24: 8644703603576678659
+      DuelSeal_25: -1958582014639241871
+      DuelSeal_26: 5472657706511458041
+      DuelSeal_27: 6467369000081843740
+      DuelSeal_28: 6403981417606902892
+      DuelSeal_29: -5717725698174624954
+      DuelSeal_3: 2420604311231480390
+      DuelSeal_30: 3212689926817235971
+      DuelSeal_31: 7223247099764375321
+      DuelSeal_32: -6150901209139142466
+      DuelSeal_33: 6644382199681858459
+      DuelSeal_34: -7648240626421042769
+      DuelSeal_35: -613075219046884482
+      DuelSeal_36: -8171603608085166478
+      DuelSeal_37: 340370368885291519
+      DuelSeal_38: -3085292592608563652
+      DuelSeal_39: 7472232241691061828
+      DuelSeal_4: 69465411684112670
+      DuelSeal_40: -5732710119912240768
+      DuelSeal_41: -5227744034675050691
+      DuelSeal_42: -5639781279992305282
+      DuelSeal_43: -2392650016539353197
+      DuelSeal_44: -4097358444053963863
+      DuelSeal_45: 7201493770162851817
+      DuelSeal_46: 1339187862034026705
+      DuelSeal_47: 8556565656169818795
+      DuelSeal_48: -1891272448852581837
+      DuelSeal_49: 5349713297933453549
+      DuelSeal_5: -4287281006159931073
+      DuelSeal_50: -8065947120476962381
+      DuelSeal_51: 5566210084471904110
+      DuelSeal_52: -7867941740047485122
+      DuelSeal_53: -5875134298086408615
+      DuelSeal_54: -9082042071348637477
+      DuelSeal_55: -8212703169943030476
+      DuelSeal_56: 1282876299891765249
+      DuelSeal_57: 943856283936528896
+      DuelSeal_58: 266837966737095122
+      DuelSeal_59: -6976705894409776032
+      DuelSeal_6: -565475862569036086
+      DuelSeal_60: 4754792760243149971
+      DuelSeal_61: -2079516149220001005
+      DuelSeal_62: 8848833362970072720
+      DuelSeal_63: -2133661013450832684
+      DuelSeal_64: 5609860236216872939
+      DuelSeal_65: 4625732998902452903
+      DuelSeal_66: 1874336974856724840
+      DuelSeal_67: 8146521411214354413
+      DuelSeal_68: -6583994234437245343
+      DuelSeal_69: -6770409029814518396
+      DuelSeal_7: -1671246948179173913
+      DuelSeal_70: 7814013340717025179
+      DuelSeal_71: 4678688104352886123
+      DuelSeal_72: -7227112858273352184
+      DuelSeal_73: -9106384910339867627
+      DuelSeal_74: 4895009221408025664
+      DuelSeal_75: -4028694059377581408
+      DuelSeal_76: 8881322157075514003
+      DuelSeal_77: -6613634277360926214
+      DuelSeal_78: 2235832449845700004
+      DuelSeal_79: -4961772068836350353
+      DuelSeal_8: -6926812434314070846
+      DuelSeal_80: -9007118511262016380
+      DuelSeal_81: 5386993041198387137
+      DuelSeal_82: -1816937825833895736
+      DuelSeal_83: 2023244805821274795
+      DuelSeal_84: 1562220115623412254
+      DuelSeal_9: 5588341148982554234
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

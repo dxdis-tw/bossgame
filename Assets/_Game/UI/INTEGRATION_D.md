@@ -7,7 +7,7 @@
 1. 在 Unity Hub 加入這個專案並用 6000.6.6f1 開啟。
 2. Unity 上方選單選 **BossGame → D Integration → Open Test D**。
 3. 按 Play，再按 **ENTER THE CORRIDOR → ENTER ARENA**。
-4. 使用底下的測試按鈕檢查玩家扣血、Boss 扣血、二階段、大招滿格／消耗、勝利、失敗。
+4. 按右上 **TEST TOOLS** 展開測試面板，檢查玩家扣血、Boss 扣血、二階段、大招滿格／消耗、勝利、失敗；再按一次可收合。
 5. **Esc / 手把 Start** 暫停；可以繼續、重試、返回標題。失去視窗焦點也會自動暫停。
 
 玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的玩家受傷無敵時間設為 0，方便連續測試；正式 Main 維持 A 的 0.6 秒設定。
@@ -26,9 +26,11 @@
 
 ## A：玩家
 
-無須修改 A 的程式。Main 與 Test_D 內已有掛好四個玩家元件的方塊角色。
+Main 與 Test_D 的 `CorridorTemplate`／`BattleTemplate` 已改用 A 交付的 `Player/Player.prefab` 實例，保留 Prefab 連結及原有 `WeaponMount`。之後 A 的元件／美術更新會沿用到關卡，無須另複製一套玩家。
 
-若 A 交付正式玩家 Prefab，D 可以在兩個未啟用的 `CorridorTemplate`／`BattleTemplate` 裡更換玩家，保留其子物件 `WeaponMount`。玩家血量仍透過原有 `RaisePlayerHealthChanged`／`RaisePlayerDied` 回報。
+D 只在場景實例指定出生位置、Player 標籤、無光照材質與顏色；Test_D 另將受傷無敵設為 0。A 的來源 Prefab 和程式未修改。玩家血量仍透過原有 `RaisePlayerHealthChanged`／`RaisePlayerDied` 回報。
+
+**BossGame → D Integration → Integrate Player Prefab** 可將舊 D 場景中的獨立方塊替換為 A 的 Prefab；重複執行會保留已連接的玩家。驗證會檢查 Prefab 來源、Player 標籤、武器掛點世界偏移 (0.65, 0.2) 及縮放 1。
 
 ## B：走廊、武器、大招
 
@@ -110,6 +112,23 @@ UI 使用專案內附的 Bellefair 標題字型與 Rajdhani 介面字型（OFL�
 
 ## 手繪風格素材套組（2026-11-10）
 
-補齊五件環境素材：標題、戰鬥拱廊、選武器走廊、可重複石造平台、透明展示台。詳見 UI/Art/HandPainted/README.md。Main 與 Test_D 使用各自合適的背景，地面與展示台保留原碰撞、玩家位置和武器掛點。原 ArenaBackdrop.png 保留作參考。
+補齊五件環境素材：標題、戰鬥拱廊、選武器走廊、可重複石造平台、透明展示台。詳見 UI/Art/HandPainted/README.md。Main 與 Test_D 使用各自合適的背景，地面與展示台保留原碰撞、玩家位置和武器掛點。原 ArenaBackdrop.png 已無引用並從專案移除；White.png 是場景底座與測試物件仍在使用的純白基礎 Sprite，予以保留。
 
 本次套組已完成實機畫面驗收，正式版與測試版建置成功，63 項整合斷言通過。走廊卡片移至上方，保留三個展示台與角色活動區的可見範圍。
+
+## A Prefab 接入（2026-11-10）
+
+Main／Test_D 共四個玩家位置改用 A 的 Player.prefab，保留 WeaponMount 與 Prefab 來源連結。A＋D 獨立副本建置成功，67 項斷言通過，包含新增的落地、移動轉向、掛點跟隨與跳躍測試。已實際檢視走廊及戰鬥畫面。
+
+目前 main 同日收到 C 的 Boss 程式，但有兩個 CS1061 編譯錯誤；上述 A 驗證不代表完整 main 已通過。本次依使用者指示未修改 C，交付與修正清單見 [團隊整合檢查](TEAM_STATUS_2026-11-10.md)。
+
+## Boss 決鬥 UI（2026-11-10）
+
+- Boss 血條移到畫面下方，增加襯線名稱、黑鐵框、暗紅填色、四分刻痕與兩階段標記，保留中央戰鬥視野。Boss 名稱可在 GameHud 的 `Boss Display Name` 設定。
+- 左上集中玩家米白生命條與分段金色大招條；保留精確數值、扣血延遲條、READY 提示及滿蓄力柔和明暗變化。
+- 玩家血量在 25% 以下且仍存活時顯示 CRITICAL、紅色血條與低強度兩側紅暈；回復血量、結算、返回標題會解除。
+- 戰鬥開始顯示短暫登場標題，階段增加顯示 PHASE II；`PlayerParried` 事件顯示 PERFECT PARRY。所有提示都使用 unscaled time，且不改動傷害、彈刀時機或蓄力規則。
+- 暫停、勝利、失敗改用一致的劍與月桂徽記、金屬角框及大字標題；測試工具預設收合，只存在 Test_D。
+- 新增透明徽記與完整 imagegen 提示詞，見 [BossDuel/README.md](Art/BossDuel/README.md)。文字、血量與刻痕仍由 Unity 即時繪製。
+
+驗證：A＋D 獨立副本成功建置 Windows x64，**75 項自動斷言通過**，新增檢查涵蓋測試面板收合、階段提示、彈刀回饋、低血量恢復與結算清理。已實際檢視走廊、正常／低血量 HUD、二階段、大招 READY、勝敗、暫停與重試。完整 main 的 C 編譯錯誤仍未修改。
