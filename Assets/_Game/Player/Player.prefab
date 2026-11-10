@@ -337,6 +337,7 @@ MonoBehaviour:
   visual: {fileID: 6919824672183687716}
   idleSprite: {fileID: 21300000, guid: c3bee466080cc1149a9890657a0fb7d8, type: 3}
   runSprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
+  runSprite2: {fileID: 21300000, guid: c29103d4526fea64b81cafb9e5a10e81, type: 3}
   jumpSprite: {fileID: 0}
   fallSprite: {fileID: 0}
   dashSprite: {fileID: 0}
@@ -345,7 +346,7 @@ MonoBehaviour:
   breathAmount: 0.02
   breathRate: 0.8
   runBobHeight: 0.05
-  runStepRate: 4
+  runStepRate: 8
   runLeanAngle: 5
   jumpStretch: 0.08
   fallSquash: 0.04
