@@ -9,11 +9,15 @@ using UnityEngine;
 /// ChatGPT 生的圖，角色在畫面裡的位置、留白每張都不太一樣。
 /// 這個工具會自動：
 ///   1. 找出每張圖「不透明的範圍」（也就是角色本人）
-///   2. 把 Pivot（圖的基準點）設在「頭部正下方的腳底高度」→ 換姿勢時腳底在同一條線、頭不會左右跳
+///   2. 設定 Pivot（圖的基準點）。水平都用「頭部中心」→ 換姿勢時頭不會左右跳
 ///      （不用整張圖的中心，因為斗篷飄開的寬度每張都不一樣，會讓角色左右抖）
+///      垂直分兩種：
+///      - 地上的姿勢（Idle、Run、Takeoff、Land、Dash…）：腳底對齊 → 腳都踩在同一條線
+///      - 空中的姿勢（Jump、Apex、Fall）：頭頂對齊站立時的頭頂高度 → 空中換圖時頭不會上下跳，
+///        只有腳收起來或伸出去。不用最低點，因為空中最低點常常是斗篷尖，每張都不一樣
 ///   3. 用站立圖的身高算出 Pixels Per Unit，所有圖共用 → 換姿勢時角色不會忽大忽小
 ///   4. 套用到 Player.prefab：Visual 換成站立圖、腳底對齊碰撞框底部、
-///      掛上 PlayerAnimator 並依檔名（Idle/Run/Jump/Fall/Dash/Parry/Death）放入各姿勢圖
+///      掛上 PlayerAnimator 並依檔名（Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death）放入各姿勢圖
 ///
 /// 之後生了新姿勢，只要放進資料夾、照命名規則取名，再按一次選單就好。
 /// </summary>
@@ -70,15 +74,16 @@ public static class WandererSpriteSetup
         ImageInfo reference = infos[0];
         foreach (var info in infos)
             if (Path.GetFileNameWithoutExtension(info.path).ToLower().Contains("idle")) { reference = info; break; }
-        float opaqueHeight = reference.maxY - reference.minY + 1;
-        float ppu = Mathf.Max(1f, opaqueHeight / TargetHeight);
+        int referenceHeight = reference.maxY - reference.minY + 1;  // 站立圖的身高（像素）
+        float ppu = Mathf.Max(1f, referenceHeight / TargetHeight);
 
         foreach (var info in infos)
         {
-            Apply(info, ppu);
+            bool air = IsAirPose(info.path);
+            Vector2 pivot = Pivot(info, referenceHeight, air);
+            Apply(info, ppu, pivot);
 
-            Vector2 pivot = Pivot(info);
-            Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)}：PPU {ppu:F0}，Pivot ({pivot.x:F2}, {pivot.y:F2})");
+            Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)}：PPU {ppu:F0}，Pivot ({pivot.x:F2}, {pivot.y:F2})，{(air ? "空中姿勢：頭頂對齊" : "地上姿勢：腳底對齊")}");
             if (!info.hasTransparentCorners)
                 Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 的四個角不是透明的，可能沒有去背！請回 ChatGPT 要求透明背景。");
         }
@@ -115,12 +120,15 @@ public static class WandererSpriteSetup
                 if (name.EndsWith("idle")) animator.idleSprite = sprite;
                 else if (name.EndsWith("run2")) animator.runSprite2 = sprite;
                 else if (name.EndsWith("run")) animator.runSprite = sprite;
+                else if (name.EndsWith("takeoff")) animator.takeoffSprite = sprite;
                 else if (name.EndsWith("jump")) animator.jumpSprite = sprite;
+                else if (name.EndsWith("apex")) animator.apexSprite = sprite;
                 else if (name.EndsWith("fall")) animator.fallSprite = sprite;
+                else if (name.EndsWith("land")) animator.landSprite = sprite;
                 else if (name.EndsWith("dash")) animator.dashSprite = sprite;
                 else if (name.EndsWith("parry")) animator.parrySprite = sprite;
                 else if (name.EndsWith("death")) animator.deathSprite = sprite;
-                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Jump/Fall/Dash/Parry/Death，沒有放進 PlayerAnimator");
+                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death，沒有放進 PlayerAnimator");
             }
 
             if (animator.idleSprite == null)
@@ -193,12 +201,26 @@ public static class WandererSpriteSetup
         }
     }
 
-    /// <summary>頭部正下方、腳底高度的位置（0～1 的比例座標，左下角是 0,0）</summary>
-    static Vector2 Pivot(ImageInfo info) => new Vector2(
-        (info.headCenterX + 0.5f) / info.width,
-        (float)info.minY / info.height);
+    /// <summary>空中的姿勢（檔名結尾 Jump／Apex／Fall）用頭頂對齊，其他用腳底對齊</summary>
+    static bool IsAirPose(string path)
+    {
+        string name = Path.GetFileNameWithoutExtension(path).ToLower();
+        return name.EndsWith("jump") || name.EndsWith("apex") || name.EndsWith("fall");
+    }
 
-    static void Apply(ImageInfo info, float ppu)
+    /// <summary>
+    /// 圖的基準點（0～1 的比例座標，左下角是 0,0）。水平在頭部正下方。
+    /// 垂直：地上姿勢 = 腳底（最低點）；空中姿勢 = 頭頂往下一個「站立身高」的位置，
+    /// 這樣頭頂會跟站立時一樣高。站立圖本身算出來剛好也是腳底。
+    /// 結果可能超出 0～1（例如縮腳的圖），Unity 允許。
+    /// </summary>
+    static Vector2 Pivot(ImageInfo info, int referenceHeight, bool alignHeadTop)
+    {
+        float y = alignHeadTop ? info.maxY + 1 - referenceHeight : info.minY;
+        return new Vector2((info.headCenterX + 0.5f) / info.width, y / info.height);
+    }
+
+    static void Apply(ImageInfo info, float ppu, Vector2 pivot)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(info.path);
         importer.textureType = TextureImporterType.Sprite;
@@ -212,7 +234,7 @@ public static class WandererSpriteSetup
         importer.ReadTextureSettings(settings);
         settings.spritePixelsPerUnit = ppu;
         settings.spriteAlignment = (int)SpriteAlignment.Custom;
-        settings.spritePivot = Pivot(info);
+        settings.spritePivot = pivot;
         importer.SetTextureSettings(settings);
 
         importer.SaveAndReimport();

@@ -253,6 +253,7 @@ MonoBehaviour:
   coyoteTime: 0.1
   jumpBufferTime: 0.1
   jumpCutMultiplier: 0.5
+  fallGravityMultiplier: 1.5
   disableImeWhilePlaying: 1
 --- !u!114 &591221772089076290
 MonoBehaviour:
@@ -338,8 +339,11 @@ MonoBehaviour:
   idleSprite: {fileID: 21300000, guid: c3bee466080cc1149a9890657a0fb7d8, type: 3}
   runSprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
   runSprite2: {fileID: 21300000, guid: c29103d4526fea64b81cafb9e5a10e81, type: 3}
-  jumpSprite: {fileID: 0}
-  fallSprite: {fileID: 0}
+  takeoffSprite: {fileID: 0}
+  jumpSprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
+  apexSprite: {fileID: 0}
+  fallSprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
+  landSprite: {fileID: 0}
   dashSprite: {fileID: 0}
   parrySprite: {fileID: 0}
   deathSprite: {fileID: 0}
@@ -348,8 +352,15 @@ MonoBehaviour:
   runBobHeight: 0.05
   runStepRate: 8
   runLeanAngle: 5
+  takeoffStretch: 0.12
+  takeoffDuration: 0.1
+  apexSpeed: 2.5
   jumpStretch: 0.08
-  fallSquash: 0.04
+  fallStretch: 0.06
+  riseSpeedForMaxStretch: 14
+  fallSpeedForMaxStretch: 20
+  airLeanAngle: 6
+  airSpeedForMaxLean: 7
   landSquash: 0.15
   landDuration: 0.12
   dashStretch: 0.15

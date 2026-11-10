@@ -11,8 +11,11 @@ A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風
 | `Wanderer_Idle.png` | 站立（基準圖） |
 | `Wanderer_Run.png` | 跑步 |
 | `Wanderer_Run2.png` | 跑步第 2 張（兩腳交會的「收腳」姿勢，跑步時跟 Run 輪流） |
-| `Wanderer_Jump.png` | 往上跳 |
-| `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Jump） |
+| `Wanderer_Takeoff.png` | 蹬地：腳剛離地、全身往上伸直（可選，沒有會借用 Jump） |
+| `Wanderer_Jump.png` | 往上跳（上升中，縮腳） |
+| `Wanderer_Apex.png` | 最高點：身體放鬆、腳開始往下放（可選，沒有就直接從上升換成下落） |
+| `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Apex，再沒有借 Jump） |
+| `Wanderer_Land.png` | 落地瞬間蹲低緩衝（可選，沒有就只做壓扁） |
 | `Wanderer_Dash.png` | 衝刺 |
 | `Wanderer_Parry.png` | 彈刀 |
 
@@ -48,8 +51,11 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 | 檔名 | `<POSE>` |
 |---|---|
 | Run | `mid-stride run: torso leaning forward, front knee raised, back leg pushing off, arms swinging, cloak, scarf and braid trailing behind.` |
+| Takeoff | 見下方「步驟 4：跳躍分解」 |
 | Jump | `jumping upward: knees tucked up, body compact, arms slightly raised, cloak and braid hanging and flowing downward.` |
-| Fall | `falling downward: legs extended below, arms slightly out for balance, cloak, scarf and braid billowing upward.` |
+| Apex | 見下方「步驟 4：跳躍分解」 |
+| Fall | 見下方「步驟 4：跳躍分解」 |
+| Land | 見下方「步驟 4：跳躍分解」 |
 | Dash | `fast forward dash: body low and almost horizontal, leaning hard forward, back leg extended behind, cloak, scarf and braid stretched straight back.` |
 | Parry | `parry stance: feet planted wide and braced, torso turned slightly forward, front arm raised forward at chest height as if blocking a blow, back hand near the hip.` |
 
@@ -64,6 +70,32 @@ Use the attached running image as the reference. Draw the EXACT SAME female char
 
 Same hood, face, braid, costume, colours and brushwork. Strict side view facing RIGHT, empty hands (no weapon). Same square 1024x1024 canvas, genuinely transparent background (real alpha PNG), no ground, no shadow, no text, one character only.
 ```
+
+## 步驟 4：跳躍分解（Fall → Land → Takeoff → Apex）
+
+> 跳躍分成 5 段：蹬地 Takeoff → 上升 Jump → 最高點 Apex → 下落 Fall → 落地 Land（參考空洞騎士、死亡細胞，按下立刻離地，不先蹲）。
+> 每加一張就馬上有效果（缺的會借別張），所以照建議順序一張一張來就好。
+
+- 在**同一個 ChatGPT 對話**裡依序生，每張都上傳 **`Wanderer_Jump.png`（跳躍圖）** 當參考，動作才會連得起來。
+- **頭的大小要一樣**：所有圖共用同一個比例，頭變大或變小，遊戲裡角色就會忽大忽小。
+- **斗篷、辮子不能高過兜帽頂**：空中的圖（Jump、Apex、Fall）是用「頭頂」對齊的，有東西比頭高就會對錯位置。
+
+每張貼這段，再把 `<POSE>` 換成下表的英文句子：
+
+```text
+Use the attached jumping image as the character reference. Draw the EXACT SAME female character: same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, and the SAME HEAD SIZE on the canvas. Still strict side view facing RIGHT, still empty hands (no weapon). Nothing may rise above the top of her hood.
+
+Change ONLY the pose to: <POSE>
+
+Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no dust, no motion lines, no text, one character only.
+```
+
+| 順序 | 檔名 | `<POSE>` |
+|---|---|---|
+| 1 | Fall | `falling downward: legs extended below and slightly apart, ready to land, arms raised a little for balance, cloak and braid flowing up behind her back but staying below the top of her hood.` |
+| 2 | Land | `landing crouch: just touched the ground, knees deeply bent absorbing the impact, torso low and leaning slightly forward, one hand reaching down near the knee for balance, cloak and braid settling down around her.` |
+| 3 | Takeoff | `jump take-off, the instant her feet leave the ground: whole body stretched upward in one straight line, pushing off with the toes of the back foot, front knee starting to lift, both arms swinging upward, cloak and braid dragged down behind her.` |
+| 4 | Apex | `weightless top of the jump: body upright and relaxed, knees lightly bent, legs starting to drop down, arms slightly out to the sides, cloak, scarf and braid floating loosely around her waist, nothing rises above the top of her hood.` |
 
 ## 常見問題
 

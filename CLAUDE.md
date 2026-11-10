@@ -7,107 +7,133 @@
 - 4 人學生團隊，**全員都是 Unity / Git 新手**，時程約 1 個月（2026-10-20 開始）。
 - 解說要一步一步、講清楚按哪個按鈕；截圖問題時先說明畫面是什麼。
 - 分工（詳見 `TEAM_RULES.md`）：
-  - **A 玩家**：本機使用者（GitHub：dxdis-tw，repo 擁有者）
-  - **B 武器**：yangknight-O（2026-11-10 上傳武器圖片確認）
-  - **C Boss**：leonyu0929
-  - **D 整合**：steven8537777（已交付 Main/Test_D 場景、HUD、手繪風背景，說明見 `UI/INTEGRATION_D.md`）
 
-## 遊戲概要
-- 2D **橫向卷軸** Boss 戰（單一 Boss、兩階段）。
-- 流程：標題 → 走廊選武器（大刀／武士刀／弓）→ Boss 戰 → 勝／敗。
-- 機制：彈刀、衝刺兼閃避（有無敵幀）、對敵傷害累積滿可放大招。
-- Boss：一階段用槍，二階段槍＋刀。
-- 優先順序：彈刀手感 > Boss 招式 > 第二把武器 > 大招 > 第三把武器 > 美術。先用方塊做，最後一週再換圖。
+| 代號 | 負責 | GitHub | 資料夾 |
+|---|---|---|---|
+| A | 玩家 | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/` |
+| B | 武器、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/` |
+| C | Boss | leonyu0929 | `Assets/_Game/Boss/` |
+| D | 整合、UI、正式場景 | steven8537777 | `Core/`、`UI/`、`Scenes/` |
+
+- 這份 CLAUDE.md 主要由 **A 的電腦**維護。隊友的 Claude 讀到時，「給 Claude 的規則」裡標明 A 的部分不適用，請以自己負責的資料夾為準。
+
+## 遊戲概要與時程
+- 2D **橫向卷軸** Boss 戰（單一 Boss、兩階段）。流程：標題 → 走廊選武器（大刀／武士刀／弓）→ Boss 戰 → 勝／敗。
+- 機制：彈刀、衝刺兼閃避（有無敵幀）、對敵傷害累積滿可放大招。Boss 一階段用槍，二階段槍＋刀。
+- 優先順序：彈刀手感 > Boss 招式 > 第二把武器 > 大招 > 第三把武器 > 美術。
+
+| 週 | 目標 |
+|---|---|
+| 第 1 週 | 學 Unity 基礎；灰盒原型 |
+| 第 2 週 | MVP：彈刀、Boss 一階段 2~3 招、血條、勝敗畫面，能完整打一場 |
+| 第 3 週（11/10 起） | 二階段、大招、走廊選武器＋大刀/弓、標題畫面。**週末功能凍結** |
+| 第 4 週 | 換美術、音效、打擊感、平衡、修 bug、出 Build |
 
 ## 環境
 - **Unity 6000.6.6f1**（Universal 2D 範本、URP）。全員版本必須一致。
-- 輸入：**新版 Input System**，使用 project-wide actions（`Assets/Settings/InputSystem_Actions.inputactions`），程式用 `InputSystem.actions.FindAction("Player/Move")`。**不要用舊的 `Input.GetKey`**。
-- 物理：Rigidbody2D 用 `linearVelocity`（Unity 6 API，不是 `velocity`）。
-- 編輯器：VS Code + C# Dev Kit + Unity 擴充，已裝 .NET SDK 10。
-- Git：用 **GitHub Desktop**，系統**沒有另外安裝 Git**（暫時不裝）。命令列要用 GitHub Desktop 內建的：
-  `$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`
-  - 這個 git **沒有 GitHub 登入憑證**：`fetch`/`pull`/`push` 會失敗，只能做本機操作（status、log、diff、commit）。上傳下載請使用者在 GitHub Desktop 按。
-  - 本機忽略清單 `.git/info/exclude` 已排除 `.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機，不影響隊友）。
-- Shell 是 Windows PowerShell 5.1。
-- 使用者電腦**只裝了微軟注音**（沒有英文鍵盤）。注音按 Shift 會切成中文模式，之後 A/D/空白鍵被輸入法吃掉 → 遊戲「按 Shift 衝刺後完全動不了」。已在 `PlayerController` 用 `Keyboard.current.SetIMEEnabled(false)` 在遊戲中關閉輸入法（`disableImeWhilePlaying`，OnDisable 還原）。
-- Test_A「卡住」另一個常見原因：**被子彈打死**（死亡會停用移動/衝刺/彈刀）。已加 `Player/Testing/TestAHelper.cs`（只在 Test_A 自動出現：左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來），`PlayerAnimator` 死亡時往前倒下。
-- `ProjectSettings` 的 **Run In Background = 關**：Unity 不是最前面的視窗時遊戲會停住（子彈不動），不是 bug。
-- Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗畫面到 scratchpad 來看狀況（使用者同意過）。
-- 同層還有 `../practice`：使用者的**練習專案**（跟著 B 站教學學 Unity/C#），有自己的 CLAUDE.md，不在 Git 裡。做 bossgame 時不要動它。
-- 隊友在 GitHub 上裝了 ChatGPT Codex Connector（只開放 bossgame）。Codex 在雲端改的 `.cs` 不會有 `.meta`，要提醒用 Unity 開過再 commit。
+- 輸入：**新版 Input System**，project-wide actions（`Assets/Settings/InputSystem_Actions.inputactions`），程式用 `InputSystem.actions.FindAction("Player/Move")`。**不要用舊的 `Input.GetKey`**（Active Input Handling 只開新版，舊 API 會報錯）。
+- 物理：Rigidbody2D 用 `linearVelocity`（不是 `velocity`）。
+- 專案設定：**Enter Play Mode Options 開啟、Domain Reload 關閉**（static 變數會殘留到下一次 Play）；**Run In Background 關閉**。
+- 編輯器：VS Code + C# Dev Kit + Unity 擴充，.NET SDK 10。Shell 是 Windows PowerShell 5.1。
+- Git：用 **GitHub Desktop**，系統沒另外裝 Git。命令列用內建的 `$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`
+  - **沒有 GitHub 登入憑證**：只能做本機操作（status、log、diff、show）。Fetch／Pull／Push 請使用者在 GitHub Desktop 按。
+  - 本機忽略清單 `.git/info/exclude`：`.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機）。
+- GitHub App：已裝 **ChatGPT Codex Connector** 和 **Claude**（都只開放 bossgame）。repo 裡**沒有** `.github/workflows/` 也沒有 API 金鑰，隊友用 Claude 改 GitHub 用的是他們自己的額度。
+- Unity 紀錄檔：`Logs/Editor.log`（專案內）。Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗到 scratchpad 看狀況（使用者同意過）。
+- 同層 `../practice` 是使用者的**練習專案**（不在 Git 裡），做 bossgame 時不要動。
 
 ## 專案結構與共用約定
-- 自己的東西都放 `Assets/_Game/`：`Core/`（D）、`Player/`（A）、`Weapons/`（B）、`Boss/`（C）、`UI/`（D）、`Scenes/`（正式場景只有 D 改）、`Scenes/Test/Test_X.unity`（各自測試場景）、`Art/`、`Audio/`。
-- 空資料夾用 `.gitkeep` 保留（Unity 會忽略點開頭的檔案）。
-- `Core/` 的共用程式：
+- 自己的東西都放 `Assets/_Game/`：`Core/`、`Player/`、`Weapons/`、`Boss/`、`UI/`、`Scenes/`（正式場景只有 D 改）、`Scenes/Test/Test_X.unity`（各自測試場景）、`Art/`、`Audio/`。空資料夾用 `.gitkeep` 保留。
+- `Core/` 共用程式（D 負責）：
   - `DamageInfo`（amount, source, canBeParried）
-  - `IDamageable.TakeDamage(DamageInfo)`：所有會受傷的東西實作
-  - `IParryable.OnParried(GameObject parrier)`：可被彈刀的攻擊（如子彈）實作；`DamageInfo.source` 要設成實作它的物件
-  - `GameEvents`：static C# events（PlayerDamageDealt、PlayerParried、PlayerHealthChanged、BossHealthChanged、BossPhaseChanged、PlayerDied、BossDied），用 `RaiseXxx()` 發出，`OnEnable`/`OnDisable` 訂閱與取消
-- 玩家（A）已完成：`PlayerController`（移動、跳躍、coyote time、jump buffer）、`PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血）。
-- 測試工具：`Player/Testing/TestShooter`、`TestProjectile`（程式生成子彈，黃色可彈、紅色不可彈），也是 C 寫 Boss 子彈的範例。
-- 編輯器工具：`Player/Editor/TestSceneBuilder.cs` → 選單 **BossGame → A → 建立 Test_A 測試場景**，複製 `Assets/Scenes/SampleScene.unity`（有 Main Camera + Global Light 2D）後自動放地板、玩家、射擊台；方塊圖 `Player/Testing/TestSquare.png` 由它產生。
-- 目前手感數值（程式預設）：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14 + gravityScale 3。彈刀窗口使用者決定**先維持 0.2**（2026-11-09），之後可再調。
-- `TestShooter` 已加扇形彈幕：`bulletsPerShot`（預設 3）、`spreadAngle`（預設 30）、`fireInterval` 預設改 1。
+  - `IDamageable.TakeDamage(DamageInfo)`：會受傷的東西實作
+  - `IParryable.OnParried(GameObject parrier)`：可被彈刀的攻擊實作；`DamageInfo.source` 要設成實作它的物件
+  - `GameEvents`：static events（PlayerDamageDealt、PlayerParried、PlayerHealthChanged、BossHealthChanged、BossPhaseChanged、PlayerDied、BossDied、UltimateChargeChanged），用 `RaiseXxx()` 發出
+- 彈刀流程：子彈打到玩家 → `PlayerHealth.TakeDamage` → 彈刀窗口開著且 `canBeParried` → `PlayerParry.OnParrySuccess` → 呼叫 `source` 的 `OnParried(玩家)`。**沒有彈刀判定盒**。
+- D 的整合說明：`Assets/_Game/UI/INTEGRATION_D.md`、`UI/TEAM_STATUS_2026-11-10.md`。
 
-## 規則（給 Claude）
-- **本機使用者是 A**：只改 `Assets/_Game/Player/` 和 `Assets/_Game/Scenes/Test/Test_A.unity`。其他人的資料夾（`Weapons/`、`Boss/`、`UI/`、`Core/`、其他人的測試場景、正式場景）**一律不改**；真的需要時，先說明原因並請使用者跟負責人確認。
-- 遵守 `TEAM_RULES.md` 的資料夾分工；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore` 前先提醒使用者要問全隊。
-- 新增 `.cs` 後要等 Unity 產生 `.meta` 再 commit；`.cs` 和 `.meta` 一起上傳。
-- 不要提交 `.csproj`、`.sln`、`.slnx`、`Library/` 等自動產生的檔案。
-- **Push 前先列出要上傳的檔案與 commit 訊息，經使用者同意才 push。**
-- 查看使用者電腦上的東西（程序、紀錄檔、Git 狀態等）前，先說明要查什麼（唯讀）。
-- 程式註解用繁體中文，Inspector 欄位加 `[Tooltip]` 中文說明，方便新手調整。
+## 玩家（A）
+### 程式
+- `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`（用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力）。
+- `PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
+- `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，只動子物件 `Visual`。
+  - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
+  - 狀態優先序：Death > Dash > Parry > 空中（Takeoff > Apex／Jump／Fall）> Land > Run > Idle
+  - 缺圖：Takeoff→Jump；沒 Apex 就直接分上升／下落；Fall→Apex→Jump；Land 沒圖就只壓扁；其他→Idle
+  - 換圖**交叉淡化**（`crossfadeDuration` 0.1）：遊戲執行時在 Visual 底下建子物件 `Crossfade Ghost`（sortingOrder 11，夾在角色 10 和 B 的武器 12 中間），顯示舊圖並淡掉，顏色跟著主圖。Dash／Parry／Death 和跑步兩張輪流**不淡化**（要立刻看得出來／會糊）
+  - 動作：呼吸、跑步彈跳＋前傾＋Run/Run2 交替（`runStepRate` 8）、起跳拉長、空中依速度拉長＋前傾、落地壓扁、衝刺拉長前傾、彈刀放大、死亡往前倒
+- 手感預設值：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14、gravityScale 3、fallGravityMultiplier 1.5、apexSpeed 2.5、maxHealth 100。
 
-## 目前進度與待辦（更新：2026-10-20）
-已完成：
-- [x] 規則檔（README、TEAM_RULES）已上傳；已 Pull 到 C 的 `Test_C.unity`
-- [x] 玩家程式、測試射擊台、Test_A 場景建立工具都寫好，Unity 編譯無錯誤
-- [x] 用選單建好 `Test_A` 場景，使用者已開始試玩
+### Player.prefab 結構
+```
+Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/Parry/Health/Animator）
+  ├ Visual（SpriteRenderer，sortingOrder 10，腳底對齊碰撞框底 y = -0.6）
+  └ WeaponMount（0.65, 0.2，scale 1；B 的武器掛這裡）
+```
+- 換圖只改 `Visual`，**不要拉伸根物件**。D 已把這個 Prefab 接進 Main／Test_D（保留 Prefab 連結）。
 
-待辦：
-- [x] A：調手感（彈刀窗口先維持 0.2）
-- [x] A：玩家程式、`Player.prefab`、`Test_A.unity`、測試工具都已 push（2026-11-09）
-- [ ] `ProjectSettings/SceneTemplateSettings.json`（Unity 自動產生）未提交，等全隊決定要不要上傳
-- [ ] 通知 D：`Core/` 新增 `IParryable.cs`；通知 C：子彈可參考 `TestProjectile.cs`；通知 B：面向用 `PlayerController.FacingDirection`（1 右、-1 左）
-- [ ] C（leonyu0929）的 `Test_C.unity` 是在 **GitHub 網頁建立的空檔案**（沒有 `.meta`）。請 C 在 Unity 裡重建場景並連 `.meta` 一起上傳。在那之前，本機 Unity 可能會自動改動 `Test_C.unity` → 不要提交，必要時 Discard
-- [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`
-- [x] `Player.prefab` 已加子物件 `WeaponMount`（已 push，commit 0bf472a）
-- [ ] 人物美術（計畫：`C:\Users\NICK\.claude\plans\reflective-mixing-lantern.md`）
-  - [x] Prefab 改結構（2026-11-10，未 push）：根物件 scale 1、BoxCollider2D size (0.8, 1.2)；圖移到子物件 `Visual`（SpriteRenderer，暫時 scale 0.8×1.2 顯示方塊）；`WeaponMount` (0.65, 0.2) scale 1。換圖只改 `Visual`，不要再拉伸根物件
-  - 改用 **ChatGPT 生圖**，角色「披斗篷的流浪**女**劍客」（長辮子、空手）。每個動作一張關鍵姿勢，動作感用程式補，**不用 Animator**
-  - [x] 提示詞：`Player/Art/Wanderer/PROMPTS.md`（也是 AI 素材來源紀錄）
-  - [x] `PlayerAnimator.cs`：依狀態換圖（Idle/Run/Jump/Fall/Dash/Parry/Death，缺圖 Fall→Jump、其他→Idle）＋程式動作（呼吸、跑步晃動前傾、跳躍拉長、落地壓扁、衝刺拉長、彈刀放大），只動 `Visual`。尚未掛到 Prefab
-  - [x] 編輯器工具 `Player/Editor/WandererSpriteSetup.cs`：選單 **BossGame → A → 整理角色圖並套用到玩家**。pivot 設腳底中央、用 Idle 身高算共用 PPU（身高 1.5 單位）；並自動套到 `Player.prefab`（Visual 換圖、scale 1、腳底對齊碰撞框底、sortingOrder 10、掛 `PlayerAnimator` 並依檔名結尾放入各姿勢圖）。新姿勢放進資料夾後再按一次即可
-  - [x] `Wanderer_Idle.png`（1254×1254，真透明）已從下載資料夾「灰袍紅巾側身遊俠.png」複製進來（2026-11-10）
-  - [ ] 使用者在 Unity 執行整理工具、在 Test_A 確認大小與顏色
-  - [x] `Wanderer_Run.png`（下載「奔跑中的荒野斗篷旅者.png」，1254×1254 真透明，跟 Idle 一致）已複製進來（2026-11-10）
-  - [x] 跑步換腳：`PlayerAnimator.runSprite2`，跑步時每踏一步（`runStepRate`）在 Run／Run2 間切換；整理工具認得 `_Run2` 結尾。PROMPTS.md「步驟 3」是換腳提示詞（上傳 Run 圖當參考）
-  - [x] `Wanderer_Run2.png`（下載「奔襲中的流浪女劍士.png」，收腳姿勢）。直接要 AI「左右腳對調」會失敗（「反向奔跑的流浪女劍士.png」沒換腳，未採用），改要 passing pose 成功
-  - [x] 整理工具的 pivot x 改用**頭部中心**（角色最上面 12%），不用整張圖中心（斗篷寬度不同會左右抖：Run 609 vs Run2 507，頭部 768 vs 766）
-  - [x] 使用者試出 `runStepRate` = **8**（每秒 8 步），已改進 Player.prefab 和程式預設值，移除 Test_A 的場景覆寫
-  - [x] `Wanderer_Jump.png`（下載「躍起的披風女劍士.png」，膝蓋收起），Fall 先借用 Jump
-  - [ ] 生 Dash → Parry，命名 `Wanderer_<動作>.png`
-- [x] D 已移除場景實例對女劍客的青綠染色／Greybox 材質覆寫，工具支援 SpriteRenderer 在子物件（fddca5e）
-- [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）
+### 美術：流浪女劍客（ChatGPT 生圖）
+- 造型：灰斗篷、兜帽、長辮子、暗紅圍巾、空手（武器由 B 掛）。風格配合 D 的手繪水粉背景。
+- 提示詞與 AI 素材來源紀錄：`Player/Art/Wanderer/PROMPTS.md`。
+- 每個動作一張關鍵姿勢，檔名 `Wanderer_<動作>.png`（Idle、Run、Run2、Takeoff、Jump、Apex、Fall、Land、Dash、Parry、Death）。
+- 匯入流程：使用者把圖下載到「下載」→ Claude 檢查透明（PNG color type 6、四角 alpha 0）→ **複製**到 `Player/Art/Wanderer/` 並改名 → 使用者**先點一下 Unity 讓它讀完（產生 .meta）** → 選單 **BossGame → A → 整理角色圖並套用到玩家** → Test_A 試玩。
+- 整理工具 `Player/Editor/WandererSpriteSetup.cs`：Pivot x 用**頭部中心**（角色最上面 12%）；y 地上姿勢用最低點（腳底），**空中姿勢（Jump／Apex／Fall）用頭頂對齊站立時的頭頂**（空中最低點常是斗篷尖）；用 Idle 身高算共用 PPU（身高 1.5 單位）；依檔名結尾自動放進 `PlayerAnimator`。改了對齊規則或加新圖後要重按選單。
+- AI 生圖經驗：要「左右腳對調」會失敗，改要 **passing pose（收腳姿勢）** 才成功；換姿勢時上傳站立圖當參考，在同一個對話裡畫最一致。
 
-隊友狀態（2026-11-10 下午檢查，HEAD c13f865）：
-- **C**：已修好編譯錯誤、彈開子彈被刪、PlayerBullet Tag、Test_C 限定、新 Input System、先判死亡、子彈掛 Boss 下、事件。彈刀流程與 A 相容。**還缺**：Boss Prefab（D 的 Main 無法開戰）、4 個 .cs 的 .meta、`Test_C.unity` 內容仍是 C# 程式碼、Start 沒發 `RaiseBossPhaseChanged(1)`、二階段刀招。D 實測 C 的 Boss 28 項通過（反彈子彈命中 Boss 造成 22.5 傷害、子彈打玩家扣 15）。本機產生的 `Boss/*.meta` 不要提交
-- 更新（2026-11-10 晚）：C 已上傳 Boss 的 .meta、`Test_C.unity` 已是有效場景，BossBullet 改版後仍與 A 的彈刀相容；**仍無 Boss Prefab**。B 已上傳武器圖的 .meta。
-- ⚠️ 2026-11-10 17:00 C 用網頁上傳了 `Boss/BossStandaloneContracts.cs`（重複定義 DamageInfo、IDamageable、IParryable、GameEvents → **全專案 CS0111 編譯錯誤，無法 Play**）和 `Boss/Unity6_Boss_Integrated_Project.zip`（C 的獨立專案，內含 Boss 動畫圖、`BossPrefabBuilder.cs`，路徑寫死 `Assets/Boss` 要改 `Assets/_Game/Boss`）。**C 同意後由 A 代刪**（2026-11-10）：`BossStandaloneContracts.cs`+.meta、zip+.meta，以及沒有對應資料夾的 `Boss/Animations.meta`、`Editor.meta`、`Sprites.meta`。C 之後要用 Unity 把 Sprites、Editor 拖進 `_Game/Boss/`，並把工具路徑改成 `Assets/_Game/Boss`
-- **B**：只有 `Weapons/art/` 5 張圖（1024×1536、真透明、風格跟背景和女劍客搭），**沒有任何武器程式** → 目前最大時程風險
-- Pull 時若出現「untracked working tree files would be overwritten」：是本機 Unity 自動產生的隊友 .meta 擋住了隊友上傳的正式版。把那些本機 .meta 移走（備份）後**先不要切回 Unity**，直接 Pull。
-- **D**：已接好女劍客（原色）。**跟真 Boss 試打**：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時不要存）
+| 圖 | 狀態 | 下載資料夾原檔 |
+|---|---|---|
+| Idle | ✅ | 灰袍紅巾側身遊俠.png |
+| Run | ✅ | 奔跑中的荒野斗篷旅者.png |
+| Run2 | ✅ | 奔襲中的流浪女劍士.png |
+| Jump | ✅ | 躍起的披風女劍士.png |
+| Fall | ✅（斗篷往下垂、沒往上飄，可接受） | 墜落中的流浪女劍士.png |
+| Land → Takeoff → Apex | 待生（照這個順序，提示詞在 PROMPTS.md「步驟 4」） | |
+| Dash、Parry | 待生 | |
 
-A 之後可做（使用者選擇）：
-- 學習：先看 B 站教學的 Unity 基礎與 C# 基礎（在 practice 練），再讓 Claude 帶讀 `PlayerController.cs`
-- 加強：被打擊退、死亡後重來、彈刀 hitstop（hitstop 屬於 D 的打擊感，需協調）
-- 第 4 週：換角色圖與動畫（使用者提供圖片，Claude 可寫匯入設定與 Animator 切換程式）
+### 測試工具（都在 `Player/`）
+- `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
+- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來。
+- `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
+- 跟 C 的真 Boss 試打：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時按 **Don't Save**）。
 
-## 時程
-| 週 | 目標 |
+## 給 Claude 的規則
+- **使用者是 A 時**：只改 `Assets/_Game/Player/` 和 `Scenes/Test/Test_A.unity`。其他人的資料夾一律不改；真的需要時先說明原因，請使用者跟負責人確認（例：C 同意後，A 代刪了 C 的 `BossStandaloneContracts.cs`）。
+- 遵守 `TEAM_RULES.md`；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore`、`.github/` 前先提醒要問全隊。
+- 新增檔案後要等 Unity 產生 `.meta` 再 commit，兩者一起上傳。不要提交 `.csproj`、`.sln`、`.slnx`、`Library/`。
+- `ProjectSettings/SceneTemplateSettings.json`：B 在 11-10 已上傳（內容跟 A 本機相同），現在是 repo 裡的檔案。之後它若在本機出現修改，先不要勾，問全隊。
+- **Push 前先列出要勾的檔案與 commit 訊息，經使用者同意。** 使用者在 GitHub Desktop 操作：Commit → Fetch → (Pull) → Push。
+- 查看使用者電腦上的東西前，先說明要查什麼（唯讀）；刪除檔案前先問。
+- 程式註解用繁體中文，Inspector 欄位加 `[Tooltip]` 中文說明。
+
+## 踩過的坑（遇到時先查這裡）
+| 症狀 | 原因與解法 |
 |---|---|
-| 第 1 週 | 學 Unity 基礎；灰盒原型（玩家能動/衝刺、刀打木樁、Boss 射子彈） |
-| 第 2 週 | MVP：彈刀、Boss 一階段 2~3 招、血條、勝敗畫面，能完整打一場 |
-| 第 3 週 | 二階段、大招、走廊選武器＋大刀/弓、標題畫面。週末功能凍結 |
-| 第 4 週 | 換美術、音效、打擊感、平衡、修 bug、出 Build |
+| 按 Shift 衝刺後完全不能動 | 使用者電腦只裝微軟注音，Shift 切成中文模式吃掉按鍵。已在程式關閉輸入法；仍發生時按一次 Shift 切回英文 |
+| Test_A 角色突然不能動 | 被子彈打死（死亡會停用操作）。現在有 TestAHelper 顯示血量並自動重來 |
+| 切到其他視窗時遊戲停住 | Run In Background 關閉，正常現象。切回後先點一下 Game 畫面 |
+| Play 中改的數值停止後消失 | Play 模式的修改不會保存。要永久改：停止後**雙擊 Prefab 進去改**並 Ctrl+S |
+| 改了數值但正式場景沒變 | 改到場景的覆寫（欄位旁有藍線），只影響那個場景。要改 Prefab |
+| Pull 失敗：untracked working tree files would be overwritten | 本機 Unity 自動產生的隊友 `.meta` 擋住隊友上傳的正式版。把本機那些 `.meta` 移到備份，**先不要切回 Unity**，直接 Pull |
+| 上傳的圖片沒有 `.meta` | 放進新圖後還沒點 Unity 讓它讀取就 Commit 了。先點 Unity 讀完再上傳 |
+| 全專案編譯錯誤 CS0101／CS0111 | 有人重複定義了 `Core/` 的型別（例：C 的範例檔）。找出重複的檔案，請負責人刪除 |
+| Unity 跳出「場景在外部被修改」 | Claude 改了場景檔，按 **Reload** |
+| Shift + 空白鍵讓視窗放大縮小 | Unity 編輯器快捷鍵。全螢幕測試改用 Game 分頁的 **Play Maximized** |
+| Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
+| 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
+
+## 隊友狀態（最後檢查：2026-11-10 晚）
+- **C**：Boss 程式與 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；.meta 與 `Test_C` 已補。**還缺**：Boss Prefab（D 的 Main 因此不能開戰）、二階段刀招。C 有一份獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`（路徑要從 `Assets/Boss` 改成 `Assets/_Game/Boss`），已請 C 用 Unity 拖進團隊專案。
+- **B**：11-10 17:22 上傳「選武器」：`CorridorWeaponSelection`（走廊靠近武器台按 **F** 裝備，實際生成到玩家的 `WeaponMount` 底下）、`EquippedWeapon`、3 把武器 Prefab（Uchigatana／Greatsword／Bow，**目前只有外觀、沒有攻擊**）、`Editor/WeaponSelectionSetup.cs`；也改了 D 的 Main.unity（接上 `weaponSelectionPrefab`）。
+  - **已知問題（程式推算，待 Play 確認）**：`EquippedWeapon.LateUpdate` 依 `FacingDirection` 自己再翻轉一次位置和 scale，但 `PlayerController` 已經翻轉玩家根物件 → 往左走時武器會跑到背後、方向朝右。修法：刪掉 `LateUpdate` 那段翻轉（交給玩家根物件翻就好）。這是 B 的檔案，請 B 改。
+  - 武器攻擊程式還沒有 → 仍是最大時程風險。
+- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；等 B、C 的 Prefab。
+
+## 待辦
+> **下次對話從這裡開始**（2026-11-10 晚交接）：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用。先看上傳完成沒（`git status` 應該不再 behind）。然後：在 Main 實測 B 的「選武器 → 往左走」看武器有沒有翻兩次，結果告訴 B；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行）。
+
+- [ ] 上傳（Commit → Fetch → Pull → Push）：`Player/Art/Wanderer/Wanderer_Jump.png.meta`、`Wanderer_Fall.png` ＋ `.meta`、`Player/Player.prefab`、`Player/PlayerAnimator.cs`（5 段跳躍）、`Player/PlayerController.cs`（`Jumped` 事件、下落加速）、`Player/Editor/WandererSpriteSetup.cs`（Takeoff／Apex、空中頭頂對齊）、`Player/Art/Wanderer/PROMPTS.md`（步驟 4 跳躍分解）、`CLAUDE.md`。本機那份沒追蹤的 `SceneTemplateSettings.json` 要先移走（跟 B 上傳的一模一樣），不然 Pull 會失敗
+- [ ] Pull 後實測 B 的選武器，回報 B「武器翻兩次」的問題
+- [ ] 生 Fall → Land → Takeoff → Apex（PROMPTS.md 步驟 4），再生 Dash → Parry
+- [ ] 在 Test_D 用 C 的真 Boss 試彈刀手感，需要時調整預設值
+- [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
+- 之後可做：被打擊退、彈刀 hitstop（屬於 D 的打擊感，需協調）；學習時讓 Claude 帶讀 `PlayerController.cs`

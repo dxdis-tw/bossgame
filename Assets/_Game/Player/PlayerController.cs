@@ -26,6 +26,8 @@ public class PlayerController : MonoBehaviour
     public float jumpBufferTime = 0.1f;
     [Tooltip("放開空白鍵時，上升速度乘上這個值（做出短按小跳、長按大跳）")]
     [Range(0f, 1f)] public float jumpCutMultiplier = 0.5f;
+    [Tooltip("往下掉時重力變成幾倍。大於 1 會掉得比上升快、比較不飄（空洞騎士、死亡細胞都是這樣）。1 = 上升下降一樣快")]
+    [Min(1f)] public float fallGravityMultiplier = 1.5f;
 
     [Header("輸入")]
     [Tooltip("遊戲中關閉中文輸入法。注音輸入法按 Shift 會切成中文模式，之後 A/D/空白鍵會被輸入法吃掉、角色完全不能動")]
@@ -42,6 +44,9 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>目前左右輸入（-1 ~ 1）</summary>
     public float MoveInput { get; private set; }
+
+    /// <summary>真的起跳的那一瞬間會發出（包含土狼時間跳、落地前提早按的跳）。動畫用它播起跳動作</summary>
+    public event System.Action Jumped;
 
     Rigidbody2D rb;
     InputAction moveAction;
@@ -104,6 +109,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
+            Jumped?.Invoke();
         }
 
         // 放開跳躍鍵時減速 → 短按小跳
@@ -118,6 +124,12 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        // 往下掉時多加一點重力 → 掉得比較快。放在 CanMove 前面，硬直中掉落也一樣快。
+        // 不直接改 rb.gravityScale：衝刺會暫時把它設成 0 再還原，直接改會互相打架。
+        // 乘上 rb.gravityScale，所以衝刺中（重力 0）自動不加。
+        if (rb.linearVelocity.y < 0f && fallGravityMultiplier > 1f)
+            rb.linearVelocity += Vector2.up * (Physics2D.gravity.y * rb.gravityScale * (fallGravityMultiplier - 1f) * Time.fixedDeltaTime);
+
         if (!CanMove) return;
         rb.linearVelocity = new Vector2(MoveInput * moveSpeed, rb.linearVelocity.y);
     }
