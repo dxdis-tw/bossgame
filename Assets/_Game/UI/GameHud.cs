@@ -59,10 +59,11 @@ public sealed class GameHud : MonoBehaviour
     {
         public RectTransform Root, Fill, Trail;
         public Text Value;
-        public Image Glow, Face;
+        public Image Glow;
+        public Graphic Face, ReadyAccent;
         public Color Tint;
         public float Delay, Impact;
-        public bool Ready;
+        public bool Ready, Compact;
         public void Set(MeterSnapshot snapshot, bool ultimate = false)
         {
             float value = snapshot.Normalized;
@@ -70,9 +71,10 @@ public sealed class GameHud : MonoBehaviour
             else Trail.anchorMax = new Vector2(value, 1f);
             Fill.anchorMax = new Vector2(value, 1f);
             Ready = ultimate && snapshot.HasValue && snapshot.Maximum > 0f && snapshot.Current >= snapshot.Maximum;
-            Value.text = !snapshot.HasValue ? "--" : Ready ? "READY" :
+            Value.text = !snapshot.HasValue ? "--" : Ready ? "READY" : Compact ? $"{Mathf.RoundToInt(value * 100f):00}%" :
                 $"{Mathf.CeilToInt(snapshot.Current)} / {Mathf.CeilToInt(snapshot.Maximum)}";
             Value.color = Ready ? Gold : Paper;
+            if (ReadyAccent != null) ReadyAccent.gameObject.SetActive(Ready);
         }
         public void Tick()
         {
@@ -278,15 +280,21 @@ public sealed class GameHud : MonoBehaviour
         hud = FullPanel("HUD", Color.clear, false);
         var topShade = Rect(hud.transform, "Top Shade", Vector2.zero, Vector2.zero);
         topShade.anchorMin = new Vector2(0, 1); topShade.anchorMax = Vector2.one;
-        topShade.pivot = new Vector2(.5f, 1); topShade.sizeDelta = new Vector2(0, 210);
+        topShade.pivot = new Vector2(.5f, 1); topShade.sizeDelta = new Vector2(0, 165);
         var gradient = topShade.gameObject.AddComponent<HudGradient>();
         gradient.startColor = new Color(.02f, .035f, .04f, .92f); gradient.endColor = Color.clear; gradient.raycastTarget = false;
-        Seal(hud.transform, "Player Seal", new Vector2(-720, 358), 86, new Color(1f, .95f, .81f, .95f));
-        playerMeter = MakeMeter(hud.transform, "VITALITY", new Vector2(-475, 360), 390, Vitality);
-        criticalText = Label(hud.transform, "Critical Warning", "CRITICAL", 17, Red,
-            new Vector2(-475, 318), new Vector2(390, 26), TextAnchor.MiddleRight);
-        ultimateMeter = MakeMeter(hud.transform, "ULTIMATE", new Vector2(-475, 278), 390, Gold, false, 8f);
-        AddDivisions(ultimateMeter.Fill.parent, 390, 8, 8);
+        var vitals = Rect(hud.transform, "Player Vitals", new Vector2(38, -34), new Vector2(406, 112));
+        vitals.anchorMin = vitals.anchorMax = new Vector2(0, 1);
+        vitals.pivot = new Vector2(0, 1);
+        Seal(vitals, "Player Seal", new Vector2(-164, 10), 64, new Color(1f, .95f, .81f, .95f));
+        Box(vitals, "Seal Rule", new Color(Gold.r, Gold.g, Gold.b, .38f), new Vector2(-164, -28), new Vector2(27, 1));
+        playerMeter = MakeMeter(vitals, "VITALITY", new Vector2(35, 18), 320, Vitality, false, 13f);
+        for (int i = 1; i < 4; i++)
+            Box(playerMeter.Root, "Health Notch " + i, new Color(Paper.r, Paper.g, Paper.b, .3f),
+                new Vector2(-160 + i * 80, -19), new Vector2(1, 3));
+        criticalText = Label(vitals, "Critical Warning", "CRITICAL", 15, Red,
+            new Vector2(125, -10), new Vector2(140, 20), TextAnchor.MiddleRight);
+        ultimateMeter = MakeUltimateMeter(vitals, new Vector2(35, -34));
         pauseButton = MakeButton(hud.transform, "Pause", "II   PAUSE / ESC", new Vector2(635, 373), new Vector2(218, 42), flow.TogglePause);
 
         bossHud = FullPanel("Boss Encounter", Color.clear, false);
@@ -465,8 +473,8 @@ public sealed class GameHud : MonoBehaviour
         if (boss)
             Heading(root, "Name", name, 38, Paper, new Vector2(0, 35), new Vector2(width, 52), TextAnchor.MiddleCenter);
         else
-            Label(root, "Name", name, height < 12 ? 17 : 19, Gold, new Vector2(0, 22), new Vector2(width, 32));
-        var value = Label(root, "Value", "--", boss ? 18 : 21, Paper,
+            Label(root, "Name", name, 17, Gold, new Vector2(0, 22), new Vector2(width, 28));
+        var value = Label(root, "Value", "--", boss ? 18 : 19, Paper,
             new Vector2(0, boss ? -51 : 22), new Vector2(width, 30), TextAnchor.MiddleRight);
         var casing = Box(root, "Iron Casing", new Color32(20, 19, 17, 255), new Vector2(0, -7), new Vector2(width + 8, height + 8));
         Border(casing, new Vector2(width + 10, height + 10), new Color(Gold.r, Gold.g, Gold.b, boss ? .65f : .38f));
@@ -480,6 +488,43 @@ public sealed class GameHud : MonoBehaviour
             rivet.localRotation = Quaternion.Euler(0, 0, 45);
         }
         return new Meter { Root = root, Fill = fill, Trail = trail, Value = value, Glow = glow, Face = fill.GetComponent<Image>(), Tint = tint };
+    }
+
+    // 格鬥遊戲的短分段槽：只改顯示，仍使用 B 回報的同一條蓄力值。
+    Meter MakeUltimateMeter(Transform parent, Vector2 position)
+    {
+        const float width = 210f;
+        const float height = 10f;
+        var root = Rect(parent, "ULTIMATE Meter", position, new Vector2(320, 46));
+        Label(root, "Name", "S U P E R", 15, Muted, new Vector2(-105, 20), new Vector2(110, 22));
+        var glow = Box(root, "Meter Glow", Color.clear, new Vector2(-52, 0), new Vector2(226, 24)).GetComponent<Image>();
+        SlantedBox(root, "Brass Rail", new Color32(123, 106, 72, 255), new Vector2(-52, 0), new Vector2(218, 18), 6);
+        SlantedBox(root, "Iron Inset", Ink, new Vector2(-52, 0), new Vector2(214, 14), 5);
+        var track = SlantedBox(root, "Track", new Color32(45, 46, 37, 255), new Vector2(-52, 0), new Vector2(width, height), 4);
+        var trail = SlantedBox(track, "Charge Trail", new Color32(98, 87, 58, 255), Vector2.zero, Vector2.zero, 4);
+        Stretch(trail);
+        var fill = SlantedBox(track, "Fill", Gold, Vector2.zero, Vector2.zero, 4, true);
+        Stretch(fill);
+        for (int i = 1; i < 6; i++)
+            SlantedBox(track, "Segment Break " + i, Ink, new Vector2(-width / 2 + width * i / 6, 0), new Vector2(5, height + 2), 3);
+        Box(root, "Lower Rule", new Color(Gold.r, Gold.g, Gold.b, .24f), new Vector2(-52, -14), new Vector2(206, 1));
+        SlantedBox(root, "Readout Border", new Color(Gold.r, Gold.g, Gold.b, .45f), new Vector2(118, 0), new Vector2(84, 30), 6);
+        SlantedBox(root, "Readout Inset", new Color32(21, 29, 29, 255), new Vector2(118, 0), new Vector2(80, 26), 5);
+        var accent = SlantedBox(root, "Ready Accent", Gold, new Vector2(76, 0), new Vector2(4, 22), 1).GetComponent<Graphic>();
+        accent.gameObject.SetActive(false);
+        var value = Label(root, "Value", "--", 21, Paper, new Vector2(118, 0), new Vector2(76, 28), TextAnchor.MiddleCenter);
+        value.fontStyle = FontStyle.Bold;
+        value.horizontalOverflow = HorizontalWrapMode.Overflow;
+        return new Meter { Root = root, Fill = fill, Trail = trail, Value = value, Glow = glow,
+            Face = fill.GetComponent<Graphic>(), ReadyAccent = accent, Tint = Gold, Compact = true };
+    }
+
+    RectTransform SlantedBox(Transform parent, string name, Color color, Vector2 position, Vector2 size, float slant, bool sheen = false)
+    {
+        var rect = Rect(parent, name, position, size);
+        var graphic = rect.gameObject.AddComponent<HudSlantedGraphic>();
+        graphic.color = color; graphic.slant = slant; graphic.sheen = sheen; graphic.raycastTarget = false;
+        return rect;
     }
 
     static void Stretch(RectTransform rect)

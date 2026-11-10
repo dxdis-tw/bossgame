@@ -142,3 +142,11 @@ Main／Test_D 共四個玩家位置改用 A 的 Player.prefab，保留 WeaponMou
 - 以完整 main 程式碼建置 Windows Test_D，**78 項 D 整合斷言通過**，含新角色圖、原色與 PlayerAnimator 接線。這不代表 Main 的 B／C 正式 Prefab 已交付。
 - C 本次追加提交 `8064f22` 後，實際戰鬥驗收 **28 項全部通過**：發彈、受傷、二階段、成功彈反、反彈命中 Boss 造成 22.5 傷害、勝敗、暫停與清場。較早測到的彈反誤刪與未定義 Tag 已由 C 修正；本次未代改 C 來源。仍缺 Boss Prefab、有效 Test_C 與 .meta，詳見團隊驗收文件。
 - 建置後可用 `DIntegrationTools.RunBossTests` 搭配 `-dResultsFile` 執行 C 驗收，失敗報告同樣會保存；或直接用預覽參數 `-cBossTests -dResultsFile "<ASCII 路徑>"`。手動試跑可用 `-cBossPreview` 直接進入 C 戰鬥。
+
+## 緊湊玩家 HUD（2026-11-10）
+
+- 玩家區固定於左上角留白：生命條寬度 390 → 320、高度 16 → 13，徽記 86 → 64。保留血量數字、扣血延遲與低血量提示。
+- 大招條寬度 390 → 210，改用六格斜切槽、細金屬框與獨立百分比讀數；蓄滿改顯示 READY 並點亮側邊。參考格鬥遊戲的緊湊比例，六格僅是視覺刻度，仍使用同一條蓄力值，不增加大招存量機制。
+- 斜邊與細微漸層由 Unity UI 網格繪製，沒有新增點陣圖片。
+- Windows 預覽建置成功，78 項 D 整合斷言通過。另由遊戲輸出並檢視 1600×900 正常／蓄滿／低血量，以及 854×480 小視窗畫面；這次未使用 computer use。
+- Test_D 預覽可使用 `-force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -dHudCapture "<ASCII 資料夾>"` 自動輸出上述四張圖並退出；此入口只存在測試沙盒。
