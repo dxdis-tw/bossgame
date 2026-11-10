@@ -22,6 +22,7 @@ public static class DIntegrationTools
     const string CorridorArt = ThemeFolder + "ArmoryCorridor.png";
     const string GroundArt = ThemeFolder + "StonePlatform.png";
     const string PedestalArt = ThemeFolder + "WeaponPedestal.png";
+    const string DuelSealArt = "Assets/_Game/UI/Art/BossDuel/DuelSeal.png";
 
     [MenuItem("BossGame/D Integration/Create Missing Assets")]
     public static void CreateMissingAssets()
@@ -329,10 +330,26 @@ public static class DIntegrationTools
     {
         foreach (string path in new[] { TitleArt, BattleArt, CorridorArt, GroundArt, PedestalArt })
             ConfigureThemeSprite(path);
+        var sealImporter = AssetImporter.GetAtPath(DuelSealArt) as TextureImporter;
+        if (sealImporter == null) throw new InvalidOperationException("Missing duel seal artwork.");
+        if (sealImporter.mipmapEnabled || !sealImporter.alphaIsTransparency || sealImporter.maxTextureSize != 512 ||
+            sealImporter.textureCompression != TextureImporterCompression.Uncompressed)
+        {
+            sealImporter.textureType = TextureImporterType.Default;
+            sealImporter.alphaIsTransparency = true;
+            sealImporter.mipmapEnabled = false;
+            sealImporter.maxTextureSize = 512;
+            sealImporter.npotScale = TextureImporterNPOTScale.None;
+            sealImporter.textureCompression = TextureImporterCompression.Uncompressed;
+            sealImporter.wrapMode = TextureWrapMode.Clamp;
+            sealImporter.SaveAndReimport();
+        }
+        ReadOpaqueBounds(DuelSealArt);
         var root = PrefabUtility.LoadPrefabContents(HudPrefab);
         try
         {
             var hud = root.GetComponent<GameHud>();
+            hud.duelSeal = AssetDatabase.LoadAssetAtPath<Texture2D>(DuelSealArt);
             if (hud.backdrop == null || AssetDatabase.GetAssetPath(hud.backdrop) == BackdropPath)
                 hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleArt);
             if (hud.displayFont == null) hud.displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Bellefair-Regular.ttf");

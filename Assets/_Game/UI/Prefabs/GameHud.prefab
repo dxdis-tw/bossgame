@@ -48,3 +48,5 @@ MonoBehaviour:
   backdrop: {fileID: 2800000, guid: 498faf30f610fa8478ca61544694c28d, type: 3}
   displayFont: {fileID: 12800000, guid: 038ea306e94ec3f47a5ee39286be45bb, type: 3}
   bodyFont: {fileID: 12800000, guid: 6fca4245129b0fe4da4c3ff6ca6a93a7, type: 3}
+  duelSeal: {fileID: 2800000, guid: 8ab67ba2f9c253d4b9ecadb5869af192, type: 3}
+  bossDisplayName: THE ADVERSARY

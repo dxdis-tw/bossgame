@@ -15,6 +15,10 @@ public sealed class GameHud : MonoBehaviour
     public Font displayFont;
     [Tooltip("按鈕與數值字型；未指定時使用內建字型")]
     public Font bodyFont;
+    [Tooltip("透明的黑鐵劍與月桂徽記；用於血條及勝敗介面")]
+    public Texture2D duelSeal;
+    [Tooltip("顯示於 Boss 血條及登場提示的名稱")]
+    public string bossDisplayName = "THE ADVERSARY";
 
     public float PlayerFill => playerMeter.Fill.anchorMax.x;
     public float BossFill => bossMeter.Fill.anchorMax.x;
@@ -23,35 +27,46 @@ public sealed class GameHud : MonoBehaviour
     public string UltimateText => ultimateMeter.Value.text;
     public bool ResultVisible => resultPanel.activeSelf;
     public bool PauseVisible => pausePanel.activeSelf;
+    public bool CriticalWarningVisible => criticalText.gameObject.activeSelf;
+    public string CombatNoticeText => combatNotice.text;
+    public string EncounterAnnouncementText => announcementTitle.text;
+    public bool TestControlsVisible => testPanel != null && testPanel.activeSelf;
 
     static readonly Color Ink = new Color32(10, 17, 21, 255);
     static readonly Color Panel = new Color32(15, 25, 29, 243);
     static readonly Color Paper = new Color32(237, 231, 213, 255);
     static readonly Color Muted = new Color32(163, 177, 175, 255);
     static readonly Color Gold = new Color32(205, 170, 104, 255);
-    static readonly Color Teal = new Color32(111, 199, 182, 255);
     static readonly Color Red = new Color32(207, 115, 101, 255);
+    static readonly Color Blood = new Color32(166, 58, 47, 255);
+    static readonly Color Vitality = new Color32(203, 211, 177, 255);
     Font font;
     RectTransform canvas;
-    GameObject titlePanel, corridorPanel, pausePanel, resultPanel, hud, testPanel;
+    GameObject titlePanel, corridorPanel, pausePanel, resultPanel, hud, testPanel, bossHud;
     Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, corridorHint;
+    Text criticalText, announcementTitle, announcementDetail, combatNotice;
+    readonly Image[] phaseMarks = new Image[2];
     Button startBattleButton, pauseButton, startButton, resumeButton, retryButton, titleButton;
+    Button testToggle;
     Meter playerMeter, bossMeter, ultimateMeter;
-    CanvasGroup reveal;
+    CanvasGroup reveal, announcement, notice, criticalEdges;
+    float announcementUntil, noticeUntil;
+    int observedPhase = 1;
+    bool showTestControls;
     GameFlowState lastState = (GameFlowState)(-1);
 
     sealed class Meter
     {
-        public RectTransform Fill, Trail;
+        public RectTransform Root, Fill, Trail;
         public Text Value;
-        public Image Glow;
+        public Image Glow, Face;
         public Color Tint;
-        public float Delay;
+        public float Delay, Impact;
         public bool Ready;
         public void Set(MeterSnapshot snapshot, bool ultimate = false)
         {
             float value = snapshot.Normalized;
-            if (value < Fill.anchorMax.x) Delay = .25f;
+            if (value < Fill.anchorMax.x) { Delay = .3f; Impact = 1f; }
             else Trail.anchorMax = new Vector2(value, 1f);
             Fill.anchorMax = new Vector2(value, 1f);
             Ready = ultimate && snapshot.HasValue && snapshot.Maximum > 0f && snapshot.Current >= snapshot.Maximum;
@@ -62,10 +77,12 @@ public sealed class GameHud : MonoBehaviour
         public void Tick()
         {
             Delay -= Time.unscaledDeltaTime;
+            Impact = Mathf.MoveTowards(Impact, 0f, Time.unscaledDeltaTime * 3f);
             if (Delay <= 0f)
                 Trail.anchorMax = new Vector2(Mathf.MoveTowards(Trail.anchorMax.x, Fill.anchorMax.x, Time.unscaledDeltaTime * .5f), 1f);
-            Glow.color = new Color(Tint.r, Tint.g, Tint.b, Ready ? .14f + Mathf.Sin(Time.unscaledTime * 3f) * .06f : .04f);
+            Glow.color = new Color(Tint.r, Tint.g, Tint.b, Ready ? .16f + Mathf.Sin(Time.unscaledTime * 3f) * .05f : .025f + Impact * .17f);
         }
+        public void SetTint(Color color) { Tint = color; Face.color = color; }
     }
 
     void Awake()
@@ -85,6 +102,8 @@ public sealed class GameHud : MonoBehaviour
         GameEvents.BossHealthChanged += RefreshMeter;
         GameEvents.UltimateChargeChanged += RefreshMeter;
         GameEvents.BossPhaseChanged += RefreshPhase;
+        GameEvents.PlayerParried += ShowParry;
+        observedPhase = GameEvents.BossPhase;
         Refresh();
     }
 
@@ -95,24 +114,61 @@ public sealed class GameHud : MonoBehaviour
         GameEvents.BossHealthChanged -= RefreshMeter;
         GameEvents.UltimateChargeChanged -= RefreshMeter;
         GameEvents.BossPhaseChanged -= RefreshPhase;
+        GameEvents.PlayerParried -= ShowParry;
     }
 
     void Update()
     {
         playerMeter?.Tick(); bossMeter?.Tick(); ultimateMeter?.Tick();
         if (reveal != null) reveal.alpha = Mathf.MoveTowards(reveal.alpha, 1f, Time.unscaledDeltaTime * 4f);
+        if (announcement != null)
+            announcement.alpha = Mathf.MoveTowards(announcement.alpha, Time.unscaledTime < announcementUntil ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+        if (notice != null)
+            notice.alpha = Mathf.MoveTowards(notice.alpha, Time.unscaledTime < noticeUntil ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+        if (criticalEdges != null)
+        {
+            float target = CriticalWarningVisible ? .24f + Mathf.Sin(Time.unscaledTime * 2f) * .035f : 0f;
+            criticalEdges.alpha = Mathf.MoveTowards(criticalEdges.alpha, target, Time.unscaledDeltaTime * 2f);
+        }
     }
 
     void RefreshMeter(float current, float maximum) => RefreshMeters();
-    void RefreshPhase(int phase) => RefreshMeters();
+    void RefreshPhase(int phase)
+    {
+        if (flow.State == GameFlowState.Battle && phase > observedPhase)
+            Announce(phase == 2 ? "PHASE II" : "PHASE " + phase, bossDisplayName, 2.4f);
+        observedPhase = phase;
+        RefreshMeters();
+    }
+
+    void Announce(string title, string detail, float duration)
+    {
+        announcementTitle.text = title;
+        announcementDetail.text = detail;
+        announcementUntil = Time.unscaledTime + duration;
+    }
+
+    void ShowParry()
+    {
+        if (flow.State != GameFlowState.Battle) return;
+        combatNotice.text = "PERFECT PARRY";
+        noticeUntil = Time.unscaledTime + .9f;
+    }
 
     void RefreshMeters()
     {
         playerMeter.Set(GameEvents.PlayerHealth);
         bossMeter.Set(GameEvents.BossHealth);
         ultimateMeter.Set(GameEvents.UltimateCharge, true);
+        bool critical = GameEvents.PlayerHealth.HasValue && GameEvents.PlayerHealth.Current > 0f &&
+            GameEvents.PlayerHealth.Normalized <= .25f && flow.State == GameFlowState.Battle;
+        criticalText.gameObject.SetActive(critical);
+        playerMeter.SetTint(critical ? Red : Vitality);
+        bossMeter.SetTint(GameEvents.BossPhase > 1 ? new Color32(196, 68, 46, 255) : Blood);
         bossPhase.text = $"PHASE  {GameEvents.BossPhase:00}";
         bossPhase.color = GameEvents.BossPhase > 1 ? Red : Gold;
+        for (int i = 0; i < phaseMarks.Length; i++)
+            phaseMarks[i].color = GameEvents.BossPhase > i ? Gold : new Color32(56, 51, 43, 255);
     }
 
     void Refresh()
@@ -124,23 +180,33 @@ public sealed class GameHud : MonoBehaviour
         resultPanel.SetActive(state == GameFlowState.Victory || state == GameFlowState.Defeat);
         hud.SetActive(state != GameFlowState.Title);
         pauseButton.gameObject.SetActive(state == GameFlowState.Corridor || state == GameFlowState.Battle);
-        bossMeter.Fill.parent.parent.gameObject.SetActive(state != GameFlowState.Corridor);
-        bossPhase.gameObject.SetActive(state != GameFlowState.Corridor);
-        if (testPanel != null) testPanel.SetActive(state == GameFlowState.Battle);
+        bool hasEncounter = state == GameFlowState.Battle || state == GameFlowState.Victory || state == GameFlowState.Defeat ||
+            (state == GameFlowState.Paused && GameEvents.BossHealth.HasValue);
+        bossHud.SetActive(hasEncounter);
+        if (testToggle != null) testToggle.gameObject.SetActive(state == GameFlowState.Battle);
+        if (testPanel != null) testPanel.SetActive(state == GameFlowState.Battle && showTestControls);
         startBattleButton.interactable = flow.CanStartBattle;
         startBattleButton.GetComponentInChildren<Text>().color = flow.CanStartBattle ? Ink : Muted;
         corridorHint.text = flow.CanStartBattle ? "Your weapon is ready. Step into the arena." : "Choose your weapon. Every opening counts.";
         if (state == GameFlowState.Corridor && flow.bossPrefab == null && !flow.simulationMode)
             corridorHint.text = "The gates are still closed. Explore the corridor.";
         bool victory = state == GameFlowState.Victory;
-        resultTitle.text = victory ? "VICTORY" : "FALL. RISE. REPEAT.";
-        resultTitle.color = victory ? Gold : Paper;
-        resultEyebrow.text = victory ? "T H E   A R E N A   I S   Y O U R S" : "T H I S   I S   N O T   T H E   E N D";
+        resultTitle.text = victory ? "DUEL WON" : "DEFEATED";
+        resultTitle.color = victory ? Gold : Red;
+        resultEyebrow.text = victory ? "T H E   A D V E R S A R Y   F A L L S" : "T H E   A R E N A   R E M A I N S";
         resultEyebrow.color = victory ? Gold : Red;
-        resultSubtitle.text = victory ? "A steady hand. A perfect opening." : "Learn the rhythm. Return stronger.";
+        resultSubtitle.text = victory ? "The final opening was yours." : "Study the strike. Return to the duel.";
         RefreshMeters();
         if (state != lastState)
         {
+            if (state == GameFlowState.Battle && lastState != GameFlowState.Paused)
+                Announce(bossDisplayName, "D U E L   B E G I N S", 2f);
+            if (state != GameFlowState.Battle && state != GameFlowState.Paused)
+            {
+                announcementUntil = noticeUntil = 0f;
+                announcement.alpha = notice.alpha = criticalEdges.alpha = 0f;
+                combatNotice.text = "";
+            }
             if (reveal != null) reveal.alpha = 1f;
             GameObject activePanel = state == GameFlowState.Title ? titlePanel : state == GameFlowState.Paused ? pausePanel :
                 ResultVisible ? resultPanel : state == GameFlowState.Corridor ? corridorPanel : null;
@@ -212,15 +278,77 @@ public sealed class GameHud : MonoBehaviour
         hud = FullPanel("HUD", Color.clear, false);
         var topShade = Rect(hud.transform, "Top Shade", Vector2.zero, Vector2.zero);
         topShade.anchorMin = new Vector2(0, 1); topShade.anchorMax = Vector2.one;
-        topShade.pivot = new Vector2(.5f, 1); topShade.sizeDelta = new Vector2(0, 200);
+        topShade.pivot = new Vector2(.5f, 1); topShade.sizeDelta = new Vector2(0, 210);
         var gradient = topShade.gameObject.AddComponent<HudGradient>();
         gradient.startColor = new Color(.02f, .035f, .04f, .92f); gradient.endColor = Color.clear; gradient.raycastTarget = false;
-        playerMeter = MakeMeter(hud.transform, "VITALITY", new Vector2(-550, 361), 340, Teal);
-        bossMeter = MakeMeter(hud.transform, "THE ADVERSARY", new Vector2(0, 361), 560, Gold);
-        ultimateMeter = MakeMeter(hud.transform, "ULTIMATE", new Vector2(-550, -355), 340, Gold);
-        bossPhase = Label(hud.transform, "Phase", "PHASE  01", 17, Gold, new Vector2(0, 301), new Vector2(560, 30), TextAnchor.MiddleCenter);
-        pauseButton = MakeButton(hud.transform, "Pause", "II   PAUSE / ESC", new Vector2(615, 365), new Vector2(210, 48), flow.TogglePause);
-        Label(hud.transform, "Movement", "A / D  MOVE     SPACE  JUMP     SHIFT  DASH     RMB  PARRY", 19, Paper, new Vector2(310, -396), new Vector2(820, 35), TextAnchor.MiddleRight);
+        Seal(hud.transform, "Player Seal", new Vector2(-720, 358), 86, new Color(1f, .95f, .81f, .95f));
+        playerMeter = MakeMeter(hud.transform, "VITALITY", new Vector2(-475, 360), 390, Vitality);
+        criticalText = Label(hud.transform, "Critical Warning", "CRITICAL", 17, Red,
+            new Vector2(-475, 318), new Vector2(390, 26), TextAnchor.MiddleRight);
+        ultimateMeter = MakeMeter(hud.transform, "ULTIMATE", new Vector2(-475, 278), 390, Gold, false, 8f);
+        AddDivisions(ultimateMeter.Fill.parent, 390, 8, 8);
+        pauseButton = MakeButton(hud.transform, "Pause", "II   PAUSE / ESC", new Vector2(635, 373), new Vector2(218, 42), flow.TogglePause);
+
+        bossHud = FullPanel("Boss Encounter", Color.clear, false);
+        bossHud.transform.SetParent(hud.transform, false);
+        var bottomShade = Rect(bossHud.transform, "Encounter Shade", Vector2.zero, Vector2.zero);
+        bottomShade.anchorMin = Vector2.zero; bottomShade.anchorMax = Vector2.right;
+        bottomShade.pivot = new Vector2(.5f, 0); bottomShade.sizeDelta = new Vector2(0, 260);
+        var bottomGradient = bottomShade.gameObject.AddComponent<HudGradient>();
+        bottomGradient.startColor = Color.clear; bottomGradient.endColor = new Color(.025f, .018f, .016f, .94f);
+        bottomGradient.raycastTarget = false;
+        Seal(bossHud.transform, "Adversary Seal", new Vector2(-636, -315), 110, Color.white);
+        bossMeter = MakeMeter(bossHud.transform, bossDisplayName, new Vector2(20, -306), 1100, Blood, true, 18f);
+        AddDivisions(bossMeter.Fill.parent, 1100, 18, 4);
+        bossPhase = Label(bossHud.transform, "Phase", "PHASE  01", 17, Gold, new Vector2(-440, -357), new Vector2(180, 28));
+        for (int i = 0; i < phaseMarks.Length; i++)
+        {
+            var mark = Box(bossHud.transform, "Phase Mark " + (i + 1), Gold,
+                new Vector2(-333 + i * 22, -357), new Vector2(7, 7));
+            mark.localRotation = Quaternion.Euler(0, 0, 45);
+            phaseMarks[i] = mark.GetComponent<Image>();
+        }
+        Label(bossHud.transform, "Encounter Caption", "R E A D   T H E   S T R I K E", 15, Muted,
+            new Vector2(20, -357), new Vector2(440, 28), TextAnchor.MiddleCenter);
+        Label(hud.transform, "Movement", "A / D   MOVE     SPACE   JUMP     SHIFT   DASH     RMB   PARRY", 17, Muted,
+            new Vector2(0, -411), new Vector2(1050, 30), TextAnchor.MiddleCenter);
+
+        var banner = Rect(hud.transform, "Encounter Announcement", new Vector2(0, 235), new Vector2(620, 125));
+        announcement = banner.gameObject.AddComponent<CanvasGroup>(); announcement.alpha = 0f; announcement.blocksRaycasts = false;
+        announcementTitle = Heading(banner, "Title", "", 45, Paper, new Vector2(0, 20), new Vector2(610, 62), TextAnchor.MiddleCenter);
+        announcementDetail = Label(banner, "Detail", "", 17, Gold, new Vector2(0, -27), new Vector2(610, 30), TextAnchor.MiddleCenter);
+        Ornament(banner, -52, Gold);
+        var parry = Rect(hud.transform, "Combat Notice", new Vector2(0, 134), new Vector2(400, 44));
+        notice = parry.gameObject.AddComponent<CanvasGroup>(); notice.alpha = 0f; notice.blocksRaycasts = false;
+        combatNotice = Label(parry, "Notice", "", 22, Paper, Vector2.zero, new Vector2(400, 44), TextAnchor.MiddleCenter);
+
+        var edges = Rect(hud.transform, "Critical Edges", Vector2.zero, Vector2.zero); Stretch(edges);
+        criticalEdges = edges.gameObject.AddComponent<CanvasGroup>(); criticalEdges.alpha = 0f; criticalEdges.blocksRaycasts = false;
+        EdgeShade(edges, "Left", true, true);
+        EdgeShade(edges, "Right", true, false);
+    }
+
+    void EdgeShade(Transform parent, string name, bool horizontal, bool first)
+    {
+        var edge = Rect(parent, name, Vector2.zero, Vector2.zero);
+        edge.anchorMin = new Vector2(first ? 0 : 1, 0); edge.anchorMax = new Vector2(first ? 0 : 1, 1);
+        edge.pivot = new Vector2(first ? 0 : 1, .5f); edge.sizeDelta = new Vector2(140, 0);
+        var shade = edge.gameObject.AddComponent<HudGradient>(); shade.horizontal = horizontal;
+        shade.startColor = first ? Blood : Color.clear; shade.endColor = first ? Color.clear : Blood; shade.raycastTarget = false;
+    }
+
+    void Seal(Transform parent, string name, Vector2 position, float size, Color tint)
+    {
+        if (duelSeal == null) return;
+        var image = Rect(parent, name, position, Vector2.one * size).gameObject.AddComponent<RawImage>();
+        image.texture = duelSeal; image.color = tint; image.raycastTarget = false;
+    }
+
+    void AddDivisions(Transform parent, float width, float height, int divisions)
+    {
+        for (int i = 1; i < divisions; i++)
+            Box(parent, "Etched Division " + i, new Color(.03f, .025f, .02f, .42f),
+                new Vector2(-width / 2 + width * i / divisions, 0), new Vector2(1, height));
     }
 
     void BuildMenus()
@@ -234,23 +362,24 @@ public sealed class GameHud : MonoBehaviour
         titleButton = MakeButton(corridor, "Back", "BACK TO TITLE", new Vector2(193, -68), new Vector2(365, 50), flow.ReturnToTitle);
 
         pausePanel = FullPanel("Pause Menu", new Color(.025f, .04f, .045f, .88f));
-        var pause = FramedCard(pausePanel.transform, "Pause Card", Vector2.zero, new Vector2(720, 570));
-        Ornament(pause, 217, Gold);
-        Label(pause, "Eyebrow", "A   M O M E N T   O F   S T I L L N E S S", 18, Gold, new Vector2(0, 163), new Vector2(620, 36), TextAnchor.MiddleCenter);
-        Heading(pause, "Heading", "TAKE A BREATH", 56, Paper, new Vector2(0, 89), new Vector2(660, 85), TextAnchor.MiddleCenter);
-        Label(pause, "Hint", "The arena can wait.", 26, Muted, new Vector2(0, 21), new Vector2(620, 45), TextAnchor.MiddleCenter);
-        resumeButton = MakeButton(pause, "Resume", "RESUME", new Vector2(0, -73), new Vector2(440, 64), flow.TogglePause, true);
-        MakeButton(pause, "Back", "BACK TO TITLE", new Vector2(0, -154), new Vector2(440, 54), flow.ReturnToTitle);
-        Label(pause, "Shortcut", "ESC / START   TO RETURN", 17, Muted, new Vector2(0, -228), new Vector2(600, 30), TextAnchor.MiddleCenter);
+        var pause = FramedCard(pausePanel.transform, "Pause Card", Vector2.zero, new Vector2(720, 650));
+        Seal(pause, "Duel Seal", new Vector2(0, 214), 108, Color.white);
+        Label(pause, "Eyebrow", "T H E   D U E L   I S   S U S P E N D E D", 17, Gold, new Vector2(0, 120), new Vector2(620, 32), TextAnchor.MiddleCenter);
+        Heading(pause, "Heading", "PAUSED", 82, Paper, new Vector2(0, 40), new Vector2(660, 100), TextAnchor.MiddleCenter);
+        Ornament(pause, -23, Gold);
+        resumeButton = MakeButton(pause, "Resume", "RESUME DUEL", new Vector2(0, -98), new Vector2(440, 64), flow.TogglePause, true);
+        MakeButton(pause, "Back", "BACK TO TITLE", new Vector2(0, -181), new Vector2(440, 54), flow.ReturnToTitle);
+        Label(pause, "Shortcut", "ESC / START   TO RETURN", 17, Muted, new Vector2(0, -263), new Vector2(600, 30), TextAnchor.MiddleCenter);
 
         resultPanel = FullPanel("Result Menu", new Color(.025f, .04f, .045f, .9f));
-        var result = FramedCard(resultPanel.transform, "Result Card", Vector2.zero, new Vector2(1000, 610));
-        Ornament(result, 233, Gold);
-        resultEyebrow = Label(result, "Eyebrow", "", 18, Gold, new Vector2(0, 175), new Vector2(900, 36), TextAnchor.MiddleCenter);
-        resultTitle = Heading(result, "Heading", "VICTORY", 76, Gold, new Vector2(0, 90), new Vector2(920, 105), TextAnchor.MiddleCenter);
-        resultSubtitle = Label(result, "Hint", "", 27, Muted, new Vector2(0, 10), new Vector2(900, 45), TextAnchor.MiddleCenter);
-        retryButton = MakeButton(result, "Retry", "FIGHT AGAIN", new Vector2(0, -95), new Vector2(440, 64), flow.RetryBattle, true);
-        MakeButton(result, "Back", "BACK TO TITLE", new Vector2(0, -177), new Vector2(440, 54), flow.ReturnToTitle);
+        var result = FramedCard(resultPanel.transform, "Result Card", Vector2.zero, new Vector2(1080, 720));
+        Seal(result, "Duel Seal", new Vector2(0, 235), 145, Color.white);
+        resultEyebrow = Label(result, "Eyebrow", "", 18, Gold, new Vector2(0, 124), new Vector2(950, 36), TextAnchor.MiddleCenter);
+        resultTitle = Heading(result, "Heading", "DUEL WON", 98, Gold, new Vector2(0, 40), new Vector2(1000, 122), TextAnchor.MiddleCenter);
+        Ornament(result, -42, Gold);
+        resultSubtitle = Label(result, "Hint", "", 25, Muted, new Vector2(0, -86), new Vector2(900, 40), TextAnchor.MiddleCenter);
+        retryButton = MakeButton(result, "Retry", "FIGHT AGAIN", new Vector2(0, -170), new Vector2(440, 64), flow.RetryBattle, true);
+        MakeButton(result, "Back", "BACK TO TITLE", new Vector2(0, -253), new Vector2(440, 54), flow.ReturnToTitle);
     }
 
     void BuildTestControls()
@@ -258,12 +387,15 @@ public sealed class GameHud : MonoBehaviour
         var sandbox = FindAnyObjectByType<DIntegrationSandbox>();
         if (sandbox == null || !flow.simulationMode) return;
         testPanel = FullPanel("Test D Controls", Color.clear, false);
-        var tray = FramedCard(testPanel.transform, "Simulation Tray", new Vector2(125, -264), new Vector2(1190, 100));
-        Label(tray, "Label", "TEST D   /   EVENT SIMULATION", 15, Muted, new Vector2(0, 30), new Vector2(1120, 25), TextAnchor.MiddleCenter);
+        var tray = FramedCard(testPanel.transform, "Simulation Tray", new Vector2(500, 118), new Vector2(450, 370));
+        Label(tray, "Label", "TEST D / EVENT SIMULATION", 16, Muted, new Vector2(0, 151), new Vector2(410, 30), TextAnchor.MiddleCenter);
         string[] labels = { "PLAYER -25", "BOSS -100", "PHASE 2", "CHARGE +25", "USE ULT", "WIN", "LOSE" };
         UnityAction[] actions = { sandbox.HitPlayer, sandbox.HitBoss, sandbox.PhaseTwo, sandbox.Charge, sandbox.UseUltimate, sandbox.Win, sandbox.Lose };
         for (int i = 0; i < labels.Length; i++)
-            MakeButton(tray, labels[i], labels[i], new Vector2(-492 + i * 164, -14), new Vector2(152, 40), actions[i]);
+            MakeButton(tray, labels[i], labels[i], new Vector2(i % 2 == 0 ? -106 : 106, 92 - (i / 2) * 66), new Vector2(192, 46), actions[i]);
+        testToggle = MakeButton(hud.transform, "TestTools", "TEST TOOLS", new Vector2(635, 315), new Vector2(218, 34), () => {
+            showTestControls = !showTestControls; Refresh();
+        });
     }
 
     void Controls(Transform parent, float y)
@@ -300,8 +432,13 @@ public sealed class GameHud : MonoBehaviour
     RectTransform FramedCard(Transform parent, string name, Vector2 position, Vector2 size)
     {
         var rect = Box(parent, name, Panel, position, size);
-        Border(rect, size, new Color(Gold.r, Gold.g, Gold.b, .32f));
-        Box(rect, "Top Accent", Gold, new Vector2(0, size.y / 2), new Vector2(80, 2));
+        Border(rect, size - new Vector2(18, 18), new Color(Gold.r, Gold.g, Gold.b, .12f));
+        foreach (int x in new[] { -1, 1 })
+            foreach (int y in new[] { -1, 1 })
+            {
+                Box(rect, "Corner Rail", Gold, new Vector2(x * (size.x / 2 - 19), y * size.y / 2), new Vector2(38, 2));
+                Box(rect, "Corner Post", Gold, new Vector2(x * size.x / 2, y * (size.y / 2 - 19)), new Vector2(2, 38));
+            }
         return rect;
     }
 
@@ -321,19 +458,28 @@ public sealed class GameHud : MonoBehaviour
         diamond.localRotation = Quaternion.Euler(0, 0, 45);
     }
 
-    Meter MakeMeter(Transform parent, string name, Vector2 position, float width, Color tint)
+    Meter MakeMeter(Transform parent, string name, Vector2 position, float width, Color tint, bool boss = false, float height = 16f)
     {
-        var root = Rect(parent, name + " Meter", position, new Vector2(width, 80));
-        var glow = Box(root, "Meter Shade", new Color(tint.r, tint.g, tint.b, .04f), new Vector2(0, -10), new Vector2(width + 24, 66)).GetComponent<Image>();
-        Label(root, "Name", name, 20, tint, new Vector2(0, 21), new Vector2(width, 34));
-        var value = Label(root, "Value", "--", 22, Paper, new Vector2(0, 21), new Vector2(width, 34), TextAnchor.MiddleRight);
-        var track = Box(root, "Track", new Color32(27, 38, 40, 255), new Vector2(0, -13), new Vector2(width, 12));
-        Border(track, new Vector2(width + 6, 18), new Color(tint.r, tint.g, tint.b, .45f));
-        var trail = Box(track, "Damage Trail", new Color32(228, 215, 185, 255), Vector2.zero, Vector2.zero); Stretch(trail);
+        var root = Rect(parent, name + " Meter", position, new Vector2(width, 90));
+        var glow = Box(root, "Meter Glow", new Color(tint.r, tint.g, tint.b, .025f), new Vector2(0, -7), new Vector2(width + 20, height + 18)).GetComponent<Image>();
+        if (boss)
+            Heading(root, "Name", name, 38, Paper, new Vector2(0, 35), new Vector2(width, 52), TextAnchor.MiddleCenter);
+        else
+            Label(root, "Name", name, height < 12 ? 17 : 19, Gold, new Vector2(0, 22), new Vector2(width, 32));
+        var value = Label(root, "Value", "--", boss ? 18 : 21, Paper,
+            new Vector2(0, boss ? -51 : 22), new Vector2(width, 30), TextAnchor.MiddleRight);
+        var casing = Box(root, "Iron Casing", new Color32(20, 19, 17, 255), new Vector2(0, -7), new Vector2(width + 8, height + 8));
+        Border(casing, new Vector2(width + 10, height + 10), new Color(Gold.r, Gold.g, Gold.b, boss ? .65f : .38f));
+        var track = Box(root, "Track", new Color32(46, 31, 27, 255), new Vector2(0, -7), new Vector2(width, height));
+        var trail = Box(track, "Damage Trail", new Color32(226, 190, 126, 255), Vector2.zero, Vector2.zero); Stretch(trail);
         var fill = Box(track, "Fill", tint, Vector2.zero, Vector2.zero); Stretch(fill);
-        var sheen = Box(fill, "Sheen", new Color(1, 1, 1, .17f), Vector2.zero, Vector2.zero);
-        Stretch(sheen); sheen.anchorMin = new Vector2(0, .7f);
-        return new Meter { Fill = fill, Trail = trail, Value = value, Glow = glow, Tint = tint };
+        Gradient(fill, "Forged Sheen", new Color(1f, .91f, .72f, .26f), new Color(0, 0, 0, .22f), false);
+        foreach (int side in new[] { -1, 1 })
+        {
+            var rivet = Box(root, "End Rivet", Gold, new Vector2(side * (width / 2 + 9), -7), Vector2.one * (boss ? 7 : 5));
+            rivet.localRotation = Quaternion.Euler(0, 0, 45);
+        }
+        return new Meter { Root = root, Fill = fill, Trail = trail, Value = value, Glow = glow, Face = fill.GetComponent<Image>(), Tint = tint };
     }
 
     static void Stretch(RectTransform rect)

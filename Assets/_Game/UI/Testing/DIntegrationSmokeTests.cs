@@ -59,6 +59,11 @@ public static class DIntegrationSmokeTests
         Check(flow.State == GameFlowState.Battle, "Arena button starts test battle");
         Check(Approx(hud.BossFill, 1f), "Boss health initialized through event");
         Check(Approx(hud.UltimateFill, 0f), "Ultimate starts empty");
+        Check(!hud.TestControlsVisible, "Test tools do not cover the duel on entry");
+        Click(hud, "TestTools");
+        Check(hud.TestControlsVisible, "Test tools can be expanded");
+        Click(hud, "TestTools");
+        Check(!hud.TestControlsVisible, "Test tools can be collapsed");
         sandbox.HitPlayer();
         Check(Approx(hud.PlayerFill, .75f), "Actual player damage updates HUD");
         sandbox.HitBoss();
@@ -66,6 +71,9 @@ public static class DIntegrationSmokeTests
         Check(Approx(hud.UltimateFill, 0f), "UI does not double-count damage as charge");
         sandbox.PhaseTwo();
         Check(hud.PhaseText.EndsWith("02"), "Phase two displayed");
+        Check(hud.EncounterAnnouncementText == "PHASE II", "Phase event announces the new encounter phase");
+        GameEvents.RaisePlayerParried();
+        Check(hud.CombatNoticeText == "PERFECT PARRY", "Parry event reaches combat feedback");
         for (int i = 0; i < 4; i++) sandbox.Charge();
         Check(Approx(hud.UltimateFill, 1f) && hud.UltimateText == "READY", "Ultimate full state");
         sandbox.UseUltimate();
@@ -75,6 +83,9 @@ public static class DIntegrationSmokeTests
         GameEvents.RaisePlayerHealthChanged(25f, 100f);
         hud.gameObject.SetActive(true);
         Check(Approx(hud.PlayerFill, .25f), "Late HUD enable replays latest health");
+        Check(hud.CriticalWarningVisible, "Low health warning replays the latest health");
+        GameEvents.RaisePlayerHealthChanged(75f, 100f);
+        Check(!hud.CriticalWarningVisible, "Recovered health clears the critical warning");
         GameEvents.RaiseBossHealthChanged(-30f, 500f);
         Check(Approx(hud.BossFill, 0f), "Negative health clamped");
         GameEvents.RaiseBossHealthChanged(900f, 500f);
@@ -161,6 +172,7 @@ public static class DIntegrationSmokeTests
         var oldStage = flow.ActiveStage;
         sandbox.Win();
         Check(flow.State == GameFlowState.Victory && hud.ResultVisible, "Boss death shows victory");
+        Check(hud.CombatNoticeText == "", "Result clears temporary combat feedback");
         Check(Time.timeScale == 0f, "Victory freezes combat");
         GameEvents.RaisePlayerDied();
         Check(flow.State == GameFlowState.Victory, "First result cannot be overwritten");
