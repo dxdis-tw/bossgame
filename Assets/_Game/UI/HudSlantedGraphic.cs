@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>以 UI 網格繪製斜切邊緣，不需要額外圖片或材質。</summary>
+// 這個 Unity 版本的 Graphic 不會自動加 CanvasRenderer；少了它網格不會被畫出來（大招條、漸層看不到）。
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class HudSlantedGraphic : MaskableGraphic
 {
     public float slant = 4f;
