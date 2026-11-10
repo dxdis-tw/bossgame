@@ -15,7 +15,6 @@ public static class DIntegrationTools
     const string PlayerPrefab = "Assets/_Game/Player/Player.prefab";
     const string SpritePath = "Assets/_Game/UI/Art/White.png";
     const string MaterialPath = "Assets/_Game/UI/Art/Greybox.mat";
-    const string BackdropPath = "Assets/_Game/UI/Art/ArenaBackdrop.png";
     const string ThemeFolder = "Assets/_Game/UI/Art/HandPainted/";
     const string TitleArt = ThemeFolder + "TitleArena.png";
     const string BattleArt = ThemeFolder + "BattleArcade.png";
@@ -350,7 +349,7 @@ public static class DIntegrationTools
         {
             var hud = root.GetComponent<GameHud>();
             hud.duelSeal = AssetDatabase.LoadAssetAtPath<Texture2D>(DuelSealArt);
-            if (hud.backdrop == null || AssetDatabase.GetAssetPath(hud.backdrop) == BackdropPath)
+            if (hud.backdrop == null)
                 hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleArt);
             if (hud.displayFont == null) hud.displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Bellefair-Regular.ttf");
             if (hud.bodyFont == null) hud.bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Rajdhani-Medium.ttf");

@@ -1,6 +1,6 @@
 # D 手繪風格環境素材
 
-2026-11-10，以 OpenAI **內建 imagegen** 生成；仍是 AI 素材，經統一美術方向、比例修正、Unity 匯入與畫面驗收。原版 `../ArenaBackdrop.png` 保留作為舊版與構圖參考。
+2026-11-10，以 OpenAI **內建 imagegen** 生成；仍是 AI 素材，經統一美術方向、比例修正、Unity 匯入與畫面驗收。舊版 ArenaBackdrop.png 已由這組素材取代，並在確認無引用後從專案移除。
 
 ## 交付檔案
 
