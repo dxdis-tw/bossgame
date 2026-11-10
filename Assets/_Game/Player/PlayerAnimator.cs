@@ -38,7 +38,7 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("跑步時上下彈跳的高度（單位）")]
     public float runBobHeight = 0.05f;
     [Tooltip("每秒踏幾步")]
-    public float runStepRate = 4f;
+    public float runStepRate = 8f;
     [Tooltip("跑步時往前傾的角度")]
     public float runLeanAngle = 5f;
 

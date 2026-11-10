@@ -9,7 +9,8 @@ using UnityEngine;
 /// ChatGPT 生的圖，角色在畫面裡的位置、留白每張都不太一樣。
 /// 這個工具會自動：
 ///   1. 找出每張圖「不透明的範圍」（也就是角色本人）
-///   2. 把 Pivot（圖的基準點）設在角色腳底中央 → 換姿勢時腳底都對齊同一條線
+///   2. 把 Pivot（圖的基準點）設在「頭部正下方的腳底高度」→ 換姿勢時腳底在同一條線、頭不會左右跳
+///      （不用整張圖的中心，因為斗篷飄開的寬度每張都不一樣，會讓角色左右抖）
 ///   3. 用站立圖的身高算出 Pixels Per Unit，所有圖共用 → 換姿勢時角色不會忽大忽小
 ///   4. 套用到 Player.prefab：Visual 換成站立圖、腳底對齊碰撞框底部、
 ///      掛上 PlayerAnimator 並依檔名（Idle/Run/Jump/Fall/Dash/Parry/Death）放入各姿勢圖
@@ -30,11 +31,15 @@ public static class WandererSpriteSetup
     /// <summary>透明度大於這個值才算是角色（0～255），用來忽略邊緣的淡淡雜點</summary>
     const byte AlphaThreshold = 25;
 
+    /// <summary>角色最上面這個比例的範圍當作「頭部」，用來決定左右對齊的位置</summary>
+    const float HeadPortion = 0.12f;
+
     struct ImageInfo
     {
         public string path;
         public int width, height;
         public int minX, maxX, minY, maxY;
+        public float headCenterX;  // 頭部的水平中心（像素）
         public bool hasTransparentCorners;
     }
 
@@ -169,6 +174,14 @@ public static class WandererSpriteSetup
 
             info.width = w; info.height = h;
             info.minX = minX; info.maxX = maxX; info.minY = minY; info.maxY = maxY;
+
+            // 頭部 = 角色最上面一小段（像素第 0 列在最下面，所以頭在 maxY 那一端）
+            int headStartY = maxY - Mathf.CeilToInt((maxY - minY) * HeadPortion);
+            long sumX = 0; int count = 0;
+            for (int y = headStartY; y <= maxY; y++)
+                for (int x = minX; x <= maxX; x++)
+                    if (pixels[y * w + x].a > AlphaThreshold) { sumX += x; count++; }
+            info.headCenterX = count > 0 ? (float)sumX / count : (minX + maxX) * 0.5f;
             info.hasTransparentCorners =
                 pixels[0].a <= AlphaThreshold && pixels[w - 1].a <= AlphaThreshold &&
                 pixels[(h - 1) * w].a <= AlphaThreshold && pixels[h * w - 1].a <= AlphaThreshold;
@@ -180,9 +193,9 @@ public static class WandererSpriteSetup
         }
     }
 
-    /// <summary>腳底中央（0～1 的比例座標，左下角是 0,0）</summary>
+    /// <summary>頭部正下方、腳底高度的位置（0～1 的比例座標，左下角是 0,0）</summary>
     static Vector2 Pivot(ImageInfo info) => new Vector2(
-        (info.minX + info.maxX + 1) * 0.5f / info.width,
+        (info.headCenterX + 0.5f) / info.width,
         (float)info.minY / info.height);
 
     static void Apply(ImageInfo info, float ppu)

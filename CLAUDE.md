@@ -83,13 +83,18 @@
   - [ ] 使用者在 Unity 執行整理工具、在 Test_A 確認大小與顏色
   - [x] `Wanderer_Run.png`（下載「奔跑中的荒野斗篷旅者.png」，1254×1254 真透明，跟 Idle 一致）已複製進來（2026-11-10）
   - [x] 跑步換腳：`PlayerAnimator.runSprite2`，跑步時每踏一步（`runStepRate`）在 Run／Run2 間切換；整理工具認得 `_Run2` 結尾。PROMPTS.md「步驟 3」是換腳提示詞（上傳 Run 圖當參考）
-  - [ ] 生 `Wanderer_Run2.png`，再生 Jump → Dash → Parry（Fall 可選），命名 `Wanderer_<動作>.png`
+  - [x] `Wanderer_Run2.png`（下載「奔襲中的流浪女劍士.png」，收腳姿勢）。直接要 AI「左右腳對調」會失敗（「反向奔跑的流浪女劍士.png」沒換腳，未採用），改要 passing pose 成功
+  - [x] 整理工具的 pivot x 改用**頭部中心**（角色最上面 12%），不用整張圖中心（斗篷寬度不同會左右抖：Run 609 vs Run2 507，頭部 768 vs 766）
+  - [x] 使用者試出 `runStepRate` = **8**（每秒 8 步），已改進 Player.prefab 和程式預設值，移除 Test_A 的場景覆寫
+  - [ ] 生 Jump → Dash → Parry（Fall 可選），命名 `Wanderer_<動作>.png`
 - [x] D 已移除場景實例對女劍客的青綠染色／Greybox 材質覆寫，工具支援 SpriteRenderer 在子物件（fddca5e）
 - [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）
 
 隊友狀態（2026-11-10 下午檢查，HEAD c13f865）：
 - **C**：已修好編譯錯誤、彈開子彈被刪、PlayerBullet Tag、Test_C 限定、新 Input System、先判死亡、子彈掛 Boss 下、事件。彈刀流程與 A 相容。**還缺**：Boss Prefab（D 的 Main 無法開戰）、4 個 .cs 的 .meta、`Test_C.unity` 內容仍是 C# 程式碼、Start 沒發 `RaiseBossPhaseChanged(1)`、二階段刀招。D 實測 C 的 Boss 28 項通過（反彈子彈命中 Boss 造成 22.5 傷害、子彈打玩家扣 15）。本機產生的 `Boss/*.meta` 不要提交
-- **B**：只有 `Weapons/art/` 5 張圖（1024×1536、真透明、風格跟背景和女劍客搭），**沒有 .meta、沒有任何武器程式** → 目前最大時程風險
+- 更新（2026-11-10 晚）：C 已上傳 Boss 的 .meta、`Test_C.unity` 已是有效場景，BossBullet 改版後仍與 A 的彈刀相容；**仍無 Boss Prefab**。B 已上傳武器圖的 .meta。
+- **B**：只有 `Weapons/art/` 5 張圖（1024×1536、真透明、風格跟背景和女劍客搭），**沒有任何武器程式** → 目前最大時程風險
+- Pull 時若出現「untracked working tree files would be overwritten」：是本機 Unity 自動產生的隊友 .meta 擋住了隊友上傳的正式版。把那些本機 .meta 移走（備份）後**先不要切回 Unity**，直接 Pull。
 - **D**：已接好女劍客（原色）。**跟真 Boss 試打**：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時不要存）
 
 A 之後可做（使用者選擇）：
