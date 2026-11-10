@@ -12,6 +12,7 @@ public static class DIntegrationTools
     const string MainScene = "Assets/_Game/Scenes/Main.unity";
     const string TestScene = "Assets/_Game/Scenes/Test/Test_D.unity";
     const string HudPrefab = "Assets/_Game/UI/Prefabs/GameHud.prefab";
+    const string PlayerPrefab = "Assets/_Game/Player/Player.prefab";
     const string SpritePath = "Assets/_Game/UI/Art/White.png";
     const string MaterialPath = "Assets/_Game/UI/Art/Greybox.mat";
     const string BackdropPath = "Assets/_Game/UI/Art/ArenaBackdrop.png";
@@ -55,6 +56,56 @@ public static class DIntegrationTools
     public static void OpenTest()
     {
         if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(TestScene);
+    }
+
+    [MenuItem("BossGame/D Integration/Integrate Player Prefab")]
+    public static void IntegratePlayerPrefab()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        CreateMissingAssets();
+        foreach (string path in new[] { MainScene, TestScene })
+        {
+            var scene = EditorSceneManager.OpenScene(path);
+            var flow = UnityEngine.Object.FindAnyObjectByType<GameFlowController>();
+            foreach (var stage in new[] { flow.corridorTemplate, flow.battleTemplate })
+            {
+                var previous = stage.transform.Find("Player");
+                if (previous != null && PrefabUtility.GetCorrespondingObjectFromSource(previous.gameObject) ==
+                    AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab)) continue;
+                Vector3 spawn = previous != null ? previous.localPosition : new Vector3(-7f, -1.5f, 0f);
+                if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+                CreatePlayer(stage.transform, spawn, path == TestScene);
+            }
+            EditorSceneManager.SaveScene(scene);
+        }
+        AssetDatabase.SaveAssets();
+        ValidateSceneAssets();
+        Debug.Log("PASS: A's Player Prefab connected to Main and Test_D.");
+    }
+
+    // 保留 A 的 Prefab 連結，之後玩家元件或美術更新可直接傳到正式關卡。
+    static GameObject CreatePlayer(Transform parent, Vector3 position, bool test)
+    {
+        var source = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab);
+        if (source == null || source.transform.Find("WeaponMount") == null)
+            throw new InvalidOperationException("A's Player Prefab or WeaponMount is missing.");
+        var player = (GameObject)PrefabUtility.InstantiatePrefab(source, parent);
+        player.name = "Player";
+        player.transform.localPosition = position;
+        player.tag = "Player";
+        var sprite = player.GetComponent<SpriteRenderer>();
+        sprite.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+        sprite.color = new Color32(94, 211, 184, 255);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(sprite);
+        if (test)
+        {
+            var health = player.GetComponent<PlayerHealth>();
+            health.hurtInvincibleDuration = 0f;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(health);
+        }
+        PrefabUtility.RecordPrefabInstancePropertyModifications(player);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(player.transform);
+        return player;
     }
 
     // 建置後在獨立 Player 驗證，避免 Editor 進入 Play Mode 時的程式重載中斷協程。
@@ -108,6 +159,18 @@ public static class DIntegrationTools
                 throw new InvalidOperationException("Wrong simulation setting: " + path);
             if (path == MainScene && UnityEngine.Object.FindAnyObjectByType<DIntegrationSandbox>() != null)
                 throw new InvalidOperationException("Test controls must not be in Main.");
+            foreach (var stage in new[] { flow.corridorTemplate, flow.battleTemplate })
+            {
+                var player = stage.transform.Find("Player");
+                if (player == null || PrefabUtility.GetCorrespondingObjectFromSource(player.gameObject) !=
+                    AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefab))
+                    throw new InvalidOperationException("Stage must use A's Player Prefab: " + path);
+                var mount = player.Find("WeaponMount");
+                if (!player.CompareTag("Player") || mount == null ||
+                    Vector3.Distance(mount.position - player.position, new Vector3(.65f, .2f, 0f)) > .001f ||
+                    Vector3.Distance(mount.lossyScale, Vector3.one) > .001f)
+                    throw new InvalidOperationException("Player tag or weapon mount contract changed: " + path);
+            }
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var child in root.GetComponentsInChildren<Transform>(true))
                     if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) != 0)
@@ -175,17 +238,7 @@ public static class DIntegrationTools
         for (int i = -2; i <= 2; i++)
             Block(stage.transform, "Background Pillar " + i, new Vector2(i * 4.8f, 0f), new Vector2(.24f, 9f), new Color32(29, 43, 54, 255), false, -5);
 
-        var player = Block(stage.transform, "Player", new Vector2(-7f, -1.5f), new Vector2(.85f, 1.6f), new Color32(94, 211, 184, 255));
-        // 外觀尺寸設定在 SpriteRenderer.size，維持 Transform scale=1，方便 A 的轉向及 B 的掛點。
-        var body = player.AddComponent<Rigidbody2D>();
-        body.gravityScale = 3f; body.freezeRotation = true;
-        body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-        var collider = player.AddComponent<CapsuleCollider2D>(); collider.size = new Vector2(.85f, 1.6f);
-        player.AddComponent<PlayerController>(); player.AddComponent<PlayerDash>();
-        var parry = player.AddComponent<PlayerParry>(); parry.spriteToFlash = player.GetComponent<SpriteRenderer>();
-        var health = player.AddComponent<PlayerHealth>(); health.spriteToFlash = player.GetComponent<SpriteRenderer>();
-        if (test) health.hurtInvincibleDuration = 0f;
-        Mount(player.transform, "WeaponMount", new Vector3(.65f, .2f, 0f));
+        CreatePlayer(stage.transform, new Vector3(-7f, -1.5f, 0f), test);
         Mount(stage.transform, "BossSpawn", new Vector3(6.5f, -1.7f, 0f));
         Mount(stage.transform, "WeaponSelectionSpawn", new Vector3(0f, -1.9f, 0f));
         if (!battle)

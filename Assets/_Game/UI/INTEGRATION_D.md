@@ -26,9 +26,11 @@
 
 ## A：玩家
 
-無須修改 A 的程式。Main 與 Test_D 內已有掛好四個玩家元件的方塊角色。
+Main 與 Test_D 的 `CorridorTemplate`／`BattleTemplate` 已改用 A 交付的 `Player/Player.prefab` 實例，保留 Prefab 連結及原有 `WeaponMount`。之後 A 的元件／美術更新會沿用到關卡，無須另複製一套玩家。
 
-若 A 交付正式玩家 Prefab，D 可以在兩個未啟用的 `CorridorTemplate`／`BattleTemplate` 裡更換玩家，保留其子物件 `WeaponMount`。玩家血量仍透過原有 `RaisePlayerHealthChanged`／`RaisePlayerDied` 回報。
+D 只在場景實例指定出生位置、Player 標籤、無光照材質與顏色；Test_D 另將受傷無敵設為 0。A 的來源 Prefab 和程式未修改。玩家血量仍透過原有 `RaisePlayerHealthChanged`／`RaisePlayerDied` 回報。
+
+**BossGame → D Integration → Integrate Player Prefab** 可將舊 D 場景中的獨立方塊替換為 A 的 Prefab；重複執行會保留已連接的玩家。驗證會檢查 Prefab 來源、Player 標籤、武器掛點世界偏移 (0.65, 0.2) 及縮放 1。
 
 ## B：走廊、武器、大招
 
@@ -113,3 +115,9 @@ UI 使用專案內附的 Bellefair 標題字型與 Rajdhani 介面字型（OFL�
 補齊五件環境素材：標題、戰鬥拱廊、選武器走廊、可重複石造平台、透明展示台。詳見 UI/Art/HandPainted/README.md。Main 與 Test_D 使用各自合適的背景，地面與展示台保留原碰撞、玩家位置和武器掛點。原 ArenaBackdrop.png 保留作參考。
 
 本次套組已完成實機畫面驗收，正式版與測試版建置成功，63 項整合斷言通過。走廊卡片移至上方，保留三個展示台與角色活動區的可見範圍。
+
+## A Prefab 接入（2026-11-10）
+
+Main／Test_D 共四個玩家位置改用 A 的 Player.prefab，保留 WeaponMount 與 Prefab 來源連結。A＋D 獨立副本建置成功，67 項斷言通過，包含新增的落地、移動轉向、掛點跟隨與跳躍測試。已實際檢視走廊及戰鬥畫面。
+
+目前 main 同日收到 C 的 Boss 程式，但有兩個 CS1061 編譯錯誤；上述 A 驗證不代表完整 main 已通過。本次依使用者指示未修改 C，交付與修正清單見 [團隊整合檢查](TEAM_STATUS_2026-11-10.md)。

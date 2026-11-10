@@ -100,6 +100,28 @@ public static class DIntegrationSmokeTests
         var gamepad = InputSystem.AddDevice<Gamepad>("DIntegrationTestGamepad");
         try
         {
+            // 使用 A 的實際 Prefab 與地面碰撞，驗證替換後仍可移動、轉向和跳躍。
+            var player = flow.ActiveStage.GetComponentInChildren<PlayerController>();
+            var mount = player.transform.Find("WeaponMount");
+            yield return new WaitForSeconds(.5f);
+            Check(player.IsGrounded, "A's Player Prefab settles on D's ground");
+            float startX = player.transform.position.x;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A));
+            yield return new WaitForSeconds(.1f);
+            Check(player.FacingDirection == -1 && player.transform.position.x < startX,
+                "A input moves and turns the integrated player");
+            Check(Vector3.Distance(mount.position - player.transform.position, new Vector3(-.65f, .2f, 0f)) < .001f,
+                "Weapon mount follows player facing without scale distortion");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            float groundedY = player.transform.position.y;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return new WaitForSeconds(.1f);
+            Check(player.transform.position.y > groundedY + .05f,
+                "Space input jumps from D's ground with A's collider");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
             yield return null;
             Check(flow.State == GameFlowState.Paused && hud.PauseVisible && Time.timeScale == 0f,
