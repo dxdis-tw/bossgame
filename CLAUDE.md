@@ -10,8 +10,8 @@
   - **A 玩家**：本機使用者（GitHub：dxdis-tw，repo 擁有者）
   - **B 武器**：未記錄
   - **C Boss**：leonyu0929
-  - **D 整合**：未記錄
-  - 其他成員帳號：yangknight-O、steven8537777
+  - **D 整合**：steven8537777（已交付 Main/Test_D 場景、HUD、手繪風背景，說明見 `UI/INTEGRATION_D.md`）
+  - 其他成員帳號：yangknight-O（可能是 B）
 
 ## 遊戲概要
 - 2D **橫向卷軸** Boss 戰（單一 Boss、兩階段）。
@@ -64,15 +64,17 @@
 
 待辦：
 - [x] A：調手感（彈刀窗口先維持 0.2）
-- [ ] A：commit 並 push（使用者在 GitHub Desktop 操作）：`Player/` 全部（含 `Editor/`、`Testing/`、`TestSquare.png` 與所有 `.meta`）、`Core/IParryable.cs`+`.meta`、`Scenes/Test/Test_A.unity`+`.meta`、`CLAUDE.md`。**不要勾 `Test_C.unity`**
+- [x] A：玩家程式、`Player.prefab`、`Test_A.unity`、測試工具都已 push（2026-11-09）
+- [ ] `ProjectSettings/SceneTemplateSettings.json`（Unity 自動產生）未提交，等全隊決定要不要上傳
 - [ ] 通知 D：`Core/` 新增 `IParryable.cs`；通知 C：子彈可參考 `TestProjectile.cs`；通知 B：面向用 `PlayerController.FacingDirection`（1 右、-1 左）
 - [ ] C（leonyu0929）的 `Test_C.unity` 是在 **GitHub 網頁建立的空檔案**（沒有 `.meta`）。請 C 在 Unity 裡重建場景並連 `.meta` 一起上傳。在那之前，本機 Unity 可能會自動改動 `Test_C.unity` → 不要提交，必要時 Discard
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`
-- [ ] 確認 B、D 是誰，補到上面的分工
+- [ ] 確認 B 是誰（可能是 yangknight-O），補到上面的分工
+- [x] `Player.prefab` 已加子物件 `WeaponMount`（2026-11-10，未 push）。因 Player scale 是 (0.8, 1.2)，WeaponMount 用反向補償：position (0.8125, 0.1667)、scale (1.25, 0.8333)，世界座標等同 D 的 (0.65, 0.2)、scale 1。**之後換美術改了 Player scale，要一起改 WeaponMount**（或改成 Player scale=1、用 SpriteRenderer.size 控制外觀，跟 D 的做法一樣）
+- [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）。截至 2026-11-10，B、C 尚未上傳程式
 
 A 之後可做（使用者選擇）：
 - 學習：先看 B 站教學的 Unity 基礎與 C# 基礎（在 practice 練），再讓 Claude 帶讀 `PlayerController.cs`
-- 把玩家做成 Prefab 交給 D
 - 加強：被打擊退、死亡後重來、彈刀 hitstop（hitstop 屬於 D 的打擊感，需協調）
 - 第 4 週：換角色圖與動畫（使用者提供圖片，Claude 可寫匯入設定與 Animator 切換程式）
 
