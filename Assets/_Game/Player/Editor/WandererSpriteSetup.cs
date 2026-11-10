@@ -56,6 +56,7 @@ public static class WandererSpriteSetup
         { "run2", (new Vector2(845, 490), 115f) },
         { "jump", (new Vector2(790, 495), 115f) },
         { "fall", (new Vector2(780, 505), 110f) },
+        { "land", (new Vector2(760, 655), 105f) },  // 蹲下時刀柄在大腿上方；角度比站著平一點，刀鞘尾端才不會插進地面
     };
 
     /// <summary>攻擊時（PlayerAnimator.WeaponInHand = true）：拿武器那隻手（朝前方那隻）</summary>
@@ -66,6 +67,7 @@ public static class WandererSpriteSetup
         { "run2", (new Vector2(885, 432),  -30f) },  // 收在胸前的拳頭，跟 Run 同角度（跑步才不會亂晃）
         { "jump", (new Vector2(873, 397),  -30f) },  // 舉在胸前的拳頭，刀往前上舉
         { "fall", (new Vector2(912, 455), -140f) },  // 往前張開的手，刀斜向前下準備落地
+        { "land", (new Vector2(935, 650), -120f) },  // 撐在膝蓋上的手，刀往前下方
     };
 
     struct ImageInfo

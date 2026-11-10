@@ -1,0 +1,103 @@
+# 玩家手感數值表（A）
+
+這裡列出玩家身上**可以自己調的數值**、現在是多少、調大調小會怎樣。
+數值是 2026-11-10 `Player.prefab` 上存的值。
+
+## 怎麼改（一定要改在 Prefab 上）
+
+1. **先停止 Play**（Play 中改的數值，停止後會全部消失）
+2. 在下方 **Project** 視窗找到 `Assets/_Game/Player/Player.prefab`，**雙擊**進去
+3. 點左邊 Hierarchy 最上面的 **Player**
+4. 右邊 **Inspector** 往下捲，找到下面表格寫的元件（例如 Player Controller），改數字
+5. 按 **Ctrl+S** 存檔，再按左上角的 **<** 箭頭離開 Prefab
+
+> 💡 **滑鼠停在欄位名稱上**會跳出中文說明。
+> 💡 **想先試再決定**：Play 中直接改數字看效果，覺得好就**把數字記下來**，停止後再照上面步驟改進 Prefab。
+> ⚠️ 不要在場景（Main、Test_A）裡點 Player 改。那只會改到那個場景（欄位旁會出現藍線），其他場景不會變。
+
+---
+
+## Player Controller（移動、跳躍）
+
+| Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
+|---|---|---|---|
+| Move Speed | 7 | 左右移動速度 | 跑更快 / 更慢 |
+| Jump Force | 14 | 起跳的力道（現在大約跳 3.3 單位高，角色身高 1.5） | 跳更高 / 更矮 |
+| Coyote Time | 0.1 | 走出平台邊緣後，還能補跳的寬限時間（秒） | 更寬鬆 / 更嚴格 |
+| Jump Buffer Time | 0.1 | 落地前提早按跳，落地時自動跳的緩衝（秒） | 更寬鬆 / 更嚴格 |
+| Jump Cut Multiplier | 0.5 | 提早放開空白鍵時，上升速度剩幾成（短按小跳、長按大跳） | 小跳變高（1 = 沒有小跳）/ 小跳更矮 |
+| Fall Gravity Multiplier | 1.5 | 往下掉時重力變幾倍 | 掉更快、更不飄 / 更飄（1 = 上升下降一樣快） |
+| Disable Ime While Playing | ✅ | 遊戲中關掉中文輸入法 | **不要關**，關了按 Shift 會被注音吃掉 |
+
+## Rigidbody 2D（物理）
+
+| Inspector 欄位 | 現在 | 做什麼 | 注意 |
+|---|---|---|---|
+| Gravity Scale | 3 | 整體重力 | 改了會同時影響跳多高、掉多快，通常要跟 Jump Force 一起調。只想讓下落變快就改上面的 Fall Gravity Multiplier |
+
+## Player Dash（衝刺，Left Shift）
+
+| Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
+|---|---|---|---|
+| Dash Speed | 20 | 衝刺速度 | 衝更遠更快 / 更近 |
+| Dash Duration | 0.15 | 衝刺持續幾秒（衝刺距離 ≈ 速度 × 時間 = 3 單位） | 衝更遠 / 更近 |
+| Invincible Duration | 0.2 | 衝刺的無敵時間（秒） | 更好閃 / 更難閃。建議 ≥ Dash Duration |
+| Cooldown | 0.5 | 衝完要等幾秒才能再衝 | 不能連衝 / 可以連衝 |
+| Max Air Dashes | 1 | 在空中最多衝幾次（落地重置） | 0 = 空中不能衝 |
+
+## Player Parry（彈刀，滑鼠右鍵）
+
+| Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
+|---|---|---|---|
+| Parry Window | 0.2 | 按下後有幾秒算「彈刀中」 | **更簡單** / 更難 |
+| Whiff Stun Duration | 0.3 | 沒彈到東西的硬直（秒），不能動 | 亂按懲罰更重 / 更輕 |
+| Success Cooldown | 0 | 彈成功後要等幾秒才能再彈 | 不能連彈 / 0 = 可以連續彈 |
+| Parry Color | 青色 | 測試用：彈刀時角色變的顏色 | — |
+
+## Player Health（血量）
+
+| Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
+|---|---|---|---|
+| Max Health | 100 | 最大血量（Boss 子彈一發 15） | 更耐打 / 更脆 |
+| Hurt Invincible Duration | 0.6 | 被打後的無敵時間（秒） | 不容易被連續打 / 容易被連打 |
+| Hurt Color | 紅色 | 受傷時閃的顏色 | — |
+
+## Player Animator（動畫、動作感）
+
+| 分類 | Inspector 欄位 | 現在 | 做什麼 |
+|---|---|---|---|
+| 站立：呼吸 | Breath Amount | 0.02 | 呼吸時身體伸縮多少（0.02 = 2%） |
+| | Breath Rate | 0.8 | 每秒呼吸幾次 |
+| 跑步：晃動 | Run Bob Height | 0.05 | 跑步上下彈跳的高度 |
+| | Run Step Rate | 8 | 每秒踏幾步（兩張跑步圖換多快） |
+| | Run Lean Angle | 5 | 跑步往前傾幾度 |
+| 起跳 | Takeoff Stretch | 0.12 | 起跳瞬間拉長多少（像彈簧） |
+| | Takeoff Duration | 0.1 | 起跳動作（蹬地圖）持續幾秒 |
+| 空中 | Apex Speed | 2.5 | 速度小於這個算「最高點」（有最高點圖才有用），越大最高點圖顯示越久 |
+| | Jump Stretch | 0.08 | 上升時拉長多少 |
+| | Fall Stretch | 0.06 | 下落時拉長多少 |
+| | Rise Speed For Max Stretch | 14 | 上升多快時拉到最長，**跟 Jump Force 一樣就好** |
+| | Fall Speed For Max Stretch | 20 | 下落多快時拉到最長 |
+| | Air Lean Angle | 6 | 在空中往前移動時前傾幾度 |
+| | Air Speed For Max Lean | 7 | 水平多快時傾到最多，**跟 Move Speed 一樣就好** |
+| 落地 | Land Squash | 0.15 | 落地壓扁多少 |
+| | Land Duration | 0.12 | 落地蹲姿顯示幾秒：調大蹲比較久，調小站起來比較快 |
+| 衝刺 | Dash Stretch | 0.15 | 衝刺時橫向拉長多少 |
+| | Dash Lean Angle | 10 | 衝刺前傾幾度 |
+| 彈刀 | Parry Punch | 0.1 | 按彈刀時角色放大多少（有打擊感） |
+| | Parry Punch Duration | 0.1 | 放大恢復要幾秒 |
+| 死亡 | Death Fall Angle | 85 | 死掉往前倒幾度（90 = 躺平） |
+| 換圖淡化 | Crossfade Duration | 0.1 | 換圖時舊圖淡掉要幾秒。調大比較柔但像殘影，0 = 直接換 |
+| 武器掛點 | Weapon Follows Body | ☐ 關 | 打勾後武器平常在腰間、攻擊時在手上。**等跟 B 討論好再開** |
+| | Hand Follow Speed | 30 | 武器移到新位置多快（30 ≈ 0.1 秒） |
+| 其他 | Smoothing | 20 | 拉伸、傾斜切換的平滑速度，越大越硬、越小越軟 |
+| | Jump Fall Threshold | 0.1 | 沒有最高點圖時，判斷「上升／下落」的分界，通常不用動 |
+| | Run Threshold | 0.01 | 左右輸入多少才算在跑，通常不用動 |
+
+### 不要手動改的欄位
+- **各動作的圖**（Idle Sprite、Run Sprite…）、**Waist Points**、**Hand Points**：都由選單 **BossGame → A → 整理角色圖並套用到玩家** 自動填，手改了下次按選單會被蓋掉
+- **Visual**、**Weapon Mount**：留著讓程式自動找
+
+## 不在 Inspector 裡的（要請 Claude 改）
+- 每張圖的**手、腰的位置和刀的角度**：在 `Player/Editor/WandererSpriteSetup.cs` 的 `WaistPixels`、`HandPixels`
+- 角色圖的**大小**（站立身高 1.5 單位）、**對齊方式**：同一個檔案的 `TargetHeight`、`Pivot`

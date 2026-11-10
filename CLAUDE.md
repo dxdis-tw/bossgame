@@ -64,6 +64,7 @@
   - 換圖**交叉淡化**（`crossfadeDuration` 0.1）：遊戲執行時在 Visual 底下建子物件 `Crossfade Ghost`（sortingOrder 11，夾在角色 10 和 B 的武器 12 中間），顯示舊圖並淡掉，顏色跟著主圖。Dash／Parry／Death 和跑步兩張輪流**不淡化**（要立刻看得出來／會糊）
   - 動作：呼吸、跑步彈跳＋前傾＋Run/Run2 交替（`runStepRate` 8）、起跳拉長、空中依速度拉長＋前傾、落地壓扁、衝刺拉長前傾、彈刀放大、死亡往前倒
 - 手感預設值：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14、gravityScale 3、fallGravityMultiplier 1.5、apexSpeed 2.5、maxHealth 100。
+- **`Player/TUNING.md`**：給使用者看的「可以調的數值表」（每個 Inspector 欄位、現在的值、調大調小的效果、怎麼改在 Prefab 上）。**新增或改了欄位、預設值時要一起更新。**
 
 ### Player.prefab 結構
 ```
@@ -96,7 +97,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Run2 | ✅ | 奔襲中的流浪女劍士.png |
 | Jump | ✅ | 躍起的披風女劍士.png |
 | Fall | ✅（斗篷往下垂、沒往上飄，可接受） | 墜落中的流浪女劍士.png |
-| Land → Takeoff → Apex | 待生（照這個順序，提示詞在 PROMPTS.md「步驟 4」） | |
+| Land | ✅ 已複製、已量手（935,650 / -120）和腰（760,655 / 105）；待使用者按整理選單 | 落地蹲姿的遊俠劍士.png |
+| Takeoff → Apex | 待生（照這個順序，提示詞在 PROMPTS.md「步驟 4」） | |
 | Dash、Parry | 待生 | |
 
 ### 測試工具（都在 `Player/`）
@@ -139,7 +141,9 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；11-10 晚把玩家血條／大招條改精簡（`HudSlantedGraphic`），也（用雲端 Claude）把走廊操作提示移開、不擋 B 的選武器提示。等 C 的 Boss Prefab。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-10 晚交接）：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論。接下來：確認這批已上傳；問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
+> **下次對話從這裡開始**（2026-11-10 深夜交接，使用者說「先這樣」）：Land 圖已套用（整理選單按過，腰間／手 6 張），跟 `TUNING.md`（新的數值表）一起上傳。`Test_A.unity` 只是沒作用的覆寫，**不要勾**。下次：先確認上傳完成；問使用者在 Test_A 試落地的感覺（Land Duration 0.12 要不要調）；問 B 對武器討論的回覆；下一張生 Takeoff。
+>
+> 更早的交接：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論，11-10 22:28 已上傳。接下來：問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
 
 - [x] Pull 後實測 B 的選武器 → 確認往左時刀跑到背後；已給使用者轉給 B 的訊息
 - [ ] 武器在腰間（程式已寫好、預設關閉）：使用者把「討論用訊息」傳給 B（附 `下載/刀預覽_給B.png`、`下載/刀預覽_腰間與背上.png`、`下載/Uchigatana_Sheathed.png`），等 B 回覆再決定要不要打開、要不要請 D 放寬測試

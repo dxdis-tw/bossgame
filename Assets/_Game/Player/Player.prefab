@@ -343,7 +343,7 @@ MonoBehaviour:
   jumpSprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
   apexSprite: {fileID: 0}
   fallSprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
-  landSprite: {fileID: 0}
+  landSprite: {fileID: 21300000, guid: b97f07389794de549948d23628e07ed0, type: 3}
   dashSprite: {fileID: 0}
   parrySprite: {fileID: 0}
   deathSprite: {fileID: 0}
@@ -382,6 +382,9 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
     uv: {x: 0.6299841, y: 0.6052632}
     angle: 115
+  - sprite: {fileID: 21300000, guid: b97f07389794de549948d23628e07ed0, type: 3}
+    uv: {x: 0.6060606, y: 0.47767144}
+    angle: 105
   - sprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
     uv: {x: 0.6698565, y: 0.6012759}
     angle: 115
@@ -398,6 +401,9 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: b26eea3c30d6fce42967906acece190f, type: 3}
     uv: {x: 0.69617224, y: 0.6834131}
     angle: -30
+  - sprite: {fileID: 21300000, guid: b97f07389794de549948d23628e07ed0, type: 3}
+    uv: {x: 0.74561405, y: 0.4816587}
+    angle: -120
   - sprite: {fileID: 21300000, guid: c84abec306cf13d4293f2409b5b7005d, type: 3}
     uv: {x: 0.7719298, y: 0.6985646}
     angle: -30
