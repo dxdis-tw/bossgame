@@ -64,6 +64,10 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("彈刀放大恢復需要的時間（秒）")]
     public float parryPunchDuration = 0.1f;
 
+    [Header("死亡")]
+    [Tooltip("死掉時往前倒下的角度（90 = 完全躺平）")]
+    public float deathFallAngle = 85f;
+
     [Header("其他")]
     [Tooltip("姿勢切換的平滑速度，越大越快、越小越軟")]
     public float smoothing = 20f;
@@ -188,6 +192,9 @@ public class PlayerAnimator : MonoBehaviour
             case State.Dash:
                 targetScale = new Vector2(1f + dashStretch, 1f - dashStretch * 0.5f);
                 targetLean = dashLeanAngle;
+                break;
+            case State.Death:
+                targetLean = deathFallAngle;  // 以腳底為中心往前倒
                 break;
         }
         float t = 1f - Mathf.Exp(-smoothing * dt);

@@ -8,10 +8,9 @@
 - 解說要一步一步、講清楚按哪個按鈕；截圖問題時先說明畫面是什麼。
 - 分工（詳見 `TEAM_RULES.md`）：
   - **A 玩家**：本機使用者（GitHub：dxdis-tw，repo 擁有者）
-  - **B 武器**：未記錄
+  - **B 武器**：yangknight-O（2026-11-10 上傳武器圖片確認）
   - **C Boss**：leonyu0929
   - **D 整合**：steven8537777（已交付 Main/Test_D 場景、HUD、手繪風背景，說明見 `UI/INTEGRATION_D.md`）
-  - 其他成員帳號：yangknight-O（可能是 B）
 
 ## 遊戲概要
 - 2D **橫向卷軸** Boss 戰（單一 Boss、兩階段）。
@@ -31,6 +30,7 @@
   - 本機忽略清單 `.git/info/exclude` 已排除 `.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機，不影響隊友）。
 - Shell 是 Windows PowerShell 5.1。
 - 使用者電腦**只裝了微軟注音**（沒有英文鍵盤）。注音按 Shift 會切成中文模式，之後 A/D/空白鍵被輸入法吃掉 → 遊戲「按 Shift 衝刺後完全動不了」。已在 `PlayerController` 用 `Keyboard.current.SetIMEEnabled(false)` 在遊戲中關閉輸入法（`disableImeWhilePlaying`，OnDisable 還原）。
+- Test_A「卡住」另一個常見原因：**被子彈打死**（死亡會停用移動/衝刺/彈刀）。已加 `Player/Testing/TestAHelper.cs`（只在 Test_A 自動出現：左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來），`PlayerAnimator` 死亡時往前倒下。
 - `ProjectSettings` 的 **Run In Background = 關**：Unity 不是最前面的視窗時遊戲會停住（子彈不動），不是 bug。
 - Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗畫面到 scratchpad 來看狀況（使用者同意過）。
 - 同層還有 `../practice`：使用者的**練習專案**（跟著 B 站教學學 Unity/C#），有自己的 CLAUDE.md，不在 Git 裡。做 bossgame 時不要動它。
@@ -72,7 +72,6 @@
 - [ ] 通知 D：`Core/` 新增 `IParryable.cs`；通知 C：子彈可參考 `TestProjectile.cs`；通知 B：面向用 `PlayerController.FacingDirection`（1 右、-1 左）
 - [ ] C（leonyu0929）的 `Test_C.unity` 是在 **GitHub 網頁建立的空檔案**（沒有 `.meta`）。請 C 在 Unity 裡重建場景並連 `.meta` 一起上傳。在那之前，本機 Unity 可能會自動改動 `Test_C.unity` → 不要提交，必要時 Discard
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`
-- [ ] 確認 B 是誰（可能是 yangknight-O），補到上面的分工
 - [x] `Player.prefab` 已加子物件 `WeaponMount`（已 push，commit 0bf472a）
 - [ ] 人物美術（計畫：`C:\Users\NICK\.claude\plans\reflective-mixing-lantern.md`）
   - [x] Prefab 改結構（2026-11-10，未 push）：根物件 scale 1、BoxCollider2D size (0.8, 1.2)；圖移到子物件 `Visual`（SpriteRenderer，暫時 scale 0.8×1.2 顯示方塊）；`WeaponMount` (0.65, 0.2) scale 1。換圖只改 `Visual`，不要再拉伸根物件
@@ -84,8 +83,12 @@
   - [ ] 使用者在 Unity 執行整理工具、在 Test_A 確認大小與顏色
   - [ ] 生其他姿勢（Run → Jump → Dash → Parry，Fall 可選），命名 `Wanderer_<動作>.png`
 - [ ] 通知 D：D 已把 `Player.prefab` 接進 Main/Test_D（commit f6e1ae1），但他在場景實例對 SpriteRenderer（fileID 6919824672183687716，現在在 `Visual` 上）覆寫了青綠色與 Greybox 材質 → 女劍客會被染成青綠，請 D Revert；`DIntegrationTools.CreatePlayer` 的 `player.GetComponent<SpriteRenderer>()` 要改 `GetComponentInChildren`
-- [ ] 通知 C：`Boss/` 的 4 個 .cs 是在 GitHub 網頁建立的，沒有 .meta，請 C 用 Unity 開過後上傳 .meta（本機 Unity 產生的 Boss/*.meta 不要提交）
-- [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）。截至 2026-11-10，B、C 尚未上傳程式
+- [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）
+
+隊友狀態（2026-11-10 下午檢查，HEAD c13f865）：
+- **C**：已修好編譯錯誤、彈開子彈被刪、PlayerBullet Tag、Test_C 限定、新 Input System、先判死亡、子彈掛 Boss 下、事件。彈刀流程與 A 相容。**還缺**：Boss Prefab（D 的 Main 無法開戰）、4 個 .cs 的 .meta、`Test_C.unity` 內容仍是 C# 程式碼、Start 沒發 `RaiseBossPhaseChanged(1)`、二階段刀招；反彈子彈（Kinematic Trigger）對 Kinematic Boss 可能不產生接觸，需實測，必要時 `rb.useFullKinematicContacts = true`。本機產生的 `Boss/*.meta` 不要提交
+- **B**：只有 `Weapons/art/` 5 張圖（1024×1536、真透明、風格跟背景和女劍客搭），**沒有 .meta、沒有任何武器程式** → 目前最大時程風險
+- **D**：仍待處理女劍客被染青綠（場景覆寫）與 `CreatePlayer` 的 null
 
 A 之後可做（使用者選擇）：
 - 學習：先看 B 站教學的 Unity 基礎與 C# 基礎（在 practice 練），再讓 Claude 帶讀 `PlayerController.cs`
