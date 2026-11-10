@@ -40,8 +40,11 @@ public sealed class GameHud : MonoBehaviour
     static readonly Color Red = new Color32(207, 115, 101, 255);
     static readonly Color Blood = new Color32(166, 58, 47, 255);
     static readonly Color Vitality = new Color32(203, 211, 177, 255);
+    const float MovementHintY = -411f;
+    const float WeaponPromptPixels = 100f; // 與 CorridorWeaponSelection 的提示框高度一致（Screen.height - 100）
     Font font;
-    RectTransform canvas;
+    RectTransform canvas, movementHint;
+    Canvas rootCanvas;
     GameObject titlePanel, corridorPanel, pausePanel, resultPanel, hud, testPanel, bossHud;
     Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, corridorHint;
     Text criticalText, announcementTitle, announcementDetail, combatNotice;
@@ -132,6 +135,23 @@ public sealed class GameHud : MonoBehaviour
             float target = CriticalWarningVisible ? .24f + Mathf.Sin(Time.unscaledTime * 2f) * .035f : 0f;
             criticalEdges.alpha = Mathf.MoveTowards(criticalEdges.alpha, target, Time.unscaledDeltaTime * 2f);
         }
+        PlaceMovementHint();
+    }
+
+    /// <summary>
+    /// B 的選武器提示（CorridorWeaponSelection.OnGUI）固定畫在畫面最下方約 100 像素。
+    /// 走廊時把操作說明移到提示框上方，其他狀態維持原位，避免兩段文字重疊。
+    /// </summary>
+    void PlaceMovementHint()
+    {
+        if (movementHint == null || flow == null) return;
+        float y = MovementHintY;
+        if (flow.State == GameFlowState.Corridor)
+        {
+            float scale = rootCanvas != null && rootCanvas.scaleFactor > 0f ? rootCanvas.scaleFactor : 1f;
+            y = -canvas.rect.height * .5f + WeaponPromptPixels / scale + movementHint.sizeDelta.y * .5f + 8f;
+        }
+        movementHint.anchoredPosition = new Vector2(0f, y);
     }
 
     void RefreshMeter(float current, float maximum) => RefreshMeters();
@@ -229,6 +249,7 @@ public sealed class GameHud : MonoBehaviour
         var root = new GameObject("BossGame Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         root.transform.SetParent(transform, false);
         canvas = root.GetComponent<RectTransform>();
+        rootCanvas = root.GetComponent<Canvas>();
         root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -318,8 +339,8 @@ public sealed class GameHud : MonoBehaviour
         }
         Label(bossHud.transform, "Encounter Caption", "R E A D   T H E   S T R I K E", 15, Muted,
             new Vector2(20, -357), new Vector2(440, 28), TextAnchor.MiddleCenter);
-        Label(hud.transform, "Movement", "A / D   MOVE     SPACE   JUMP     SHIFT   DASH     RMB   PARRY", 17, Muted,
-            new Vector2(0, -411), new Vector2(1050, 30), TextAnchor.MiddleCenter);
+        movementHint = Label(hud.transform, "Movement", "A / D   MOVE     SPACE   JUMP     SHIFT   DASH     RMB   PARRY", 17, Muted,
+            new Vector2(0, MovementHintY), new Vector2(1050, 30), TextAnchor.MiddleCenter).rectTransform;
 
         var banner = Rect(hud.transform, "Encounter Announcement", new Vector2(0, 235), new Vector2(620, 125));
         announcement = banner.gameObject.AddComponent<CanvasGroup>(); announcement.alpha = 0f; announcement.blocksRaycasts = false;
