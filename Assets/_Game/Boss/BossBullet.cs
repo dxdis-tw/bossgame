@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class BossBullet : MonoBehaviour, IParryable
@@ -6,13 +7,10 @@ public class BossBullet : MonoBehaviour, IParryable
     private bool canBeParried;
     private GameObject owner;
     private GameObject ignoreTarget;
-
     private Rigidbody2D rb;
     private SpriteRenderer sr;
     private BossController ownerBoss;
-
-    // 記錄子彈是否已經被彈反
-    private bool isParried = false;
+    private bool isParried;
 
     public static BossBullet Spawn(
         Vector2 position,
@@ -30,46 +28,53 @@ public class BossBullet : MonoBehaviour, IParryable
         go.transform.position = position;
 
         if (parent != null)
-        {
             go.transform.SetParent(parent, true);
-        }
 
         go.transform.localScale = Vector3.one * 0.5f;
 
         // 建立子彈外觀
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
 
-        sr.sprite = Sprite.Create(
+        renderer.sprite = Sprite.Create(
             Texture2D.whiteTexture,
             new Rect(0, 0, 4, 4),
             new Vector2(0.5f, 0.5f),
             4
         );
 
-        sr.color = canBeParried ? Color.yellow : Color.red;
-        sr.sortingOrder = 10;
+        renderer.color = canBeParried ? Color.yellow : Color.red;
+        renderer.sortingOrder = 10;
 
-        // 建立 Rigidbody2D
-        Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+        // 建立子彈物理元件
+        Rigidbody2D body = go.AddComponent<Rigidbody2D>();
 
-        rb.bodyType = RigidbodyType2D.Kinematic;
-        rb.linearVelocity = velocity;
+        body.bodyType = RigidbodyType2D.Kinematic;
+
+        // 允許 Kinematic 之間產生完整接觸
+        body.useFullKinematicContacts = true;
+
+        body.linearVelocity = velocity;
+
+        body.collisionDetectionMode =
+            CollisionDetectionMode2D.Continuous;
 
         // 建立碰撞器
-        CircleCollider2D col = go.AddComponent<CircleCollider2D>();
-        col.isTrigger = true;
+        CircleCollider2D circle =
+            go.AddComponent<CircleCollider2D>();
 
-        // 建立子彈控制腳本
+        circle.isTrigger = true;
+
+        // 建立 BossBullet
         BossBullet bullet = go.AddComponent<BossBullet>();
 
         bullet.damage = damage;
         bullet.canBeParried = canBeParried;
         bullet.owner = owner;
-        bullet.rb = rb;
-        bullet.sr = sr;
         bullet.ownerBoss = boss;
+        bullet.rb = body;
+        bullet.sr = renderer;
 
-        // 六秒後自動刪除
+        // 六秒後自動銷毀
         Destroy(go, 6f);
 
         return bullet;
@@ -81,22 +86,19 @@ public class BossBullet : MonoBehaviour, IParryable
             ? other.attachedRigidbody.gameObject
             : other.gameObject;
 
-        // 忽略指定對象
-        if (hit == ignoreTarget)
-            return;
-
-        // 忽略其他 BossBullet
+        // 忽略其他 Boss 子彈
         if (hit.GetComponent<BossBullet>() != null)
             return;
 
-        // ===================================
+        // =====================================
         // 反彈子彈命中 Boss
-        // ===================================
+        // =====================================
         if (isParried &&
             ownerBoss != null &&
             (hit == ownerBoss.gameObject ||
              hit.transform.IsChildOf(ownerBoss.transform)))
         {
+            // 反彈傷害為原本的 1.5 倍
             DamageInfo counterDamage = new DamageInfo(
                 damage * 1.5f,
                 gameObject,
@@ -105,24 +107,45 @@ public class BossBullet : MonoBehaviour, IParryable
 
             ownerBoss.TakeDamage(counterDamage);
 
-            // Boss 進入硬直
-            ownerBoss.TriggerStagger(2.0f);
+            // Boss 進入兩秒硬直
+            // 如果已死亡或正在二階段過場則不觸發
+            ownerBoss.TriggerStagger(2f);
 
             Destroy(gameObject);
             return;
         }
 
-        // 尚未彈反的子彈不能傷害發射者
-        if (hit == owner)
+        // 忽略彈刀玩家
+        if (IsPartOf(hit, ignoreTarget) ||
+            IsPartOf(other.gameObject, ignoreTarget))
+        {
             return;
+        }
 
-        // ===================================
+        // 未彈反時不傷害原始發射者
+        if (!isParried &&
+            (IsPartOf(hit, owner) ||
+             IsPartOf(other.gameObject, owner)))
+        {
+            return;
+        }
+
+        // =====================================
         // 子彈命中玩家
-        // ===================================
-        if (hit.TryGetComponent(out IDamageable target))
+        // =====================================
+        IDamageable target =
+            hit.GetComponent<IDamageable>();
+
+        if (target == null)
+        {
+            target =
+                other.GetComponentInParent<IDamageable>();
+        }
+
+        if (target != null)
         {
             // source 必須是子彈本身
-            // A 的 PlayerHealth 會透過 source 呼叫 OnParried
+            // A 的 PlayerHealth 會根據 source 進行彈刀
             target.TakeDamage(
                 new DamageInfo(
                     damage,
@@ -131,9 +154,7 @@ public class BossBullet : MonoBehaviour, IParryable
                 )
             );
 
-            // 只有未被彈反的子彈才刪除
-            // 若 TakeDamage 中成功彈刀，
-            // OnParried 會先將 isParried 設為 true
+            // 成功彈刀後不能立即銷毀子彈
             if (!isParried)
             {
                 Destroy(gameObject);
@@ -142,43 +163,49 @@ public class BossBullet : MonoBehaviour, IParryable
             return;
         }
 
-        // 命中一般實體障礙物
+        // 命中一般非 Trigger 障礙物
         if (!other.isTrigger)
         {
             Destroy(gameObject);
         }
     }
 
-    // ===================================
-    // A 的彈刀系統呼叫此方法
-    // ===================================
+    // 判斷物件是否屬於指定物件或其子物件
+    private static bool IsPartOf(
+        GameObject candidate,
+        GameObject root)
+    {
+        return candidate != null &&
+               root != null &&
+               (candidate == root ||
+                candidate.transform.IsChildOf(root.transform));
+    }
+
+    // =====================================
+    // 彈刀事件
+    // =====================================
     public void OnParried(GameObject parrier)
     {
-        // 無法彈反或已經彈反過
+        // 不可彈反，或已經被彈反
         if (!canBeParried || isParried)
             return;
 
         isParried = true;
 
-        // 避免反彈後再次傷害玩家
+        // 避免反彈後再次打到玩家
         ignoreTarget = parrier;
 
-        // 取消原始擁有者
+        // 清除原本的擁有者
         owner = null;
 
-        // 反轉速度並加速
-        if (rb != null)
-        {
-            rb.linearVelocity = -rb.linearVelocity * 1.6f;
-        }
+        // 反轉速度並加速 1.6 倍
+        rb.linearVelocity =
+            -rb.linearVelocity * 1.6f;
 
-        // 彈反後變成白色
-        if (sr != null)
-        {
-            sr.color = Color.white;
-        }
+        // 彈反後改成白色
+        sr.color = Color.white;
 
         // 不使用 PlayerBullet Tag
-        // 直接透過 isParried 判斷即可
+        // 使用 isParried 判斷即可
     }
 }
