@@ -1,0 +1,86 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>走廊中的三個武器展示台，透過既有流程保存 Prefab 選擇。</summary>
+public sealed class CorridorWeaponSelection : MonoBehaviour
+{
+    [Tooltip("順序為打刀、大劍、弓；必須是專案內的 Prefab")]
+    public GameObject[] weaponPrefabs;
+    [Tooltip("展示用圖片，順序與武器相同")]
+    public Sprite[] displaySprites;
+    [Tooltip("距離武器台多近可選取")]
+    public float selectionDistance = 1.8f;
+    GameFlowController flow;
+    PlayerController player;
+    Transform[] slots;
+    GameObject preview;
+    int nearest = -1;
+    readonly string[] names = { "UCHIGATANA", "GREATSWORD", "BOW" };
+
+    void Start()
+    {
+        flow = FindAnyObjectByType<GameFlowController>();
+        if (flow == null || flow.ActiveStage == null) { enabled = false; return; }
+        player = flow.ActiveStage.GetComponentInChildren<PlayerController>();
+        slots = new Transform[3];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            foreach (var candidate in flow.ActiveStage.GetComponentsInChildren<Transform>(true))
+                if (candidate.name == "WeaponSlot" + (i + 1)) { slots[i] = candidate; break; }
+            if (slots[i] == null) continue;
+            var display = new GameObject("Weapon Display " + names[i]);
+            display.transform.SetParent(transform, false);
+            display.transform.position = slots[i].position + Vector3.up * .7f;
+            var renderer = display.AddComponent<SpriteRenderer>();
+            renderer.sprite = displaySprites != null && i < displaySprites.Length ? displaySprites[i] : null;
+            renderer.sortingOrder = 15;
+            if (renderer.sprite != null)
+                display.transform.localScale = Vector3.one * (1.7f / renderer.sprite.bounds.size.y);
+        }
+    }
+
+    void Update()
+    {
+        nearest = -1;
+        if (flow == null || flow.State != GameFlowState.Corridor || player == null || slots == null) return;
+        float distance = selectionDistance;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] == null) continue;
+            var delta = player.transform.position - slots[i].position;
+            float candidate = Mathf.Abs(delta.x);
+            if (Mathf.Abs(delta.y) < 2.5f && candidate < distance) { nearest = i; distance = candidate; }
+        }
+        if (nearest >= 0 && ((Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) ||
+            (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame))) Select(nearest);
+    }
+
+    void Select(int index)
+    {
+        if (weaponPrefabs == null || index >= weaponPrefabs.Length || weaponPrefabs[index] == null) return;
+        Transform mount = null;
+        foreach (var child in player.GetComponentsInChildren<Transform>(true))
+            if (child.name == "WeaponMount") { mount = child; break; }
+        if (mount == null) { Debug.LogWarning("玩家缺少 WeaponMount，無法預覽武器。", this); return; }
+        flow.SelectWeapon(weaponPrefabs[index]);
+        if (flow.SelectedWeaponPrefab != weaponPrefabs[index]) return;
+        if (preview != null) { preview.SetActive(false); Destroy(preview); }
+        preview = Instantiate(weaponPrefabs[index], mount, false);
+    }
+
+    void OnGUI()
+    {
+        if (flow == null || flow.State != GameFlowState.Corridor) return;
+        var style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Max(14, Screen.height / 45), alignment = TextAnchor.MiddleCenter };
+        string selected = "NONE";
+        if (flow.SelectedWeaponPrefab != null)
+        {
+            var weapon = flow.SelectedWeaponPrefab.GetComponent<EquippedWeapon>();
+            selected = weapon != null ? weapon.displayName : flow.SelectedWeaponPrefab.name;
+        }
+        string hint = nearest >= 0 ? "[F / X] EQUIP " + names[nearest] : "APPROACH A WEAPON STAND";
+        GUI.Box(new Rect(Screen.width * .2f, Screen.height - 100, Screen.width * .6f, 72),
+            hint + "\nEQUIPPED: " + selected, style);
+    }
+}
+

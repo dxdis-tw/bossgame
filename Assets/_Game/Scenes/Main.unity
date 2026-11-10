@@ -2458,7 +2458,7 @@ MonoBehaviour:
   corridorTemplate: {fileID: 428518203}
   battleTemplate: {fileID: 587481190}
   bossPrefab: {fileID: 0}
-  weaponSelectionPrefab: {fileID: 0}
+  weaponSelectionPrefab: {fileID: 7972138611452751865, guid: 3755cc832a931fe48a9aea75fa2fa507, type: 3}
   simulationMode: 0
 --- !u!4 &848660757
 Transform:

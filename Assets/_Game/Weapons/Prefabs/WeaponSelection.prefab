@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7972138611452751865
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5395986752208155332}
+  - component: {fileID: 5873769562538217829}
+  m_Layer: 0
+  m_Name: WeaponSelection
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5395986752208155332
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7972138611452751865}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5873769562538217829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7972138611452751865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cab8045a68fefd14ca4dbd67b1adabcd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CorridorWeaponSelection
+  weaponPrefabs:
+  - {fileID: 5306802373373857268, guid: 79e25093dfd8bb741a3d204163b48e44, type: 3}
+  - {fileID: 9116854195817204440, guid: 20a54a458905e3548b95d8cec690de26, type: 3}
+  - {fileID: 5383749495420375444, guid: 95def732b81059c48a3de7580b42eae8, type: 3}
+  displaySprites:
+  - {fileID: 21300000, guid: 6b4d9061aa6debc4eabae7175a2ee192, type: 3}
+  - {fileID: 21300000, guid: f2b29dac2b7d058429bda0f8f4112ea9, type: 3}
+  - {fileID: 21300000, guid: 42e47e0f21d9fcf4d84dcc5c83fb263e, type: 3}
+  selectionDistance: 1.8
