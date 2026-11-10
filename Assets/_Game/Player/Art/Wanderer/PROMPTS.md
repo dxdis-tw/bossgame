@@ -10,6 +10,7 @@ A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風
 |---|---|
 | `Wanderer_Idle.png` | 站立（基準圖） |
 | `Wanderer_Run.png` | 跑步 |
+| `Wanderer_Run2.png` | 跑步第 2 張（換另一隻腳，跑步時兩張輪流） |
 | `Wanderer_Jump.png` | 往上跳 |
 | `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Jump） |
 | `Wanderer_Dash.png` | 衝刺 |
@@ -51,6 +52,16 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 | Fall | `falling downward: legs extended below, arms slightly out for balance, cloak, scarf and braid billowing upward.` |
 | Dash | `fast forward dash: body low and almost horizontal, leaning hard forward, back leg extended behind, cloak, scarf and braid stretched straight back.` |
 | Parry | `parry stance: feet planted wide and braced, torso turned slightly forward, front arm raised forward at chest height as if blocking a blow, back hand near the hip.` |
+
+## 步驟 3：跑步第 2 張（換腳）
+
+上傳 **`Wanderer_Run.png`（跑步圖）**，貼這段：
+
+```text
+Use the attached running image as the reference. Draw the EXACT SAME female character in the SAME running stride, with the same forward lean, same size on the canvas and same position, but in the OPPOSITE phase of the stride: the leg that is forward is now behind and the leg that is behind is now forward, and the arms are swapped too (the arm that was forward is now back). Cloak, scarf and braid still trail behind her.
+
+Same hood, face, braid, costume, colours and brushwork. Strict side view facing RIGHT, empty hands (no weapon). Same square 1024x1024 canvas, genuinely transparent background (real alpha PNG), no ground, no shadow, no text, one character only.
+```
 
 ## 常見問題
 

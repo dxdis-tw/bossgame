@@ -81,14 +81,16 @@
   - [x] 編輯器工具 `Player/Editor/WandererSpriteSetup.cs`：選單 **BossGame → A → 整理角色圖並套用到玩家**。pivot 設腳底中央、用 Idle 身高算共用 PPU（身高 1.5 單位）；並自動套到 `Player.prefab`（Visual 換圖、scale 1、腳底對齊碰撞框底、sortingOrder 10、掛 `PlayerAnimator` 並依檔名結尾放入各姿勢圖）。新姿勢放進資料夾後再按一次即可
   - [x] `Wanderer_Idle.png`（1254×1254，真透明）已從下載資料夾「灰袍紅巾側身遊俠.png」複製進來（2026-11-10）
   - [ ] 使用者在 Unity 執行整理工具、在 Test_A 確認大小與顏色
-  - [ ] 生其他姿勢（Run → Jump → Dash → Parry，Fall 可選），命名 `Wanderer_<動作>.png`
-- [ ] 通知 D：D 已把 `Player.prefab` 接進 Main/Test_D（commit f6e1ae1），但他在場景實例對 SpriteRenderer（fileID 6919824672183687716，現在在 `Visual` 上）覆寫了青綠色與 Greybox 材質 → 女劍客會被染成青綠，請 D Revert；`DIntegrationTools.CreatePlayer` 的 `player.GetComponent<SpriteRenderer>()` 要改 `GetComponentInChildren`
+  - [x] `Wanderer_Run.png`（下載「奔跑中的荒野斗篷旅者.png」，1254×1254 真透明，跟 Idle 一致）已複製進來（2026-11-10）
+  - [x] 跑步換腳：`PlayerAnimator.runSprite2`，跑步時每踏一步（`runStepRate`）在 Run／Run2 間切換；整理工具認得 `_Run2` 結尾。PROMPTS.md「步驟 3」是換腳提示詞（上傳 Run 圖當參考）
+  - [ ] 生 `Wanderer_Run2.png`，再生 Jump → Dash → Parry（Fall 可選），命名 `Wanderer_<動作>.png`
+- [x] D 已移除場景實例對女劍客的青綠染色／Greybox 材質覆寫，工具支援 SpriteRenderer 在子物件（fddca5e）
 - [ ] 人物美術要配合 D 的手繪水粉風（灰石、橄欖綠、暗金，低飽和）
 
 隊友狀態（2026-11-10 下午檢查，HEAD c13f865）：
-- **C**：已修好編譯錯誤、彈開子彈被刪、PlayerBullet Tag、Test_C 限定、新 Input System、先判死亡、子彈掛 Boss 下、事件。彈刀流程與 A 相容。**還缺**：Boss Prefab（D 的 Main 無法開戰）、4 個 .cs 的 .meta、`Test_C.unity` 內容仍是 C# 程式碼、Start 沒發 `RaiseBossPhaseChanged(1)`、二階段刀招；反彈子彈（Kinematic Trigger）對 Kinematic Boss 可能不產生接觸，需實測，必要時 `rb.useFullKinematicContacts = true`。本機產生的 `Boss/*.meta` 不要提交
+- **C**：已修好編譯錯誤、彈開子彈被刪、PlayerBullet Tag、Test_C 限定、新 Input System、先判死亡、子彈掛 Boss 下、事件。彈刀流程與 A 相容。**還缺**：Boss Prefab（D 的 Main 無法開戰）、4 個 .cs 的 .meta、`Test_C.unity` 內容仍是 C# 程式碼、Start 沒發 `RaiseBossPhaseChanged(1)`、二階段刀招。D 實測 C 的 Boss 28 項通過（反彈子彈命中 Boss 造成 22.5 傷害、子彈打玩家扣 15）。本機產生的 `Boss/*.meta` 不要提交
 - **B**：只有 `Weapons/art/` 5 張圖（1024×1536、真透明、風格跟背景和女劍客搭），**沒有 .meta、沒有任何武器程式** → 目前最大時程風險
-- **D**：仍待處理女劍客被染青綠（場景覆寫）與 `CreatePlayer` 的 null
+- **D**：已接好女劍客（原色）。**跟真 Boss 試打**：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時不要存）
 
 A 之後可做（使用者選擇）：
 - 學習：先看 B 站教學的 Unity 基礎與 C# 基礎（在 practice 練），再讓 Claude 帶讀 `PlayerController.cs`
