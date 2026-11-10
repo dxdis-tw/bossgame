@@ -61,12 +61,15 @@ public class BossBullet : MonoBehaviour, IParryable
 
         // 一般情況打中玩家
         if (hit.TryGetComponent(out IDamageable target))
-        {
-            // 共用結構欄位名稱修正為 amount
-            target.TakeDamage(new DamageInfo(damage, gameObject, canBeParried));
-            Destroy(gameObject);
-            return;
-        }
+{
+    target.TakeDamage(new DamageInfo(damage, gameObject, canBeParried));
+
+    // 彈刀成功後保留子彈，讓它飛回 Boss
+    if (!isParried)
+        Destroy(gameObject);
+
+    return;
+}
 
         if (!other.isTrigger) Destroy(gameObject);
     }
