@@ -11,8 +11,8 @@
 
 | 代號 | 負責 | GitHub | 資料夾 |
 |---|---|---|---|
-| A | 玩家 | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/` |
-| B | 武器、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/` |
+| A | 玩家（角色圖、動作手感、`WeaponMount` 掛點） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/` |
+| B | 武器（**含所有武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/` |
 | C | Boss | leonyu0929 | `Assets/_Game/Boss/` |
 | D | 整合、UI、正式場景 | steven8537777 | `Core/`、`UI/`、`Scenes/` |
 
@@ -72,7 +72,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
   ├ Visual（SpriteRenderer，sortingOrder 10，腳底對齊碰撞框底 y = -0.6）
   └ WeaponMount（0.65, 0.2，scale 1；B 的武器掛這裡）
 ```
-- **武器掛點：平常在腰間、攻擊時在手上**（2026-11-10 使用者看預覽後覺得腰間不錯；拿在手上跑跳很怪、背在背上被兜帽斗篷擋住）。**還沒跟 B 討論**，所以功能先做好但**預設關閉**（使用者選擇「開關關著上 main」而不是開 branch）。
+- **2026-11-11 B 的決定：武器平常漂浮在角色身後，攻擊時才顯現（參考《鳴潮》）。武器的動畫（漂浮、跟隨、顯現、攻擊、刀光）全部由 B 做。** A 只提供 `WeaponMount`（固定 0.65, 0.2、跟著角色翻面）；B 需要的話，可以把 `HandPixels` 量好的每張圖手的位置給他。下面的「腰間／手」功能保持**關閉**，B 確定用不到再刪。漂浮預覽：`下載/刀預覽_漂浮在身後.png`（scratchpad `preview_sword.ps1 -Mode float`）。**這是 B 的工作，A 不用替他規劃或追問細節**（使用者 11-11 指示）。
+- （較早）**武器掛點：平常在腰間、攻擊時在手上**（2026-11-10 使用者看預覽後覺得腰間不錯；拿在手上跑跳很怪、背在背上被兜帽斗篷擋住）。功能做好但**預設關閉**（使用者選擇「開關關著上 main」而不是開 branch）。
   - `PlayerAnimator.weaponFollowsBody`（**預設 false**；舊名 weaponFollowsHand 故意沒用 FormerlySerializedAs，讓 Prefab 裡舊的 `weaponFollowsHand: 1` 被忽略）。關閉時 WeaponMount 每格回到 Prefab 位置，跟以前完全一樣、D 的測試也會過。打開時：遊戲執行時 `WeaponMount` 每格移到目前這張圖的 `waistPoints`（平常）或 `handPoints`（`WeaponInHand == true`），用 `Visual.TransformPoint`（含拉伸／傾斜／翻面），旋轉 = Visual 旋轉 + 該姿勢角度，換圖或腰↔手以 `handFollowSpeed` 30 平滑（腰→手像拔刀）。
   - **`PlayerAnimator.WeaponInHand`** 是給 B 攻擊程式的介面：攻擊開始設 true、結束設 false。
   - 位置表在 `WandererSpriteSetup.cs`：`WaistPixels`（刀柄中間在肚子前，角度 110～115 = 刀鞘往後）、`HandPixels`（前手，Idle -140、Run／Run2／Jump -30、Fall -140）。像素、左上原點、key = 檔名結尾，整理選單換算成 0～1 填入。角度 0 = 刀尖朝上、負 = 往前倒、正 = 往後倒。
@@ -146,7 +147,9 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > 更早的交接：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論，11-10 22:28 已上傳。接下來：問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
 
 - [x] Pull 後實測 B 的選武器 → 確認往左時刀跑到背後；已給使用者轉給 B 的訊息
-- [ ] 武器在腰間（程式已寫好、預設關閉）：使用者把「討論用訊息」傳給 B（附 `下載/刀預覽_給B.png`、`下載/刀預覽_腰間與背上.png`、`下載/Uchigatana_Sheathed.png`），等 B 回覆再決定要不要打開、要不要請 D 放寬測試
+- [x] 跟 B 討論武器顯示 → B 決定「漂浮在身後、攻擊時顯現」，動畫全由 B 做
+- [ ] 上傳 `CLAUDE.md`、`TEAM_RULES.md`（11-11 依使用者要求在分工表寫明 A 管 `WeaponMount`、B 管所有武器動畫）。**上傳前請使用者在群組說一聲**，因為 TEAM_RULES 是全隊共用的
+- 武器動畫由 B 自己處理，A 不用管。B 來要手的位置再提供；「腰間／手」功能保持關閉，之後確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - [ ] 等 B 改完再在 Main 看一次（含往左、攻擊時拔刀）；大劍、弓之後也要用 preview 工具挑腰間／背上位置
 - [ ] 生 Fall → Land → Takeoff → Apex（PROMPTS.md 步驟 4），再生 Dash → Parry
 - [ ] 在 Test_D 用 C 的真 Boss 試彈刀手感，需要時調整預設值

@@ -9,8 +9,8 @@
 
 | 負責人 | 可以自由改的資料夾 | 內容 |
 |---|---|---|
-| **A** 玩家 | `Assets/_Game/Player/` | 移動、跳躍、衝刺、彈刀、血量、測試射擊台 |
-| **B** 武器 | `Assets/_Game/Weapons/` | 三把武器、大招、走廊選武器 |
+| **A** 玩家 | `Assets/_Game/Player/` | 移動、跳躍、衝刺、彈刀、血量、角色圖與動作、武器掛點 `WeaponMount`、測試射擊台 |
+| **B** 武器 | `Assets/_Game/Weapons/` | 三把武器（**含所有武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、走廊選武器 |
 | **C** Boss | `Assets/_Game/Boss/` | Boss 狀態機、招式、子彈 |
 | **D** 整合 | `Assets/_Game/UI/`<br>`Assets/_Game/Core/`<br>`Assets/_Game/Scenes/`（正式場景） | 血條、選單、共用程式、正式關卡 |
 | **每個人** | `Assets/_Game/Scenes/Test/Test_自己代號.unity` | 自己的測試場景，**只動自己那個** |
