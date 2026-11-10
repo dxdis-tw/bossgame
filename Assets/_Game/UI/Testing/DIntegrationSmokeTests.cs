@@ -126,8 +126,13 @@ public static class DIntegrationSmokeTests
             yield return new WaitForSeconds(.1f);
             Check(player.FacingDirection == -1 && player.transform.position.x < startX,
                 "A input moves and turns the integrated player");
-            Check(Vector3.Distance(mount.position - player.transform.position, new Vector3(-.65f, .2f, 0f)) < .001f,
-                "Weapon mount follows player facing without scale distortion");
+            // A 會依姿勢移動掛點；只驗證朝向，不限制手部的確切位置。
+            Check((mount.position.x - player.transform.position.x) * player.FacingDirection > 0f,
+                "Weapon mount stays on the player's facing side");
+            // 根物件以負縮放轉向；負號表示鏡像，三軸大小仍應為 1。
+            Vector3 mountScale = mount.lossyScale;
+            Check(Vector3.Distance(new Vector3(Mathf.Abs(mountScale.x), Mathf.Abs(mountScale.y), Mathf.Abs(mountScale.z)),
+                    Vector3.one) < .001f, "Weapon mount keeps unit scale without stretching");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             float groundedY = player.transform.position.y;
