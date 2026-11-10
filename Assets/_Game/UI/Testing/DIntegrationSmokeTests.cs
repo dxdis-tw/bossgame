@@ -53,6 +53,11 @@ public static class DIntegrationSmokeTests
         yield return null;
         Check(flow.State == GameFlowState.Corridor, "Start button opens corridor");
         Check(Approx(hud.PlayerFill, 1f), "A's PlayerHealth initializes HUD");
+        var initialPlayer = flow.ActiveStage.GetComponentInChildren<PlayerController>();
+        var initialVisual = initialPlayer.transform.Find("Visual").GetComponent<SpriteRenderer>();
+        Check(initialVisual.sprite != null && initialVisual.sprite.name.StartsWith("Wanderer_Idle"), "Integrated player uses A's illustrated character");
+        Check(initialVisual.color == Color.white, "D no longer tints the character teal");
+        Check(initialPlayer.GetComponent<PlayerAnimator>() != null, "A's procedural character animation remains attached");
         Check(InputSystem.actions.FindActionMap("Player").enabled, "Corridor enables gameplay input");
         Click(hud, "BeginBattle");
         yield return null;

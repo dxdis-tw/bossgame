@@ -10,7 +10,9 @@
 4. 按右上 **TEST TOOLS** 展開測試面板，檢查玩家扣血、Boss 扣血、二階段、大招滿格／消耗、勝利、失敗；再按一次可收合。
 5. **Esc / 手把 Start** 暫停；可以繼續、重試、返回標題。失去視窗焦點也會自動暫停。
 
-玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的玩家受傷無敵時間設為 0，方便連續測試；正式 Main 維持 A 的 0.6 秒設定。
+6. **TEST TOOLS → C BOSS** 會重新開一場 C 實際 Boss 程式的戰鬥；BOSS -100／PHASE 2／WIN 會呼叫 C 的受傷邏輯。Boss 暫用 D 方塊外觀、玩家已接 A 的女劍客。最新 C 程式已通過 28 項驗收，詳見 [最新團隊驗收](TEAM_STATUS_2026-11-10.md)。
+
+玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的 UI 模擬模式受傷無敵時間為 0；C BOSS 模式與正式 Main 使用 0.6 秒。
 
 `Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。尚未指定武器及 Boss Prefab 時，正式場景的 ENTER ARENA 按鈕會停用。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
 
@@ -120,7 +122,7 @@ UI 使用專案內附的 Bellefair 標題字型與 Rajdhani 介面字型（OFL�
 
 Main／Test_D 共四個玩家位置改用 A 的 Player.prefab，保留 WeaponMount 與 Prefab 來源連結。A＋D 獨立副本建置成功，67 項斷言通過，包含新增的落地、移動轉向、掛點跟隨與跳躍測試。已實際檢視走廊及戰鬥畫面。
 
-目前 main 同日收到 C 的 Boss 程式，但有兩個 CS1061 編譯錯誤；上述 A 驗證不代表完整 main 已通過。本次依使用者指示未修改 C，交付與修正清單見 [團隊整合檢查](TEAM_STATUS_2026-11-10.md)。
+上述早期 A 驗證使用獨立副本；當時 C 的兩個 CS1061 已由 C 在後續提交修正。最新完整 main 的建置與驗收結果見 [團隊整合檢查](TEAM_STATUS_2026-11-10.md)。
 
 ## Boss 決鬥 UI（2026-11-10）
 
@@ -131,4 +133,12 @@ Main／Test_D 共四個玩家位置改用 A 的 Player.prefab，保留 WeaponMou
 - 暫停、勝利、失敗改用一致的劍與月桂徽記、金屬角框及大字標題；測試工具預設收合，只存在 Test_D。
 - 新增透明徽記與完整 imagegen 提示詞，見 [BossDuel/README.md](Art/BossDuel/README.md)。文字、血量與刻痕仍由 Unity 即時繪製。
 
-驗證：A＋D 獨立副本成功建置 Windows x64，**75 項自動斷言通過**，新增檢查涵蓋測試面板收合、階段提示、彈刀回饋、低血量恢復與結算清理。已實際檢視走廊、正常／低血量 HUD、二階段、大招 READY、勝敗、暫停與重試。完整 main 的 C 編譯錯誤仍未修改。
+早期驗證：A＋D 獨立副本成功建置 Windows x64，**75 項自動斷言通過**，新增檢查涵蓋測試面板收合、階段提示、彈刀回饋、低血量恢復與結算清理。已實際檢視走廊、正常／低血量 HUD、二階段、大招 READY、勝敗、暫停與重試。
+
+## 女劍客與 C 實際 Boss 驗收（2026-11-10）
+
+- Main／Test_D 四個玩家實例移除 D 舊版的青綠染色與 Greybox 材質覆寫，保留 A 的 Visual、原始 Sprite-Lit 材質、動畫與掛點；場景補上白色全域 2D 光。之後 A 更新 Prefab 時繼續繼承。
+- D 編輯器工具支援 SpriteRenderer 放在子物件，不再假設位於玩家根節點；重複執行整合仍可正常驗證。
+- 以完整 main 程式碼建置 Windows Test_D，**78 項 D 整合斷言通過**，含新角色圖、原色與 PlayerAnimator 接線。這不代表 Main 的 B／C 正式 Prefab 已交付。
+- C 本次追加提交 `8064f22` 後，實際戰鬥驗收 **28 項全部通過**：發彈、受傷、二階段、成功彈反、反彈命中 Boss 造成 22.5 傷害、勝敗、暫停與清場。較早測到的彈反誤刪與未定義 Tag 已由 C 修正；本次未代改 C 來源。仍缺 Boss Prefab、有效 Test_C 與 .meta，詳見團隊驗收文件。
+- 建置後可用 `DIntegrationTools.RunBossTests` 搭配 `-dResultsFile` 執行 C 驗收，失敗報告同樣會保存；或直接用預覽參數 `-cBossTests -dResultsFile "<ASCII 路徑>"`。手動試跑可用 `-cBossPreview` 直接進入 C 戰鬥。

@@ -388,9 +388,9 @@ public sealed class GameHud : MonoBehaviour
         if (sandbox == null || !flow.simulationMode) return;
         testPanel = FullPanel("Test D Controls", Color.clear, false);
         var tray = FramedCard(testPanel.transform, "Simulation Tray", new Vector2(500, 118), new Vector2(450, 370));
-        Label(tray, "Label", "TEST D / EVENT SIMULATION", 16, Muted, new Vector2(0, 151), new Vector2(410, 30), TextAnchor.MiddleCenter);
-        string[] labels = { "PLAYER -25", "BOSS -100", "PHASE 2", "CHARGE +25", "USE ULT", "WIN", "LOSE" };
-        UnityAction[] actions = { sandbox.HitPlayer, sandbox.HitBoss, sandbox.PhaseTwo, sandbox.Charge, sandbox.UseUltimate, sandbox.Win, sandbox.Lose };
+        Label(tray, "Label", "TEST D / INTEGRATION", 16, Muted, new Vector2(0, 151), new Vector2(410, 30), TextAnchor.MiddleCenter);
+        string[] labels = { "PLAYER -25", "BOSS -100", "PHASE 2", "CHARGE +25", "USE ULT", "WIN", "LOSE", "C BOSS" };
+        UnityAction[] actions = { sandbox.HitPlayer, sandbox.HitBoss, sandbox.PhaseTwo, sandbox.Charge, sandbox.UseUltimate, sandbox.Win, sandbox.Lose, sandbox.StartTeamBossPreview };
         for (int i = 0; i < labels.Length; i++)
             MakeButton(tray, labels[i], labels[i], new Vector2(i % 2 == 0 ? -106 : 106, 92 - (i / 2) * 66), new Vector2(192, 46), actions[i]);
         testToggle = MakeButton(hud.transform, "TestTools", "TEST TOOLS", new Vector2(635, 315), new Vector2(218, 34), () => {
