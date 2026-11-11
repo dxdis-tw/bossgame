@@ -11,8 +11,8 @@
 
 | 代號 | 負責 | GitHub | 資料夾 |
 |---|---|---|---|
-| A | 玩家（角色圖、動作手感、`WeaponMount` 掛點） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/` |
-| B | 武器（**含所有武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/` |
+| A | 玩家（角色圖、動作手感、`WeaponMount` 掛點）＋**弓**（11-11 起） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/` |
+| B | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/`（`Bow/` 除外） |
 | C | Boss | leonyu0929 | `Assets/_Game/Boss/` |
 | D | 整合、UI、正式場景 | steven8537777 | `Core/`、`UI/`、`Scenes/` |
 
@@ -60,15 +60,18 @@
 
 ## 玩家（A）
 ### 程式
-- `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`（用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力）。
+- `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`；**頂點懸停**（11-11 加）：真的起跳（`airborneFromJump`）、沒短跳（`!jumpWasCut`）、`|vy| < jumpHangSpeedThreshold` 時重力 × `jumpHangGravityMultiplier`，優先於下落加重。都用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力。
 - `PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
 - `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，動子物件 `Visual`；遊戲執行時也把 `WeaponMount` 移到目前這張圖的手上（見下方「武器跟著手」）。
   - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
+  - **11-11 使用者覺得換圖感太明顯**（一秒換 6 次圖；蹬地、落地各只 0.1 秒像閃一下；每張 AI 圖的斗篷、辮子方向都不同）→ 加了 `useTakeoffSprite`／`useApexSprite`／`useFallSprite`／`useLandSprite`，**預設都關＝整個空中只用新版 Jump 一張圖**（使用者試過上升 → 下落兩張還是怪，決定只用一張），其他靠拉伸、前傾、落地壓扁。圖都還在，勾起來就恢復。對齊沒問題（scratchpad 疊圖檢查過）
   - 狀態優先序：Death > Dash > Parry > 空中（Takeoff > Apex／Jump／Fall）> Land > Run > Idle
   - 缺圖：Takeoff→Jump；沒 Apex 就直接分上升／下落；Fall→Apex→Jump；Land 沒圖就只壓扁；其他→Idle
-  - 換圖**交叉淡化**（`crossfadeDuration` 0.1）：遊戲執行時在 Visual 底下建子物件 `Crossfade Ghost`（sortingOrder 11，夾在角色 10 和 B 的武器 12 中間），顯示舊圖並淡掉，顏色跟著主圖。Dash／Parry／Death 和跑步兩張輪流**不淡化**（要立刻看得出來／會糊）
+  - **11-11 使用者決定不要換圖淡化**：`crossfadeDuration` 預設和 Prefab 都改 0（Test_A 的覆寫也拿掉了）。缺 Dash／Parry／Death 圖時，在空中借 Jump、在地上借 Idle（以前一律借 Idle，空中衝刺會突然站直）
+  - （淡化功能還在，`crossfadeDuration` > 0 才會作用）換圖**交叉淡化**：遊戲執行時在 Visual 底下建子物件 `Crossfade Ghost`（sortingOrder 11，夾在角色 10 和 B 的武器 12 中間），顯示舊圖並淡掉，顏色跟著主圖。Dash／Parry／Death 和跑步兩張輪流**不淡化**（要立刻看得出來／會糊）
   - 動作：呼吸、跑步彈跳＋前傾＋Run/Run2 交替（`runStepRate` 8）、起跳拉長、空中依速度拉長＋前傾、落地壓扁、衝刺拉長前傾、彈刀放大、死亡往前倒
-- 手感預設值：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14、gravityScale 3、fallGravityMultiplier 1.5、apexSpeed 2.5、maxHealth 100。
+- 手感預設值：parryWindow 0.2、whiffStun 0.3、dash 速度 20／時間 0.15／無敵 0.2／冷卻 0.5、受傷無敵 0.6、jumpForce 14、gravityScale 3、fallGravityMultiplier 1.5、jumpHangGravityMultiplier 0.5、jumpHangSpeedThreshold 1、apexSpeed 2.5、maxHealth 100。
+- **`Player/REFERENCES.md`**：看過的參考影片重點（2026-11-11：B 站「以空洞骑士为例 跳跃系统全解锁」= 平台跳躍 14 技巧）＋「我們有沒有做」＋可以加的功能（頂點懸停、下落速度上限、灰塵粒子）。看參考影片的方法：yt-dlp 下載 → ffmpeg 拆圖（**不要用背景截螢幕，會被 Windows Defender 當惡意程式擋**）。使用者 11-11 同意安裝了 winget 的 yt-dlp（附帶 Deno、yt-dlp.FFmpeg）和 Gyan.FFmpeg，路徑在 `%LOCALAPPDATA%\Microsoft\WinGet\Packages\`（目前 shell 的 PATH 可能還沒更新，要用完整路徑）。
 - **`Player/TUNING.md`**：給使用者看的「可以調的數值表」（每個 Inspector 欄位、現在的值、調大調小的效果、怎麼改在 Prefab 上）。**新增或改了欄位、預設值時要一起更新。**
 
 ### Player.prefab 結構
@@ -101,11 +104,12 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Idle | ✅ | 灰袍紅巾側身遊俠.png |
 | Run | ✅ | 奔跑中的荒野斗篷旅者.png |
 | Run2 | ✅ | 奔襲中的流浪女劍士.png |
-| Jump | ✅ | 躍起的披風女劍士.png |
+| Jump | ✅ **11-11 換新版**（手 890,482 / -140）：舊版抱膝跳外形差太多，使用者覺得怪；Play 中把 Jump Sprite 換成 Fall 試過「**好很多**」→ 重生「普通跳躍、腳微彎」（PROMPTS.md 步驟 5），已覆蓋 `Wanderer_Jump.png`（舊版在 commit 316d0bc）。疊圖檢查跟 Fall 外形很接近。使用者已按整理選單（pivot 0.5559, -0.0136）。**現在整個空中只用這張**（`useFallSprite` 關） | 躍起的流浪女劍士.png（新）、躍起的披風女劍士.png（舊） |
 | Fall | ✅（斗篷往下垂、沒往上飄，可接受） | 墜落中的流浪女劍士.png |
 | Land | ✅（手 935,650 / -120、腰 760,655 / 105） | 落地蹲姿的遊俠劍士.png |
-| Dash → Parry | 待生（**下一批先做這兩張**，戰鬥中最常看到） | |
-| Takeoff → Apex | 待生（提示詞在 PROMPTS.md「步驟 4」） | |
+| Takeoff | ✅（手 830,322 / -30）。使用者自己重生、覺得比較好的版本（透明背景）；第一版「躍起瞬間的披風旅者.png」是白底、Claude 去背過，已被取代 | 躍起瞬間的旅者少女.png |
+| Apex | ✅（手 960,597 / -120） | 凌空跃起的女剑客.png |
+| Parry → Dash | 待生（跳躍完成後做，Parry 優先：彈刀是核心、每次顯示最多約 0.5 秒；Dash 只 0.15 秒）。參考圖 `下載/參考圖_Wanderer_Idle.png` | |
 | Death | 待生（PROMPTS.md 還沒有這張的 `<POSE>`，要新寫） | |
 | Hurt（可選） | 想做「受傷姿勢」時再生，`PlayerAnimator` 也要加狀態 | |
 
@@ -116,7 +120,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - 跟 C 的真 Boss 試打：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時按 **Don't Save**）。
 
 ## 給 Claude 的規則
-- **使用者是 A 時**：只改 `Assets/_Game/Player/` 和 `Scenes/Test/Test_A.unity`。其他人的資料夾一律不改；真的需要時先說明原因，請使用者跟負責人確認（例：C 同意後，A 代刪了 C 的 `BossStandaloneContracts.cs`）。
+- **使用者是 A 時**：只改 `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/`（弓，11-11 起）和 `Scenes/Test/Test_A.unity`。弓的現有檔案（`Weapons/Prefabs/Bow.prefab`、`Weapons/art/Bow.png`、`Arrow.png`）還在 B 的資料夾，要搬請使用者在 Unity 裡拖、先跟 B 講。弓要跟 B 的武器風格一致（平常漂浮在身後、攻擊時顯現）。其他人的資料夾一律不改；真的需要時先說明原因，請使用者跟負責人確認（例：C 同意後，A 代刪了 C 的 `BossStandaloneContracts.cs`）。
 - 遵守 `TEAM_RULES.md`；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore`、`.github/` 前先提醒要問全隊。
 - 新增檔案後要等 Unity 產生 `.meta` 再 commit，兩者一起上傳。不要提交 `.csproj`、`.sln`、`.slnx`、`Library/`。
 - `ProjectSettings/SceneTemplateSettings.json`：B 在 11-10 已上傳（內容跟 A 本機相同），現在是 repo 裡的檔案。之後它若在本機出現修改，先不要勾，問全隊。
@@ -134,6 +138,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | 改了數值但正式場景沒變 | 改到場景的覆寫（欄位旁有藍線），只影響那個場景。要改 Prefab |
 | Pull 失敗：untracked working tree files would be overwritten | 本機 Unity 自動產生的隊友 `.meta` 擋住隊友上傳的正式版。把本機那些 `.meta` 移到備份，**先不要切回 Unity**，直接 Pull |
 | 上傳的圖片沒有 `.meta` | 放進新圖後還沒點 Unity 讓它讀取就 Commit 了。先點 Unity 讀完再上傳 |
+| ChatGPT 生的圖是白底（PNG color type 2、四角不透明） | 不用叫使用者重生（重生姿勢會變）。Claude 用 **`Player/Art/Wanderer/Tools~/remove_white_bg.ps1 -InPath <原圖> -OutPath <輸出到 scratchpad> -MinHole 10`**：從邊緣淹掉白底＋去掉被圍住的白塊＋邊緣 color-to-alpha 避免白邊；再放大檢查頭髮、斗篷邊、眼白 |
+| 用背景程式連續截整個螢幕 | **會被 Windows Defender 判定為惡意程式擋下**，不要用、也不要想辦法繞過。看影片改用 yt-dlp 下載＋ffmpeg 拆圖 |
 | 全專案編譯錯誤 CS0101／CS0111 | 有人重複定義了 `Core/` 的型別（例：C 的範例檔）。找出重複的檔案，請負責人刪除 |
 | Unity 跳出「場景在外部被修改」 | Claude 改了場景檔，按 **Reload** |
 | Shift + 空白鍵讓視窗放大縮小 | Unity 編輯器快捷鍵。全螢幕測試改用 Game 分頁的 **Play Maximized** |
@@ -151,19 +157,38 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；11-10 晚把玩家血條／大招條改精簡（`HudSlantedGraphic`），也（用雲端 Claude）把走廊操作提示移開、不擋 B 的選武器提示。等 C 的 Boss Prefab。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-11 交接）：期限延到 **12/11**，計畫是「收尾 → **用 C 的真 Boss 在 Test_D 調彈刀手感**（最重要，11/23 前）→ 補角色圖 Dash → Parry → Takeoff → Apex → Death（11/30 前）→ 有空再做被打擊退、受傷圖」。A 是全隊最有餘力的人。建議時程（11/30 功能凍結）要等全隊討論。
+> **下次對話從這裡開始**（2026-11-11 傍晚交接，使用者換對話）
 >
-> 11-10 深夜：Land 圖、`TUNING.md` 已上傳，但 `TUNING.md.meta` 漏傳；`Test_A.unity` 只是沒作用的覆寫，**不要勾**。
+> **11-11 做了什麼**
+> - 5 段跳躍的圖都齊了：Takeoff（使用者重生的版本）、Apex 已複製、已量手，**使用者已按整理選單（Console「完成 8 張」）**
+> - 新功能「**頂點懸停**」（`PlayerController`：跳到頂重力 × 0.5，只在真的起跳、沒短跳時），VS Code 無錯誤，**還沒在 Unity 試**
+> - 看了 B 站跳躍教學影片，重點寫在 `Player/REFERENCES.md`；`TUNING.md` 補了懸停的兩個數值
+> - 期限改 **12/11**（建議 11/30 功能凍結，待全隊討論）；**弓改由 A 做**，分工表（本檔＋`TEAM_RULES.md`）已更新，資料夾 `Weapons/Bow/`
+> - 白底去背工具存進專案：`Player/Art/Wanderer/Tools~/remove_white_bg.ps1`（`~` 結尾 Unity 會忽略，不用 .meta；用法 `-InPath 原圖 -OutPath 輸出 -MinHole 10`）。其他 scratchpad 工具（量手十字、刀預覽）換對話就沒了，需要時重寫
+>
+> **本機還沒上傳**（下次先處理）：`PlayerAnimator.cs`（跳躍用哪些圖的勾選框）、`Wanderer_Jump.png`（新版普通跳躍）、`PlayerController.cs`、`WandererSpriteSetup.cs`、`Player.prefab`、`PROMPTS.md`、`TUNING.md`、`CLAUDE.md`、`TEAM_RULES.md`、`Wanderer_Takeoff.png`＋meta、`Wanderer_Apex.png`＋meta、`REFERENCES.md`＋meta、`Tools~/remove_white_bg.ps1`。`Test_A.unity` 的覆寫 11-11 已拿掉，現在跟 GitHub 一樣、不會出現在清單。**TEAM_RULES 改了，上傳前請使用者在群組講**（弓改 A、`Weapons/Bow/`）。
+>
+> **下次的順序**
+> 1. 請使用者在 Test_A 試完整 5 段跳躍＋頂點懸停（長按、輕點都試），問感覺 → 需要時調數值（`TUNING.md`）
+> 2. 列檔案清單 → 使用者同意後上傳；提醒在群組講分工表、問 B 搬弓的檔案和共用漂浮程式
+> 3. 生圖：Parry → Dash → Death（Death 要先寫 `<POSE>`）。參考圖在 `下載/參考圖_Wanderer_Idle.png`、`參考圖_Wanderer_Jump.png`
+> 4. 弓（11/30 前）：等 B 回覆後開始
+>
+> 11-10 深夜：Land 圖、`TUNING.md` 已上傳（`TUNING.md.meta` 後來 11-11 補傳了）。
 >
 > 更早的交接：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論，11-10 22:28 已上傳。接下來：問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
 
 - [x] Pull 後實測 B 的選武器 → 確認往左時刀跑到背後；已給使用者轉給 B 的訊息
 - [x] 跟 B 討論武器顯示 → B 決定「漂浮在身後、攻擊時顯現」，動畫全由 B 做
 - [x] 上傳 `CLAUDE.md`、`TEAM_RULES.md` 分工表（11-11 01:04）
-- [ ] 上傳 `Player/TUNING.md.meta`（漏傳）＋這次的 `CLAUDE.md`；`Test_A.unity` 的沒作用覆寫可在 GitHub Desktop 按 Discard changes 丟掉（問過使用者再說）
+- [x] 上傳 `Player/TUNING.md.meta`（11-11 補傳）
+- [ ] 上傳 11-11 的修改（清單見上方交接）；`Test_A.unity` 的沒作用覆寫可在 GitHub Desktop 按 Discard changes 丟掉（問過使用者再說）
 - [ ] 在群組跟全隊討論新時程（12/11 期限、建議 11/30 功能凍結），定案後改上面的時程表
-- [ ] **在 Test_D 用 C 的真 Boss 試彈刀手感**（最重要），需要時調 Player.prefab 數值，同步更新 `TUNING.md`；C 的 Boss Prefab 進來後到 Main 再打一次
-- [ ] 生角色圖：Dash → Parry → Takeoff → Apex → Death（Death 要先在 PROMPTS.md 寫 `<POSE>`）
+- [x] 5 段跳躍的圖都齊（Takeoff、Apex 11-11 套用）
+- [ ] 試完整跳躍＋頂點懸停的手感，需要時調數值
+- [ ] 跳躍完成後再生：Parry → Dash → Death（Death 要先在 PROMPTS.md 寫 `<POSE>`）
+- [ ] **弓（11-11 起 A 負責）**：分工表已更新（CLAUDE.md、TEAM_RULES.md，上傳前在群組講）。下一步：跟 B 確認 (1) 搬 `Bow.prefab`／`Bow.png`／`Arrow.png` 進 `Weapons/Bow/`、(2) B 的漂浮／顯現程式能不能共用，弓才會跟另外兩把一致；然後做弓的攻擊＋箭（打到 Boss 要 `IDamageable.TakeDamage` 並 `GameEvents.RaisePlayerDamageDealt` 累積大招）。**11/30 功能凍結前**完成。可能需要「拉弓」姿勢圖
+- [ ] 用真 Boss 試彈刀手感：**使用者 11-11 決定延後**，等 B 的武器攻擊和 C 的 Boss Prefab 都好了，到 Main 實際打；需要時調 Player.prefab 數值，同步更新 `TUNING.md`
 - 武器動畫由 B 自己處理，A 不用管。B 來要手的位置再提供；「腰間／手」功能保持關閉，之後確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - [ ] （可選，11/30 前）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則

@@ -9,11 +9,13 @@
 
 | 負責人 | 可以自由改的資料夾 | 內容 |
 |---|---|---|
-| **A** 玩家 | `Assets/_Game/Player/` | 移動、跳躍、衝刺、彈刀、血量、角色圖與動作、武器掛點 `WeaponMount`、測試射擊台 |
-| **B** 武器 | `Assets/_Game/Weapons/` | 三把武器（**含所有武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、走廊選武器 |
+| **A** 玩家＋弓 | `Assets/_Game/Player/`<br>`Assets/_Game/Weapons/Bow/`（弓專用，新資料夾） | 移動、跳躍、衝刺、彈刀、血量、角色圖與動作、武器掛點 `WeaponMount`、測試射擊台<br>**弓**（攻擊、箭、弓的動畫） |
+| **B** 武器 | `Assets/_Game/Weapons/`（`Bow/` 除外） | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、走廊選武器 |
 | **C** Boss | `Assets/_Game/Boss/` | Boss 狀態機、招式、子彈 |
 | **D** 整合 | `Assets/_Game/UI/`<br>`Assets/_Game/Core/`<br>`Assets/_Game/Scenes/`（正式場景） | 血條、選單、共用程式、正式關卡 |
 | **每個人** | `Assets/_Game/Scenes/Test/Test_自己代號.unity` | 自己的測試場景，**只動自己那個** |
+
+> 弓改由 A 做（2026-11-11）。現有的 `Weapons/Prefabs/Bow.prefab`、`Weapons/art/Bow.png`、`Arrow.png` 還在 B 的資料夾，要搬進 `Weapons/Bow/` 時**在 Unity 的 Project 視窗裡拖**（才不會弄壞走廊選武器的引用），搬之前先跟 B 講。弓的漂浮、顯現方式跟另外兩把武器一致。
 
 ---
 

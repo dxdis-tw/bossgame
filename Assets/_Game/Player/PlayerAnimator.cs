@@ -6,9 +6,13 @@ using UnityEngine;
 /// 每個動作只要一張圖（例如站立、跑步、跳躍各一張），
 /// 呼吸、跑步晃動、跳躍拉長、落地壓扁、衝刺前傾都由這支程式做。
 ///
-/// 跳躍分成 5 段（參考空洞騎士、死亡細胞：按下立刻離地，不先蹲）：
+/// 跳躍最多分成 5 段（參考空洞騎士、死亡細胞：按下立刻離地，不先蹲）：
 ///   蹬地 Takeoff（起跳後 takeoffDuration 秒）→ 上升 Jump → 最高點 Apex（上下速度都很小）
 ///   → 下落 Fall → 落地 Land（著地後 landDuration 秒）
+/// 蹬地、最高點、下落、落地可以用 useTakeoffSprite / useApexSprite / useFallSprite / useLandSprite 關掉。
+/// 2026-11-11 使用者覺得 5 段換圖太明顯（一秒換 6 次圖，蹬地、落地各只出現 0.1 秒像閃一下），
+/// 試過「上升 → 下落」兩張也還是怪，最後決定**整個空中只用上升圖一張**（預設全部關），
+/// 跳躍感靠拉伸、前傾、落地壓扁表現。
 ///
 /// 會動子物件 Visual（放圖片的那個），不會影響碰撞框。
 /// 遊戲執行時也會移動 WeaponMount（B 的武器掛在底下），跟著身體拉伸、傾斜：
@@ -19,7 +23,8 @@ using UnityEngine;
 /// 圖沒放的動作會自動借用別張：Takeoff 借 Jump；沒有 Apex 就直接分上升／下落；
 /// Fall 借 Apex 再借 Jump；Land 沒圖就只壓扁；其他借 Idle；Idle 也沒放就維持原本的圖（方塊）。
 ///
-/// 換圖時會「交叉淡化」：舊圖疊在新圖上面，在 crossfadeDuration 秒內慢慢淡掉，姿勢不會啪一下跳過去。
+/// crossfadeDuration 大於 0 時，換圖會「交叉淡化」：舊圖疊在新圖上面，在 crossfadeDuration 秒內慢慢淡掉。
+/// （2026-11-11 起預設 0 = 直接換圖，使用者不要淡化）
 /// 衝刺、彈刀、死亡要立刻看得出來，所以直接換；跑步兩張圖輪流也直接換（淡化會糊掉）。
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
@@ -63,6 +68,17 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("衝刺")] public Sprite dashSprite;
     [Tooltip("彈刀（包含揮空硬直）")] public Sprite parrySprite;
     [Tooltip("死亡（沒放會用站立的圖）")] public Sprite deathSprite;
+
+    [Header("跳躍用哪些圖（換圖太頻繁會像幻燈片，可以關掉幾張）")]
+    [Tooltip("打勾：往下掉時換成下落圖。取消：下落也用上升圖，整個空中只用一張圖（2026-11-11 使用者試過，只用一張最順）")]
+    public bool useFallSprite = false;
+    [Tooltip("打勾：起跳後先顯示蹬地圖 takeoffDuration 秒。取消：一跳就直接換成上升圖（起跳拉長照樣有）。" +
+             "蹬地圖只顯示 0.1 秒、緊接著又換上升圖，容易像閃一下")]
+    public bool useTakeoffSprite = false;
+    [Tooltip("打勾：快到最高點時換成最高點圖。取消：最高點不換圖")]
+    public bool useApexSprite = false;
+    [Tooltip("打勾：落地時顯示蹲低的落地圖 landDuration 秒。取消：落地只用站立圖壓扁再彈回（比較順）")]
+    public bool useLandSprite = false;
 
     [Header("站立：呼吸")]
     [Tooltip("呼吸時身體伸縮的比例（0.02 = 2%）")]
@@ -123,8 +139,8 @@ public class PlayerAnimator : MonoBehaviour
     public float deathFallAngle = 85f;
 
     [Header("換圖淡化")]
-    [Tooltip("換圖時舊圖慢慢淡掉的時間（秒），讓換姿勢比較自然。0 = 直接換。太長會像殘影")]
-    public float crossfadeDuration = 0.1f;
+    [Tooltip("換圖時舊圖慢慢淡掉的時間（秒）。0 = 直接換（2026-11-11 使用者決定不要淡化）。調大比較柔但像殘影")]
+    public float crossfadeDuration = 0f;
 
     [Header("武器掛點（平常在腰間，攻擊時在手上）")]
     [Tooltip("打勾：遊戲執行時 WeaponMount 會跟著目前這張圖的腰間／手移動。取消：WeaponMount 固定在 Prefab 設定的位置。" +
@@ -387,15 +403,17 @@ public class PlayerAnimator : MonoBehaviour
         float vy = body != null ? body.linearVelocity.y : 0f;
 
         // 蹬地放在「是否在地上」前面：按下跳的那一格就換圖，不用等物理離地
-        if (takeoffTimer > 0f && vy > 0f) return State.Takeoff;
+        // 不用蹬地圖時直接換上升圖（拉長的動作在 UpdateMotion 照樣做）
+        if (takeoffTimer > 0f && vy > 0f) return useTakeoffSprite ? State.Takeoff : State.Jump;
 
         if (!controller.IsGrounded)
         {
-            if (apexSprite != null && Mathf.Abs(vy) < apexSpeed) return State.Apex;
+            if (useApexSprite && apexSprite != null && Mathf.Abs(vy) < apexSpeed) return State.Apex;
             return vy > jumpFallThreshold ? State.Jump : State.Fall;
         }
 
-        if (landTimer > 0f && landSprite != null) return State.Land;  // 沒有落地圖就照常站／跑，只做壓扁
+        // 不用落地圖（或沒有圖）就照常站／跑，只做壓扁
+        if (useLandSprite && landTimer > 0f && landSprite != null) return State.Land;
         if (Mathf.Abs(controller.MoveInput) > runThreshold) return State.Run;
         return State.Idle;
     }
@@ -408,14 +426,15 @@ public class PlayerAnimator : MonoBehaviour
             State.Takeoff => FirstAvailable(takeoffSprite, jumpSprite),
             State.Jump => jumpSprite,
             State.Apex => apexSprite,
-            State.Fall => FirstAvailable(fallSprite, apexSprite, jumpSprite),
+            State.Fall => useFallSprite ? FirstAvailable(fallSprite, apexSprite, jumpSprite) : FirstAvailable(jumpSprite, fallSprite),
             State.Land => landSprite,
             State.Dash => dashSprite,
             State.Parry => parrySprite,
             State.Death => deathSprite,
             _ => idleSprite,
         };
-        if (sprite == null) sprite = idleSprite;
+        // 沒有圖（例如衝刺、彈刀圖還沒生）：在地上借站立圖，在空中借上升圖，才不會跳到一半突然站直
+        if (sprite == null) sprite = controller.IsGrounded ? idleSprite : FirstAvailable(jumpSprite, idleSprite);
         if (sprite == null || visual.sprite == sprite) return;
 
         Sprite previous = visual.sprite;

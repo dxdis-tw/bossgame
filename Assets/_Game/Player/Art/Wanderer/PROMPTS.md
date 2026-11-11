@@ -12,7 +12,7 @@ A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風
 | `Wanderer_Run.png` | 跑步 |
 | `Wanderer_Run2.png` | 跑步第 2 張（兩腳交會的「收腳」姿勢，跑步時跟 Run 輪流） |
 | `Wanderer_Takeoff.png` | 蹬地：腳剛離地、全身往上伸直（可選，沒有會借用 Jump） |
-| `Wanderer_Jump.png` | 往上跳（上升中，縮腳） |
+| `Wanderer_Jump.png` | 往上跳（上升中）。第 1 版縮腳，11-11 改成腳微彎的普通跳躍（見步驟 5） |
 | `Wanderer_Apex.png` | 最高點：身體放鬆、腳開始往下放（可選，沒有就直接從上升換成下落） |
 | `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Apex，再沒有借 Jump） |
 | `Wanderer_Land.png` | 落地瞬間蹲低緩衝（可選，沒有就只做壓扁） |
@@ -97,8 +97,24 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 | 3 | Takeoff | `jump take-off, the instant her feet leave the ground: whole body stretched upward in one straight line, pushing off with the toes of the back foot, front knee starting to lift, both arms swinging upward, cloak and braid dragged down behind her.` |
 | 4 | Apex | `weightless top of the jump: body upright and relaxed, knees lightly bent, legs starting to drop down, arms slightly out to the sides, cloak, scarf and braid floating loosely around her waist, nothing rises above the top of her hood.` |
 
+## 步驟 5：上升圖重生（2026-11-11）
+
+> 第 1 版 Jump 是兩個膝蓋縮到胸口的「抱膝跳」，跟站立、下落的外形差太多，遊戲裡換圖很明顯。
+> 改成「普通跳躍、腳微彎」，外形接近下落圖，上升 ↔ 下落換圖比較不突兀。
+
+上傳 **`下載/參考圖_Wanderer_Fall.png`（下落圖）**，貼這段：
+
+```text
+Use the attached falling image as the character reference. Draw the EXACT SAME female character: same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, and the SAME HEAD SIZE on the canvas. Still strict side view facing RIGHT, still empty hands (no weapon). Nothing may rise above the top of her hood.
+
+Change ONLY the pose to: rising in a simple, natural jump (NOT a tuck jump, knees NOT pulled up to the chest). Body upright, leaning very slightly forward. Both legs hang below her body with the knees only slightly bent: the front knee a little higher and slightly forward, the back leg trailing a little behind with the toes pointing down. Arms relaxed, slightly raised. The cloak, scarf and braid are pulled downward and a little behind her by the upward motion.
+
+Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no dust, no motion lines, no text, one character only.
+```
+
 ## 常見問題
 
 - **背景不是透明的**（白底，或灰白格子直接畫在圖上）→ 回 ChatGPT 說：`Make the background genuinely transparent (real alpha channel). Do not paint a checkerboard.`
+  - 純白底的話也可以直接交給 Claude 去背（保留原本的姿勢，ChatGPT 重生常會變樣）。Takeoff 就是這樣處理的。
 - **角色長得跟基準圖不一樣** → 重新生成，或說：`Keep the character identical to the reference; only the pose may change.`
 - **拿著武器** → 說：`Remove the weapon. Empty hands.`

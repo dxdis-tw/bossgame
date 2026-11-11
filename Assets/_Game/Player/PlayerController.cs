@@ -29,6 +29,13 @@ public class PlayerController : MonoBehaviour
     [Tooltip("往下掉時重力變成幾倍。大於 1 會掉得比上升快、比較不飄（空洞騎士、死亡細胞都是這樣）。1 = 上升下降一樣快")]
     [Min(1f)] public float fallGravityMultiplier = 1.5f;
 
+    [Header("頂點懸停（跳到最高點附近時多停一下）")]
+    [Tooltip("跳到最高點附近時，重力變成幾倍。0.5 = 減半，在空中多停一下，跳躍比較有彈性；1 = 關掉這個功能。" +
+             "只有按住跳躍鍵跳到頂才會懸停（短按小跳不會），走下平台掉下去也不會")]
+    [Range(0f, 1f)] public float jumpHangGravityMultiplier = 0.5f;
+    [Tooltip("上下速度小於這個值時，算「在最高點附近」。越大，懸停的範圍越大、停越久")]
+    [Min(0f)] public float jumpHangSpeedThreshold = 1f;
+
     [Header("輸入")]
     [Tooltip("遊戲中關閉中文輸入法。注音輸入法按 Shift 會切成中文模式，之後 A/D/空白鍵會被輸入法吃掉、角色完全不能動")]
     public bool disableImeWhilePlaying = true;
@@ -55,6 +62,10 @@ public class PlayerController : MonoBehaviour
 
     float coyoteTimer;
     float jumpBufferTimer;
+
+    // 頂點懸停用：這次在空中是不是「真的起跳」、有沒有提早放開跳躍鍵（短跳）
+    bool airborneFromJump;
+    bool jumpWasCut;
 
     // 左右同時按住時，用「最後按下」的方向
     bool wasLeftHeld, wasRightHeld;
@@ -109,12 +120,17 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
+            airborneFromJump = true;
+            jumpWasCut = false;
             Jumped?.Invoke();
         }
 
-        // 放開跳躍鍵時減速 → 短按小跳
+        // 放開跳躍鍵時減速 → 短按小跳（短跳不做頂點懸停，才會俐落）
         if (jumpAction.WasReleasedThisFrame() && rb.linearVelocity.y > 0f)
+        {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * jumpCutMultiplier);
+            jumpWasCut = true;
+        }
 
         // 用縮放翻轉角色圖片（換成真的圖之後就會看出面向）
         Vector3 scale = transform.localScale;
@@ -124,11 +140,25 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        // 往下掉時多加一點重力 → 掉得比較快。放在 CanMove 前面，硬直中掉落也一樣快。
+        float vy = rb.linearVelocity.y;
+
+        // 落地了（而且不是正在往上跳）→ 這次跳躍結束
+        if (IsGrounded && vy <= 0.01f) airborneFromJump = false;
+
+        // 這一格的重力要變幾倍（參考 REFERENCES.md 的平台跳躍 14 技巧）：
+        //   頂點懸停：真的起跳、沒有短跳、上下速度很小 → 重力變小，在最高點多停一下
+        //   往下掉：重力變大 → 掉得比較快、不飄
+        float gravityMultiplier = 1f;
+        if (airborneFromJump && !jumpWasCut && Mathf.Abs(vy) < jumpHangSpeedThreshold)
+            gravityMultiplier = jumpHangGravityMultiplier;
+        else if (vy < 0f)
+            gravityMultiplier = fallGravityMultiplier;
+
+        // 用「多加／少加速度」的方式改重力，放在 CanMove 前面，硬直中也一樣。
         // 不直接改 rb.gravityScale：衝刺會暫時把它設成 0 再還原，直接改會互相打架。
         // 乘上 rb.gravityScale，所以衝刺中（重力 0）自動不加。
-        if (rb.linearVelocity.y < 0f && fallGravityMultiplier > 1f)
-            rb.linearVelocity += Vector2.up * (Physics2D.gravity.y * rb.gravityScale * (fallGravityMultiplier - 1f) * Time.fixedDeltaTime);
+        if (gravityMultiplier != 1f)
+            rb.linearVelocity += Vector2.up * (Physics2D.gravity.y * rb.gravityScale * (gravityMultiplier - 1f) * Time.fixedDeltaTime);
 
         if (!CanMove) return;
         rb.linearVelocity = new Vector2(MoveInput * moveSpeed, rb.linearVelocity.y);

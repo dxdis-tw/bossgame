@@ -65,9 +65,11 @@ public static class WandererSpriteSetup
         { "idle", (new Vector2(803, 668), -140f) },  // 垂在身旁的前手，刀斜向前下
         { "run",  (new Vector2(968, 378),  -30f) },  // 往前擺的拳頭，刀往前上舉
         { "run2", (new Vector2(885, 432),  -30f) },  // 收在胸前的拳頭，跟 Run 同角度（跑步才不會亂晃）
-        { "jump", (new Vector2(873, 397),  -30f) },  // 舉在胸前的拳頭，刀往前上舉
+        { "jump", (new Vector2(890, 482), -140f) },  // 11-11 新版（腳微彎的普通跳躍）：往前伸的開掌，跟 Fall 同角度
         { "fall", (new Vector2(912, 455), -140f) },  // 往前張開的手，刀斜向前下準備落地
         { "land", (new Vector2(935, 650), -120f) },  // 撐在膝蓋上的手，刀往前下方
+        { "takeoff", (new Vector2(830, 322), -30f) },  // 起跳時收在胸前的拳頭，刀往前上舉
+        { "apex", (new Vector2(960, 597), -120f) },    // 最高點往前張開的手，刀往前下方
     };
 
     struct ImageInfo
@@ -152,10 +154,9 @@ public static class WandererSpriteSetup
                 if (sprite == null) continue;
                 string name = Path.GetFileNameWithoutExtension(info.path).ToLower();
 
-                bool hasWaist = AddAnchor(WaistPixels, name, sprite, info, waists);
-                bool hasHand = AddAnchor(HandPixels, name, sprite, info, hands);
-                if (!hasWaist || !hasHand)
-                    Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)} 還沒量過{(hasWaist ? "" : "腰間")}{(!hasWaist && !hasHand ? "和" : "")}{(hasHand ? "" : "手")}的位置，這張圖時武器會停在上一張圖的位置（請 Claude 量）");
+                AddAnchor(WaistPixels, name, sprite, info, waists);  // 腰間功能已不用（2026-11-11 武器改由 B 做漂浮），新圖不再量腰
+                if (!AddAnchor(HandPixels, name, sprite, info, hands))
+                    Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)} 還沒量過手的位置（給 B 備用，請 Claude 量）");
 
                 if (name.EndsWith("idle")) animator.idleSprite = sprite;
                 else if (name.EndsWith("run2")) animator.runSprite2 = sprite;
