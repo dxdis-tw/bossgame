@@ -21,14 +21,14 @@ public class BowWeapon : MonoBehaviour
     [Tooltip("箭的圖（Arrow.png，箭頭朝上）")]
     public Sprite arrowSprite;
     [Tooltip("箭在遊戲裡的長度（單位）。角色身高約 1.5")]
-    public float arrowLength = 0.9f;
+    public float arrowLength = 0.8f;
 
     [Header("蓄力")]
     [Tooltip("拉滿弓要幾秒")]
     [Min(0.01f)] public float fullChargeTime = 0.8f;
     [Tooltip("拉弓時移動速度變成幾倍（0.4 = 原本的 40%）")]
     [Range(0f, 1f)] public float aimMoveSpeedMultiplier = 0.4f;
-    [Tooltip("搭在弦上的箭，拉滿時往後拉多少（單位）")]
+    [Tooltip("剛開始拉弓時，搭在弦上的箭比拉滿時前面多少（單位）。越拉越往後，拉滿時箭尾剛好在拉弦的手上")]
     public float nockPullDistance = 0.12f;
     [Tooltip("拉滿的那一下，搭在弦上的箭放大多少（提示「可以放了」）")]
     public float fullChargePop = 0.3f;
@@ -42,6 +42,10 @@ public class BowWeapon : MonoBehaviour
     public float minArrowSpeed = 16f;
     [Tooltip("拉滿弓的箭速（單位／秒）")]
     public float maxArrowSpeed = 30f;
+    [Tooltip("箭的重力（單位／秒²）。0 = 完全直線飛；越大越往下掉。箭越慢掉得越明顯：" +
+             "5 的時候，沒蓄力的箭大約飛 11 單位會掉到地上，拉滿的大約 20 單位，所以拉滿也代表射得比較遠。" +
+             "（11-17 使用者決定先用 0）")]
+    [Min(0f)] public float arrowGravity = 0f;
 
     [Header("節奏")]
     [Tooltip("射完後要等幾秒才能再拉弓。按住攻擊鍵的話，冷卻一結束就會自動開始拉")]
@@ -190,7 +194,7 @@ public class BowWeapon : MonoBehaviour
         Arrow.Spawn(arrowSprite, center, direction,
             Mathf.Lerp(minArrowSpeed, maxArrowSpeed, charge),
             Mathf.Lerp(minDamage, maxDamage, charge),
-            arrowLength, controller.gameObject, order);
+            arrowLength, controller.gameObject, order, arrowGravity);
 
         StopCharging();
         cooldownTimer = cooldown;
@@ -257,7 +261,8 @@ public class BowWeapon : MonoBehaviour
         float pop = popTimer > 0f ? 1f + fullChargePop * (popTimer / PopDuration) : 1f;
 
         float spriteLength = arrowSprite != null ? arrowSprite.bounds.size.y : 1f;
-        nockedArrow.transform.localPosition = new Vector3(nock.x + arrowLength * 0.5f - nockPullDistance * charge, nock.y, 0f);
+        // 拉弓圖畫的是拉滿的姿勢（手在臉頰旁）：剛開始拉時箭比較前面，越拉越往後，拉滿時箭尾剛好在手上
+        nockedArrow.transform.localPosition = new Vector3(nock.x + arrowLength * 0.5f + nockPullDistance * (1f - charge), nock.y, 0f);
         nockedArrow.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);  // 圖的箭頭朝上 → 轉成朝前
         nockedArrow.transform.localScale = Vector3.one * (arrowLength / spriteLength * pop);
 

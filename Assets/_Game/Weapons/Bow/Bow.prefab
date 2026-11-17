@@ -139,7 +139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BowWeapon
   arrowSprite: {fileID: 21300000, guid: b2867da9b7dce844b8806cb34beaa70c, type: 3}
-  arrowLength: 0.9
+  arrowLength: 0.8
   fullChargeTime: 0.8
   aimMoveSpeedMultiplier: 0.4
   nockPullDistance: 0.12
@@ -148,6 +148,7 @@ MonoBehaviour:
   maxDamage: 20
   minArrowSpeed: 16
   maxArrowSpeed: 30
+  arrowGravity: 0
   cooldown: 0.25
   followThroughTime: 0.12
 --- !u!114 &3668273788305539243

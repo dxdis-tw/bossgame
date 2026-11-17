@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 弓射出的箭（A 負責）。用程式直接生成，不需要 Prefab（寫法參考 Player/Testing/TestProjectile.cs）。
-///   - 往左或右水平飛
+///   - 往左或右水平射出，受一點重力往下掉（gravity），箭頭跟著飛行方向轉；箭越慢掉得越明顯
 ///   - 打到會受傷的東西（IDamageable，例如 C 的 Boss）→ 扣血，並發出 GameEvents.RaisePlayerDamageDealt 累積大招
 ///     （Boss 的 TakeDamage 不會自己發這個事件，所以由箭發）
 ///   - 不會打到玩家自己；跟子彈（實作 IParryable 的東西）、別的箭互相穿過
@@ -16,6 +16,7 @@ public class Arrow : MonoBehaviour
     const float StuckLifetime = 1f;
 
     float damage;
+    float gravity;
     GameObject owner;
     Rigidbody2D rb;
     Collider2D col;
@@ -32,8 +33,9 @@ public class Arrow : MonoBehaviour
     /// <param name="length">箭的長度（單位）</param>
     /// <param name="owner">射箭的人（玩家），箭不會打到他</param>
     /// <param name="sortingOrder">繪製順序</param>
+    /// <param name="gravity">往下的加速度（單位／秒²），0 = 完全直線飛</param>
     public static Arrow Spawn(Sprite sprite, Vector2 center, int direction, float speed, float damage,
-                              float length, GameObject owner, int sortingOrder)
+                              float length, GameObject owner, int sortingOrder, float gravity)
     {
         var go = new GameObject("Arrow（箭）");
         go.transform.position = center;
@@ -69,12 +71,26 @@ public class Arrow : MonoBehaviour
 
         var arrow = go.AddComponent<Arrow>();
         arrow.damage = damage;
+        arrow.gravity = Mathf.Max(0f, gravity);
         arrow.owner = owner;
         arrow.rb = rb;
         arrow.col = box;
 
         Destroy(go, MaxLifetime);
         return arrow;
+    }
+
+    /// <summary>
+    /// 重力：箭是 Kinematic（不受 Unity 的重力），所以自己每一格往下加速，
+    /// 再把箭頭轉向飛行方向（圖的箭頭朝上，所以角度要減 90）
+    /// </summary>
+    void FixedUpdate()
+    {
+        if (finished || gravity <= 0f) return;
+        Vector2 v = rb.linearVelocity;
+        v.y -= gravity * Time.fixedDeltaTime;
+        rb.linearVelocity = v;
+        rb.MoveRotation(Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
     }
 
     void OnTriggerEnter2D(Collider2D other)

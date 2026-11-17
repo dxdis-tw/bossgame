@@ -16,6 +16,7 @@ using UnityEngine;
 ///      - 空中的姿勢（Jump、Apex、Fall）：頭頂對齊站立時的頭頂高度 → 空中換圖時頭不會上下跳，
 ///        只有腳收起來或伸出去。不用最低點，因為空中最低點常常是斗篷尖，每張都不一樣
 ///   3. 用站立圖的身高算出 Pixels Per Unit，所有圖共用 → 換姿勢時角色不會忽大忽小
+///      （ChatGPT 把角色畫小的圖，可以在 PoseScale 指定放大倍率，例如拉弓圖 1.16）
 ///   4. 套用到 Player.prefab：Visual 換成站立圖、腳底對齊碰撞框底部、
 ///      掛上 PlayerAnimator 並依檔名（Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death/Shoot）放入各姿勢圖
 ///      （Shoot = 拉弓，另外依 ShootNockPixels 填「箭搭在弦上的位置」）
@@ -79,7 +80,17 @@ public static class WandererSpriteSetup
     /// </summary>
     static readonly Dictionary<string, (Vector2 pixel, float angle)> ShootNockPixels = new Dictionary<string, (Vector2 pixel, float angle)>
     {
-        // { "shoot", (new Vector2(0, 0), 0f) },  // 拉弓圖（Wanderer_Shoot.png）生好、量過再填
+        { "shoot", (new Vector2(573, 340), 0f) },  // 11-17：靠近臉頰的手，上下兩條弦在手指間交會的地方
+    };
+
+    /// <summary>
+    /// 手動指定某張圖要放大幾倍。一般不用填（所有圖共用站立圖算出來的 PPU）；
+    /// 但 ChatGPT 為了把東西塞進畫面而把角色畫小時（例如拉弓圖要放進整把弓），角色在遊戲裡會突然變小，這時才填。
+    /// 量法：比對眼睛到下巴、眉毛到下巴、兜帽頂到胸前扣環的長度，跟站立圖比。
+    /// </summary>
+    static readonly Dictionary<string, float> PoseScale = new Dictionary<string, float>
+    {
+        { "shoot", 1.16f },  // 11-17：拉弓圖的角色約只有站立圖的 86%（眼睛到下巴 60 vs 70、眉毛到下巴 70 vs 80）
     };
 
     /// <summary>
@@ -88,7 +99,7 @@ public static class WandererSpriteSetup
     /// </summary>
     static readonly Dictionary<string, float> HeadCenterXOverride = new Dictionary<string, float>
     {
-        // { "shoot", 0f },  // 拉弓圖生好、看弓尖有沒有比兜帽高再決定
+        { "shoot", 540f },  // 11-17：弓尖比兜帽高很多。兜帽＋臉的重心 543、用眼睛位置換算 538，取 540
     };
 
     struct ImageInfo
@@ -137,11 +148,18 @@ public static class WandererSpriteSetup
             foreach (var pair in HeadCenterXOverride)
                 if (lowerName.EndsWith(pair.Key)) { info.headCenterX = pair.Value; infos[i] = info; break; }
 
-            bool air = IsAirPose(info.path);
-            Vector2 pivot = Pivot(info, referenceHeight, air);
-            Apply(info, ppu, pivot);
+            // 角色畫得比較小的圖：PPU 除以倍率 → 遊戲裡放大回跟其他張一樣大
+            float scale = 1f;
+            foreach (var pair in PoseScale)
+                if (lowerName.EndsWith(pair.Key)) { scale = Mathf.Max(0.01f, pair.Value); break; }
+            float imagePpu = ppu / scale;
 
-            Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)}：PPU {ppu:F0}，Pivot ({pivot.x:F2}, {pivot.y:F2})，{(air ? "空中姿勢：頭頂對齊" : "地上姿勢：腳底對齊")}");
+            bool air = IsAirPose(info.path);
+            // 頭頂對齊用的「站立身高」也要換算成這張圖的像素
+            Vector2 pivot = Pivot(info, Mathf.RoundToInt(referenceHeight / scale), air);
+            Apply(info, imagePpu, pivot);
+
+            Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)}：PPU {imagePpu:F0}{(scale != 1f ? $"（放大 {scale:0.##} 倍）" : "")}，Pivot ({pivot.x:F2}, {pivot.y:F2})，{(air ? "空中姿勢：頭頂對齊" : "地上姿勢：腳底對齊")}");
             if (!info.hasTransparentCorners)
                 Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 的四個角不是透明的，可能沒有去背！請回 ChatGPT 要求透明背景。");
         }

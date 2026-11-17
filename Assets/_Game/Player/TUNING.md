@@ -116,13 +116,14 @@
 | Inspector 欄位 | 現在 | 做什麼 |
 |---|---|---|
 | Arrow Sprite | Arrow | 箭的圖（箭頭朝上的圖，程式會轉成朝前） |
-| Arrow Length | 0.9 | 箭的長度（角色身高約 1.5） |
+| Arrow Length | 0.8 | 箭的長度（角色身高約 1.5）。0.8 拉滿時箭頭剛好超出弓一點；調長箭頭會凸出弓很多 |
 | Full Charge Time | 0.8 | 拉滿弓要幾秒。調小比較快能射強箭 |
 | Aim Move Speed Multiplier | 0.4 | 拉弓時走路速度變幾倍（0 = 站著不能動，1 = 不減速） |
-| Nock Pull Distance | 0.12 | 搭在弦上的箭拉滿時往後拉多少 |
+| Nock Pull Distance | 0.12 | 剛開始拉時箭比拉滿時前面多少；越拉越往後，拉滿時箭尾剛好在拉弦的手上 |
 | Full Charge Pop | 0.3 | 拉滿那一下箭放大多少（提示可以放了） |
 | Min Damage / Max Damage | 5 / 20 | 沒蓄力／拉滿的傷害。參考：Boss 血量 300，子彈打玩家一發 15，反彈子彈打 Boss 22.5 |
 | Min Arrow Speed / Max Arrow Speed | 16 / 30 | 沒蓄力／拉滿的箭速 |
+| Arrow Gravity | 0 | 箭往下掉的程度。0 = 完全直線（11-17 使用者決定先用 0）；調大掉得更快。箭越慢掉越多：5 時弱箭約飛 11 單位落地、拉滿約 20 單位 |
 | Cooldown | 0.25 | 射完要等幾秒才能再拉。一直按住的話冷卻完會自動開始拉 |
 | Follow Through Time | 0.12 | 放箭後拉弓姿勢再留幾秒 |
 

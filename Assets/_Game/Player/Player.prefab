@@ -141,7 +141,7 @@ GameObject:
   - component: {fileID: 8123600064314596211}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -349,6 +349,8 @@ MonoBehaviour:
   dashSprite: {fileID: 0}
   parrySprite: {fileID: 0}
   deathSprite: {fileID: 0}
+  shootSprite: {fileID: 21300000, guid: 62d950e067e6a0f479eac001ba4e2e97, type: 3}
+  useFallSprite: 0
   useTakeoffSprite: 0
   useApexSprite: 0
   useLandSprite: 0
@@ -373,6 +375,14 @@ MonoBehaviour:
   parryPunch: 0.1
   parryPunchDuration: 0.1
   deathFallAngle: 85
+  shootNock:
+    sprite: {fileID: 21300000, guid: 62d950e067e6a0f479eac001ba4e2e97, type: 3}
+    uv: {x: 0.4569378, y: 0.72886765}
+    angle: 0
+  aimLeanBack: 4
+  recoilKick: 0.06
+  recoilSquash: 0.05
+  recoilDuration: 0.12
   crossfadeDuration: 0
   weaponFollowsBody: 0
   weaponMount: {fileID: 0}

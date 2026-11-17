@@ -85,8 +85,8 @@ public class TestTargetDummy : MonoBehaviour, IDamageable
             GUI.Label(new Rect(screen.x - 150, y - 50, 300, 60), text, style);
         }
 
-        // 左上角（TestAHelper 的血量下面）：大招累積
+        // 左上角（TestAHelper 的血量、按鍵說明、Boss 血量下面）：大招累積
         var left = new GUIStyle(style) { alignment = TextAnchor.UpperLeft };
-        GUI.Label(new Rect(20, 20 + style.fontSize * 3.5f, Screen.width, 40), $"大招累積（收到的傷害事件）：{totalDamageEvents:0.#}", left);
+        GUI.Label(new Rect(20, 20 + style.fontSize * 5.5f, Screen.width, 40), $"大招累積（收到的傷害事件）：{totalDamageEvents:0.#}", left);
     }
 }

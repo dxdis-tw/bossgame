@@ -131,6 +131,7 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 - 生出來如果還是有箭 → 說：`Remove the arrow. The bow is drawn with an empty string, no arrow at all.`
 - 弓的上端比兜帽高沒關係，Claude 會在整理工具手動指定頭的位置（`HeadCenterXOverride`）
 - 匯入時 Claude 要量：**拉弦那隻手捏住弦的位置**（`ShootNockPixels`，箭搭在這裡）
+- **2026-11-17 第一次就成功**（原檔 `全副武裝的荒野弓手.png`）：沒有箭、透明、亮度 85.8（跟 Run 一樣，不用調）。但角色被畫小了（約站立圖的 86%，ChatGPT 為了塞進整把弓）→ 整理工具 `PoseScale` 放大 1.16 倍；弓尖比兜帽高 → `HeadCenterXOverride` 540；搭箭位置 (573, 340)
 
 ## 常見問題
 
