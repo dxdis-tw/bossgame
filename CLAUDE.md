@@ -171,11 +171,23 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 待辦
 > **下次對話從這裡開始**（2026-11-17 整理）
 >
-> **現況**：A 排定的工作都完成並上傳了（最後一次 16:05 `191c7f6` 衝刺圖）：跳躍（空中只用一張圖、頂點懸停、上升圖調暗）、弓（第一版）、拉弓圖、衝刺圖。本機只剩這次整理的 `CLAUDE.md` 還沒上傳。
+> **現況**：A 排定的工作都完成並上傳了（最後一次 16:05 `191c7f6` 衝刺圖）：跳躍（空中只用一張圖、頂點懸停、上升圖調暗）、弓（第一版）、拉弓圖、衝刺圖。本機還沒上傳的只有：這次整理的 `CLAUDE.md`、新存的 `Player/Art/Wanderer/Tools~/measure_color.ps1`、`color_gain.ps1`（`Tools~` 不用 .meta）。
+>
+> **接手後先做**
+> 1. 說明要查什麼後，看 `git status`：上面三個檔案還沒傳的話，列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）
+> 2. 請使用者按 **Fetch origin**（不要 Pull），用 `git log HEAD..origin/main --stat` 看 B／C／D 有沒有新進度：**B 的刀、大劍攻擊**和 **C 的 Boss Prefab** 是最需要追的兩件
+> 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結、彈刀動畫給 B（B 同意後改 `TEAM_RULES.md` 分工表）
+> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要收回彈刀動畫或幫生攻擊圖；都還沒動 → 可選的死亡圖
+>
+> **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
+> - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
+> - `measure_color.ps1 -Paths @(圖1, 圖2…)`：量角色的亮度、對比、飽和、平均 RGB（alpha > 200 的像素）
+> - `color_gain.ps1 -InPath 原圖 -OutPath 輸出 -GainR r -GainG g -GainB b`：每個通道乘倍率（調暗用，倍率 = 目標平均 ÷ 這張平均）
+> - 疊圖預覽、量手、量臉的腳本沒存（每次需求不同），照「新圖的檢查清單」重寫；注意 PowerShell 5.1 讀不帶 BOM 的中文腳本會壞，要用 `[ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 檔案))`；`Measure` 是內建別名，函式不要取這個名字；`[string]$Out` 參數會跟 `$out` 變數撞名（不分大小寫）
 >
 > 11-17 的對話過程：跳躍覺得亮 → 上升圖調暗；試射弓「還行」；生拉弓圖（被畫小 → `PoseScale` 1.16）；箭長 0.8、修正搭箭方向；問箭要不要重力 → 做了功能但先設 0；在 Test_D 測選弓發現武器台是空的（Test_D 沒接選武器）→ Test_A 加「按 B 叫出 C 的 Boss」、`Player.prefab` 加 Tag Player；弓打真 Boss 正常；生衝刺圖（前傾改 0）。
 
-- [ ] 上傳這次整理的 `CLAUDE.md`
+- [ ] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`
 - [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結；(3) 彈刀動畫給 B（暫定）B 同不同意 → 同意後再改 `TEAM_RULES.md` 分工表
 - [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮由 A 收回彈刀動畫（武器畫進圖裡、刀和大劍各一張），或幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
 - [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
