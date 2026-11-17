@@ -45,7 +45,7 @@ public sealed class GameHud : MonoBehaviour
     const float MovementHintY = -411f;
     const float WeaponPromptPixels = 100f; // 與 CorridorWeaponSelection 的提示框高度一致（Screen.height - 100）
     Font font;
-    RectTransform canvas, movementHint;
+    RectTransform canvas, movementHint, gateArrow;
     Canvas rootCanvas;
     GameObject titlePanel, pausePanel, resultPanel, hud, testPanel, bossHud;
     Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, gatePrompt;
@@ -258,18 +258,19 @@ public sealed class GameHud : MonoBehaviour
         }
     }
 
-    /// <summary>走廊出口上方的提示：可以通過時顯示 THE ARENA »；還不行時，靠近才說明原因。</summary>
+    /// <summary>走廊出口上方的提示：可以通過時顯示 THE ARENA ＋往右的箭頭；還不行時，靠近才說明原因。</summary>
     void PlaceGatePrompt()
     {
         if (gatePrompt == null) return;
         var gate = flow.ArenaGate;
         bool visible = flow.State == GameFlowState.Corridor && gate != null && !flow.IsEnteringArena;
+        bool open = visible && gate.Status == CorridorArenaGate.GateStatus.Open;
         if (visible)
         {
             switch (gate.Status)
             {
                 case CorridorArenaGate.GateStatus.Open:
-                    gatePrompt.text = "THE ARENA   \u00BB"; gatePrompt.color = Gold; break;
+                    gatePrompt.text = "THE ARENA"; gatePrompt.color = Gold; break;
                 case CorridorArenaGate.GateStatus.NeedsWeapon:
                     gatePrompt.text = "CHOOSE A WEAPON FIRST"; gatePrompt.color = Paper; visible = gate.PlayerNear; break;
                 default:
@@ -280,6 +281,12 @@ public sealed class GameHud : MonoBehaviour
         if (visible && camera != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 canvas, camera.WorldToScreenPoint(gate.PromptAnchor), null, out var local))
             gatePrompt.rectTransform.anchoredPosition = local;   // 跟著出口在畫面上的位置
+        if (gateArrow != null)
+        {
+            gateArrow.gameObject.SetActive(open);
+            if (open) gateArrow.anchoredPosition = new Vector2(
+                gatePrompt.preferredWidth * .5f + 24f + 4f * Mathf.Sin(Time.unscaledTime * 4f), 1f);
+        }
         gatePrompt.gameObject.SetActive(visible);
     }
 
@@ -528,6 +535,19 @@ public sealed class GameHud : MonoBehaviour
         gatePrompt = Heading(hud.transform, "Arena Gate Prompt", "", 26, Gold, Vector2.zero, new Vector2(520, 40), TextAnchor.MiddleCenter);
         var promptShadow = gatePrompt.gameObject.AddComponent<Shadow>();
         promptShadow.effectColor = new Color(0f, 0f, 0f, .75f); promptShadow.effectDistance = new Vector2(2f, -2f);
+        // 字型裡的 » 太小，改用兩條細線畫兩個 > 箭頭（第二個淡一點），會往右輕輕擺動提示「往右走」。
+        gateArrow = Rect(gatePrompt.transform, "Arrow", Vector2.zero, new Vector2(30, 24));
+        for (int chevron = 0; chevron < 2; chevron++)
+            for (int half = 0; half < 2; half++)
+            {
+                var bar = Box(gateArrow, $"Chevron {chevron + 1} {(half == 0 ? "Upper" : "Lower")}", Gold,
+                    new Vector2(chevron * 11f - 5f, half == 0 ? 4f : -4f), new Vector2(15f, 3.5f));
+                bar.localRotation = Quaternion.Euler(0f, 0f, half == 0 ? -45f : 45f);
+                var image = bar.GetComponent<Image>();
+                image.color = new Color(Gold.r, Gold.g, Gold.b, chevron == 0 ? 1f : .5f);
+                var barShadow = bar.gameObject.AddComponent<Shadow>();
+                barShadow.effectColor = new Color(0f, 0f, 0f, .6f); barShadow.effectDistance = new Vector2(1.5f, -1.5f);
+            }
         gatePrompt.gameObject.SetActive(false);
 
         pausePanel = FullPanel("Pause Menu", new Color(.025f, .04f, .045f, .88f));
