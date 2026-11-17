@@ -25,13 +25,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5156420730818807324}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 1, w: 0}
   m_LocalPosition: {x: 0, y: 0.748, z: 0}
-  m_LocalScale: {x: 0.14322917, y: 0.14322917, z: 0.14322917}
+  m_LocalScale: {x: 0.1132292, y: 0.1332292, z: 0.1132292}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3946091217348974889}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 180}
 --- !u!212 &1899609866832493290
 SpriteRenderer:
   serializedVersion: 3
@@ -138,3 +138,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquippedWeapon
   displayName: GREATSWORD
+  distanceBehind: 0.85
+  hoverHeight: 0.15
+  followTime: 0.12
+  bobAmplitude: 0.08
+  bobFrequency: 1.2
