@@ -1,0 +1,159 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[DefaultExecutionOrder(100)]
+public sealed class UchigatanaParryVisual : MonoBehaviour
+{
+    const float ReadyDuration = 0.045f;
+    const float MinimumSlashDuration = 0.08f;
+    const float SheatheDuration = 0.18f;
+    const float FinishDuration = 3f;
+
+    enum Phase { Idle, Ready, Slash, Sheathe, Finish }
+
+    PlayerController player;
+    PlayerParry parry;
+    PlayerDash dash;
+    PlayerHealth health;
+    SpriteRenderer visual;
+    SpriteRenderer ghost;
+    SpriteRenderer pose;
+    SpriteRenderer[] floatingWeapon;
+    Sprite ready, slash, sheathe, finish;
+    Phase phase;
+    float elapsed;
+    bool wasParrying;
+    bool visualWasHidden, ghostWasHidden;
+    bool[] weaponWasHidden;
+
+    void Start()
+    {
+        player = GetComponentInParent<PlayerController>();
+        if (player == null || !player.TryGetComponent(out parry) ||
+            !player.TryGetComponent(out PlayerAnimator animator) || animator.visual == null)
+        {
+            enabled = false;
+            return;
+        }
+
+        player.TryGetComponent(out dash);
+        player.TryGetComponent(out health);
+        ready = Resources.Load<Sprite>("UchigatanaParry/Ready");
+        slash = Resources.Load<Sprite>("UchigatanaParry/Slash");
+        sheathe = Resources.Load<Sprite>("UchigatanaParry/Sheathe");
+        finish = Resources.Load<Sprite>("UchigatanaParry/Finish");
+        if (ready == null || slash == null || sheathe == null || finish == null)
+        {
+            Debug.LogWarning("打刀彈反影格未匯入，沿用原本的彈反外觀。", this);
+            enabled = false;
+            return;
+        }
+
+        floatingWeapon = GetComponentsInChildren<SpriteRenderer>(true);
+        weaponWasHidden = new bool[floatingWeapon.Length];
+        visual = animator.visual;
+        var ghostTransform = visual.transform.Find("Crossfade Ghost");
+        if (ghostTransform != null) ghost = ghostTransform.GetComponent<SpriteRenderer>();
+
+        var overlay = new GameObject("Uchigatana Parry Pose");
+        overlay.transform.SetParent(visual.transform, false);
+        pose = overlay.AddComponent<SpriteRenderer>();
+        pose.sharedMaterial = visual.sharedMaterial;
+        pose.sortingLayerID = visual.sortingLayerID;
+        pose.sortingOrder = visual.sortingOrder;
+        pose.enabled = false;
+    }
+
+    void LateUpdate()
+    {
+        if (pose == null || parry == null || player == null)
+        {
+            StopSequence();
+            return;
+        }
+
+        bool startedParry = parry.IsParrying && !wasParrying;
+        wasParrying = parry.IsParrying;
+        if (!parry.AllowParry || (health != null && health.IsDead) ||
+            (dash != null && dash.IsDashing))
+        {
+            StopSequence();
+            return;
+        }
+
+        if (startedParry)
+        {
+            if (phase == Phase.Idle) HideOriginalRenderers();
+            SetPhase(Phase.Ready, ready);
+            return;
+        }
+
+        elapsed += Time.deltaTime;
+        switch (phase)
+        {
+            case Phase.Ready when elapsed >= ReadyDuration:
+                SetPhase(Phase.Slash, slash);
+                break;
+            case Phase.Slash when elapsed >= MinimumSlashDuration && !parry.IsParrying:
+                SetPhase(Phase.Sheathe, sheathe);
+                break;
+            case Phase.Sheathe when elapsed >= SheatheDuration:
+                if (CanHoldFinish()) SetPhase(Phase.Finish, finish);
+                else StopSequence();
+                break;
+            case Phase.Finish when elapsed >= FinishDuration || !CanHoldFinish():
+                StopSequence();
+                break;
+        }
+    }
+
+    bool CanHoldFinish()
+    {
+        return player.IsGrounded && Mathf.Abs(player.MoveInput) <= 0.01f &&
+            !(Mouse.current?.leftButton.wasPressedThisFrame ?? false);
+    }
+
+    void SetPhase(Phase next, Sprite sprite)
+    {
+        phase = next;
+        elapsed = 0f;
+        pose.sprite = sprite;
+        pose.flipX = visual.flipX;
+        pose.flipY = visual.flipY;
+        pose.enabled = true;
+    }
+
+    void HideOriginalRenderers()
+    {
+        visualWasHidden = visual.forceRenderingOff;
+        visual.forceRenderingOff = true;
+        if (ghost != null)
+        {
+            ghostWasHidden = ghost.forceRenderingOff;
+            ghost.forceRenderingOff = true;
+        }
+        for (int i = 0; i < floatingWeapon.Length; i++)
+        {
+            weaponWasHidden[i] = floatingWeapon[i].forceRenderingOff;
+            floatingWeapon[i].forceRenderingOff = true;
+        }
+    }
+
+    void StopSequence()
+    {
+        if (phase == Phase.Idle) return;
+        phase = Phase.Idle;
+        if (pose != null) pose.enabled = false;
+        if (visual != null) visual.forceRenderingOff = visualWasHidden;
+        if (ghost != null) ghost.forceRenderingOff = ghostWasHidden;
+        for (int i = 0; i < floatingWeapon.Length; i++)
+            if (floatingWeapon[i] != null) floatingWeapon[i].forceRenderingOff = weaponWasHidden[i];
+    }
+
+    void OnDisable() => StopSequence();
+
+    void OnDestroy()
+    {
+        if (pose != null) Destroy(pose.gameObject);
+    }
+}

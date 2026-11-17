@@ -138,6 +138,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquippedWeapon
   displayName: UCHIGATANA
+  useUchigatanaParryVisual: 1
   distanceBehind: 0.85
   hoverHeight: 0.15
   followTime: 0.12

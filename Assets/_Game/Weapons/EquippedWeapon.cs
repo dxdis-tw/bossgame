@@ -12,6 +12,8 @@ public sealed class EquippedWeapon : MonoBehaviour
     [SerializeField, Min(0)] float bobAmplitude = .08f;
     [SerializeField, Min(0)] float bobFrequency = 1.2f;
 
+    [SerializeField] bool useUchigatanaParryVisual;
+
     PlayerController player;
     Transform mount;
     Vector3 originalPosition, originalScale;
@@ -25,6 +27,7 @@ public sealed class EquippedWeapon : MonoBehaviour
         mount = transform.parent;
         originalPosition = transform.localPosition;
         originalScale = transform.localScale;
+        if (useUchigatanaParryVisual && player != null) gameObject.AddComponent<UchigatanaParryVisual>();
     }
 
     void LateUpdate()

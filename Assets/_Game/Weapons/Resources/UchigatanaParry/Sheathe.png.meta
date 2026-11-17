@@ -1,0 +1,782 @@
+fileFormatVersion: 2
+guid: 1f7f94a4ff5801e47bb4afb412d18e87
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2731108800147562281
+    second: Sheathe_0
+  - first:
+      213: 5966961707532487846
+    second: Sheathe_1
+  - first:
+      213: -7031612404794966908
+    second: Sheathe_2
+  - first:
+      213: 7197416077653919618
+    second: Sheathe_3
+  - first:
+      213: 786652885594188026
+    second: Sheathe_4
+  - first:
+      213: -8663040752920514197
+    second: Sheathe_5
+  - first:
+      213: 845609815113411843
+    second: Sheathe_6
+  - first:
+      213: -4233660658773516527
+    second: Sheathe_7
+  - first:
+      213: 1693291623463495060
+    second: Sheathe_8
+  - first:
+      213: -6101409556134142896
+    second: Sheathe_9
+  - first:
+      213: 3831550902848400340
+    second: Sheathe_10
+  - first:
+      213: -8449503477200295048
+    second: Sheathe_11
+  - first:
+      213: -247567533632162485
+    second: Sheathe_12
+  - first:
+      213: -928100439116400100
+    second: Sheathe_13
+  - first:
+      213: -5519503955378127972
+    second: Sheathe_14
+  - first:
+      213: 3253008269490740730
+    second: Sheathe_15
+  - first:
+      213: 1526653291536999724
+    second: Sheathe_16
+  - first:
+      213: -8378289191062228355
+    second: Sheathe_17
+  - first:
+      213: -2015590602176274404
+    second: Sheathe_18
+  - first:
+      213: 4040559201723367203
+    second: Sheathe_19
+  - first:
+      213: -2634496830805372424
+    second: Sheathe_20
+  - first:
+      213: 2900293067107150963
+    second: Sheathe_21
+  - first:
+      213: -2934862296567654351
+    second: Sheathe_22
+  - first:
+      213: -8924884939548583026
+    second: Sheathe_23
+  - first:
+      213: -7648201723376958312
+    second: Sheathe_24
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.6217448, y: 0.18652344}
+  spritePixelsToUnits: 550
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Sheathe_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 31
+        width: 1536
+        height: 993
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d0e24c2407291ad0800000000000000
+      internalID: -2731108800147562281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 551
+        width: 5
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ac05d50f08eec250800000000000000
+      internalID: 5966961707532487846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_2
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 177
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48c37fdd5c1ba6e90800000000000000
+      internalID: -7031612404794966908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_3
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 166
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2874f310acb52e360800000000000000
+      internalID: 7197416077653919618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_4
+      rect:
+        serializedVersion: 2
+        x: 634
+        y: 178
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af8a06fa1a0caea00800000000000000
+      internalID: 786652885594188026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_5
+      rect:
+        serializedVersion: 2
+        x: 842
+        y: 171
+        width: 21
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b61b07f7552b6c780800000000000000
+      internalID: -8663040752920514197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_6
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 181
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30d2b6885a53cbb00800000000000000
+      internalID: 845609815113411843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_7
+      rect:
+        serializedVersion: 2
+        x: 916
+        y: 173
+        width: 13
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11f124ecf040f35c0800000000000000
+      internalID: -4233660658773516527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_8
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 167
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 495afa592c7cf7710800000000000000
+      internalID: 1693291623463495060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_9
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 159
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05c5379d550735ba0800000000000000
+      internalID: -6101409556134142896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_10
+      rect:
+        serializedVersion: 2
+        x: 861
+        y: 167
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4db2b17ee376c2530800000000000000
+      internalID: 3831550902848400340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_11
+      rect:
+        serializedVersion: 2
+        x: 856
+        y: 144
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87b6c09da555dba80800000000000000
+      internalID: -8449503477200295048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_12
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 77
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b457febc3a6709cf0800000000000000
+      internalID: -247567533632162485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_13
+      rect:
+        serializedVersion: 2
+        x: 582
+        y: 99
+        width: 23
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1a35926199be13f0800000000000000
+      internalID: -928100439116400100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_14
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 95
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9bb25b6568c663b0800000000000000
+      internalID: -5519503955378127972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_15
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 77
+        width: 9
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afd576239c1052d20800000000000000
+      internalID: 3253008269490740730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_16
+      rect:
+        serializedVersion: 2
+        x: 486
+        y: 79
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c256e318413cf2510800000000000000
+      internalID: 1526653291536999724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_17
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 63
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d72bd3dee565abb80800000000000000
+      internalID: -8378289191062228355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_18
+      rect:
+        serializedVersion: 2
+        x: 452
+        y: 55
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c10eaa0c60f2704e0800000000000000
+      internalID: -2015590602176274404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_19
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 49
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32f38a8af23f21830800000000000000
+      internalID: 4040559201723367203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_20
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 44
+        width: 27
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f114fd2713607bd0800000000000000
+      internalID: -2634496830805372424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_21
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 55
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37c23799d29ef3820800000000000000
+      internalID: 2900293067107150963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_22
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 47
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 138d5647a464547d0800000000000000
+      internalID: -2934862296567654351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_23
+      rect:
+        serializedVersion: 2
+        x: 1102
+        y: 39
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8b19fcfe60742480800000000000000
+      internalID: -8924884939548583026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sheathe_24
+      rect:
+        serializedVersion: 2
+        x: 1056
+        y: 13
+        width: 33
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8940693fd012cd590800000000000000
+      internalID: -7648201723376958312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Sheathe_0: -2731108800147562281
+      Sheathe_1: 5966961707532487846
+      Sheathe_10: 3831550902848400340
+      Sheathe_11: -8449503477200295048
+      Sheathe_12: -247567533632162485
+      Sheathe_13: -928100439116400100
+      Sheathe_14: -5519503955378127972
+      Sheathe_15: 3253008269490740730
+      Sheathe_16: 1526653291536999724
+      Sheathe_17: -8378289191062228355
+      Sheathe_18: -2015590602176274404
+      Sheathe_19: 4040559201723367203
+      Sheathe_2: -7031612404794966908
+      Sheathe_20: -2634496830805372424
+      Sheathe_21: 2900293067107150963
+      Sheathe_22: -2934862296567654351
+      Sheathe_23: -8924884939548583026
+      Sheathe_24: -7648201723376958312
+      Sheathe_3: 7197416077653919618
+      Sheathe_4: 786652885594188026
+      Sheathe_5: -8663040752920514197
+      Sheathe_6: 845609815113411843
+      Sheathe_7: -4233660658773516527
+      Sheathe_8: 1693291623463495060
+      Sheathe_9: -6101409556134142896
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
