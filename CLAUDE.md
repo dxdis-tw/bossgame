@@ -110,7 +110,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Takeoff | ✅（手 830,322 / -30）。使用者自己重生、覺得比較好的版本（透明背景）；第一版「躍起瞬間的披風旅者.png」是白底、Claude 去背過，已被取代 | 躍起瞬間的旅者少女.png |
 | Apex | ✅（手 960,597 / -120） | 凌空跃起的女剑客.png |
 | Parry | **11-11 改由 B 負責（暫定）**：彈刀動畫交給 B（使用者覺得 A 事情太多，A 全權負責弓）。A 的彈刀判定（`PlayerParry`）不變；B 可讀 `PlayerParry.IsParrying`／`GameEvents.PlayerParried`。B 若生了彈刀圖要給 A 接進 `PlayerAnimator.parrySprite`，或要手的位置，再配合。（討論過的做法：武器畫進圖裡、刀和大劍各一張，跟攻擊第幾段無關、只看手上的武器） | |
-| Dash | 可砍（只顯示 0.15 秒，現在借上升圖＋拉長就夠）；美術週有空再生 | |
+| Dash | ✅ **11-17 已複製進專案**（使用者弓做完有空就生了）：透明、亮度 81.5 不用調、臉的大小跟 Idle 一樣不用放大；辮子跟兜帽一樣高 → `HeadCenterXOverride` 1060；手 (440, 625) / 100。scratchpad 模擬：程式的衝刺前傾 10° 會讓後腳浮起來 → `dashLeanAngle` 改 0（Prefab 和預設值），拉長 15% 保留。使用者已按整理選單、試過回報 OK | 疾行中的荒原斗士.png |
 | Death | 可砍（現在站立圖往前倒 85° 堪用）；美術週有空再生（PROMPTS.md 還沒有這張的 `<POSE>`，要新寫） | |
 | Shoot | ✅ **11-17 已複製進專案**（拉弓姿勢、弓畫在圖裡、沒有箭，PROMPTS.md 步驟 6）。亮度 85.8 不用調；角色被畫小（約 86%）→ `WandererSpriteSetup.PoseScale` 放大 1.16；弓尖比兜帽高 → `HeadCenterXOverride` 540；搭箭 `ShootNockPixels` (573, 340)。scratchpad 模擬過：大小、頭的位置跟 Idle 對得上，箭架在握弓的手上 → 箭長改 0.8。另修 `BowWeapon` 箭的拉動方向（剛拉時在前、拉滿時箭尾在手上）。使用者已按整理選單、試射回報「還行」。**11-17 箭加重力功能**（使用者問「箭是不是要有重力」），但**使用者決定先設 0（直線）**，程式預設和 Prefab 都是 0；想要時改 `BowWeapon.arrowGravity`（建議 5（Arrow 是 Kinematic，在 `FixedUpdate` 自己加速並把箭頭轉向飛行方向；0 = 直線），弱箭約 11 單位落地、拉滿約 20 單位 → 蓄力也等於射程 | 全副武裝的荒野弓手.png |
 | Hurt（可選） | 想做「受傷姿勢」時再生，`PlayerAnimator` 也要加狀態 | |
@@ -151,7 +151,9 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
 
-## 隊友狀態（最後檢查：2026-11-17 14:48 的 Pull）
+## 隊友狀態（最後檢查：2026-11-17 15:50 的 Pull）
+- **11-17 15:50 A 上傳 `8a2b6bd`（拉弓圖、Player Tag、Test_A 按 B 叫 Boss…）＋合併 D 的 3 筆**（雲端 Claude）：走廊改成**往右走進出口就開戰**（新 `Core/CorridorArenaGate.cs`、`GameFlowController` 加 56 行、Main／Test_D 有改），拿掉 BEFORE THE FIGHT 視窗；出口提示箭頭改線條擺動。只動 D 的檔案，沒有衝突。
+- **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看
 - **11-17 B 上傳「武器選擇」（9fe1eea）**：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動，新欄位 distanceBehind／hoverHeight／followTime／bobAmplitude／bobFrequency）；`CorridorWeaponSelection` 武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（選單「套用入鞘打刀」，只動 Uchigatana）＋`art/UchigatanaSheathed.png`。他也改了舊位置的 Bow.prefab（Visual 縮成 0.0971875＋漂浮數值），A 已先抄進 `Weapons/Bow/Bow.prefab` 再上傳，Git 自動合併成功。**仍然沒有攻擊／扣血程式**。
 - 合併時的做法（下次遇到「隊友改了 A 搬走的檔案」可照做）：先用 `git diff HEAD origin/main -- <舊路徑>` 看隊友改了什麼 → 抄進新位置的檔案 → 自己新增的段落不要放在隊友也有改的地方（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push
 

@@ -346,7 +346,7 @@ MonoBehaviour:
   apexSprite: {fileID: 21300000, guid: 00f1aaa7558c94140b21db303f452785, type: 3}
   fallSprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
   landSprite: {fileID: 21300000, guid: b97f07389794de549948d23628e07ed0, type: 3}
-  dashSprite: {fileID: 0}
+  dashSprite: {fileID: 21300000, guid: 66ff472146f708c40a141dd6cddd7029, type: 3}
   parrySprite: {fileID: 0}
   deathSprite: {fileID: 0}
   shootSprite: {fileID: 21300000, guid: 62d950e067e6a0f479eac001ba4e2e97, type: 3}
@@ -371,7 +371,7 @@ MonoBehaviour:
   landSquash: 0.15
   landDuration: 0.12
   dashStretch: 0.15
-  dashLeanAngle: 10
+  dashLeanAngle: 0
   parryPunch: 0.1
   parryPunchDuration: 0.1
   deathFallAngle: 85
@@ -410,6 +410,9 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: 00f1aaa7558c94140b21db303f452785, type: 3}
     uv: {x: 0.76555026, y: 0.52392346}
     angle: -120
+  - sprite: {fileID: 21300000, guid: 66ff472146f708c40a141dd6cddd7029, type: 3}
+    uv: {x: 0.3508772, y: 0.5015949}
+    angle: 100
   - sprite: {fileID: 21300000, guid: bb9cb53c8ab5e7a49bec225ae8309fcc, type: 3}
     uv: {x: 0.72727275, y: 0.6371611}
     angle: -140

@@ -154,8 +154,8 @@ public class PlayerAnimator : MonoBehaviour
     [Header("衝刺")]
     [Tooltip("衝刺時橫向拉長的比例")]
     public float dashStretch = 0.15f;
-    [Tooltip("衝刺時往前傾的角度")]
-    public float dashLeanAngle = 10f;
+    [Tooltip("衝刺時往前傾的角度。有衝刺圖（身體本來就壓低）時建議 0：圖以腳底為中心轉，傾斜會讓後腳浮起來（11-17 起 0）")]
+    public float dashLeanAngle = 0f;
 
     [Header("彈刀")]
     [Tooltip("按下彈刀瞬間放大的比例")]

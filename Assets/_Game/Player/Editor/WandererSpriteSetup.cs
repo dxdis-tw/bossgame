@@ -72,6 +72,7 @@ public static class WandererSpriteSetup
         { "land", (new Vector2(935, 650), -120f) },  // 撐在膝蓋上的手，刀往前下方
         { "takeoff", (new Vector2(830, 322), -30f) },  // 起跳時收在胸前的拳頭，刀往前上舉
         { "apex", (new Vector2(960, 597), -120f) },    // 最高點往前張開的手，刀往前下方
+        { "dash", (new Vector2(440, 625), 100f) },     // 11-17 衝刺：看得到的那隻手往後甩，刀往後
     };
 
     /// <summary>
@@ -100,6 +101,7 @@ public static class WandererSpriteSetup
     static readonly Dictionary<string, float> HeadCenterXOverride = new Dictionary<string, float>
     {
         { "shoot", 540f },  // 11-17：弓尖比兜帽高很多。兜帽＋臉的重心 543、用眼睛位置換算 538，取 540
+        { "dash", 1060f },  // 11-17：往後飛的辮子跟兜帽一樣高，自動算會偏到 979。兜帽＋臉的重心 1046、眼睛換算 1073，取 1060
     };
 
     struct ImageInfo

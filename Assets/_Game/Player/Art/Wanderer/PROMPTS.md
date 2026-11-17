@@ -113,6 +113,13 @@ Change ONLY the pose to: rising in a simple, natural jump (NOT a tuck jump, knee
 Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no dust, no motion lines, no text, one character only.
 ```
 
+## 衝刺（Dash）紀錄
+
+- **2026-11-17 第一次就成功**（原檔 `疾行中的荒原斗士.png`）：用步驟 2 的範本＋上表 Dash 的 `<POSE>`，另外加了 `SAME HEAD SIZE`、`no dust, no motion lines, no speed effects`
+- 透明、亮度 81.5（介於 Idle 79 和 Run 85，不用調）、臉的大小跟站立一樣（不用放大）
+- 往後飛的辮子跟兜帽一樣高 → `HeadCenterXOverride` 1060；手 (440, 625)
+- 程式的衝刺前傾改 0（圖本身已壓低，再傾斜後腳會浮起來）
+
 ## 步驟 6：拉弓（2026-11-11，弓改由 A 做）
 
 > 弓不漂浮，只在射箭時出現：角色換成這張拉弓圖，弓直接畫在圖裡。

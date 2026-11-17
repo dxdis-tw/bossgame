@@ -89,7 +89,7 @@
 | 落地 | Land Squash | 0.15 | 落地壓扁多少 |
 | | Land Duration | 0.12 | 落地壓扁（和蹲姿圖）持續幾秒：調大蹲比較久，調小站起來比較快 |
 | 衝刺 | Dash Stretch | 0.15 | 衝刺時橫向拉長多少 |
-| | Dash Lean Angle | 10 | 衝刺前傾幾度 |
+| | Dash Lean Angle | 0 | 衝刺前傾幾度。11-17 有衝刺圖後改 0（圖本身已壓低；傾斜會讓後腳浮起來） |
 | 彈刀 | Parry Punch | 0.1 | 按彈刀時角色放大多少（有打擊感） |
 | | Parry Punch Duration | 0.1 | 放大恢復要幾秒 |
 | 死亡 | Death Fall Angle | 85 | 死掉往前倒幾度（90 = 躺平） |
