@@ -280,7 +280,13 @@ public sealed class GameHud : MonoBehaviour
         var camera = Camera.main;
         if (visible && camera != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 canvas, camera.WorldToScreenPoint(gate.PromptAnchor), null, out var local))
-            gatePrompt.rectTransform.anchoredPosition = local;   // 跟著出口在畫面上的位置
+        {
+            // 跟著出口在畫面上的位置；出口貼近畫面右緣，字太長時往左推，整行（含箭頭）都留在畫面內。
+            float textHalf = gatePrompt.preferredWidth * .5f, margin = 28f, arrowRoom = open ? 64f : 0f;
+            float limit = canvas.rect.width * .5f;
+            local.x = Mathf.Clamp(local.x, -limit + textHalf + margin, limit - textHalf - arrowRoom - margin);
+            gatePrompt.rectTransform.anchoredPosition = local;
+        }
         if (gateArrow != null)
         {
             gateArrow.gameObject.SetActive(open);
