@@ -31,11 +31,32 @@ public sealed class CorridorWeaponSelection : MonoBehaviour
             var display = new GameObject("Weapon Display " + names[i]);
             display.transform.SetParent(transform, false);
             display.transform.position = slots[i].position + Vector3.up * .7f;
-            var renderer = display.AddComponent<SpriteRenderer>();
-            renderer.sprite = displaySprites != null && i < displaySprites.Length ? displaySprites[i] : null;
-            renderer.sortingOrder = 15;
-            if (renderer.sprite != null)
-                display.transform.localScale = Vector3.one * (1.7f / renderer.sprite.bounds.size.y);
+            var prefab = weaponPrefabs != null && i < weaponPrefabs.Length ? weaponPrefabs[i] : null;
+            var visual = prefab != null ? prefab.transform.Find("Visual") : null;
+            var source = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+            if (source != null)
+            {
+                display.transform.localScale = prefab.transform.localScale;
+                var artwork = new GameObject("Visual");
+                artwork.transform.SetParent(display.transform, false);
+                artwork.transform.localRotation = visual.localRotation;
+                artwork.transform.localScale = visual.localScale;
+                var renderer = artwork.AddComponent<SpriteRenderer>();
+                renderer.sprite = source.sprite;
+                renderer.sharedMaterial = source.sharedMaterial;
+                renderer.color = source.color;
+                renderer.flipX = source.flipX;
+                renderer.flipY = source.flipY;
+                renderer.sortingOrder = 15;
+            }
+            else
+            {
+                var renderer = display.AddComponent<SpriteRenderer>();
+                renderer.sprite = displaySprites != null && i < displaySprites.Length ? displaySprites[i] : null;
+                renderer.sortingOrder = 15;
+                if (renderer.sprite != null)
+                    display.transform.localScale = Vector3.one * (1.7f / renderer.sprite.bounds.size.y);
+            }
         }
     }
 

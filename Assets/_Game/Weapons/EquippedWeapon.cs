@@ -1,28 +1,59 @@
 using UnityEngine;
 
-/// <summary>武器外觀與面向；攻擊功能可在同一個 Prefab 上擴充。</summary>
+/// <summary>裝備在 WeaponMount 下的武器懸浮外觀。</summary>
 public sealed class EquippedWeapon : MonoBehaviour
 {
     [Tooltip("顯示於選武器提示的名稱")]
     public string displayName;
+
+    [SerializeField, Min(0)] float distanceBehind = .85f;
+    [SerializeField, Min(0)] float hoverHeight = .15f;
+    [SerializeField, Min(.01f)] float followTime = .12f;
+    [SerializeField, Min(0)] float bobAmplitude = .08f;
+    [SerializeField, Min(0)] float bobFrequency = 1.2f;
+
     PlayerController player;
+    Transform mount;
     Vector3 originalPosition, originalScale;
+    Vector3 followPosition, followVelocity, previousPlayerPosition;
+    float hoverTime;
+    bool initialized;
 
     void Awake()
     {
         player = GetComponentInParent<PlayerController>();
+        mount = transform.parent;
         originalPosition = transform.localPosition;
         originalScale = transform.localScale;
     }
 
     void LateUpdate()
     {
-        if (player == null) return;
+        if (player == null || mount == null) return;
+
         int facing = player.FacingDirection;
-        // WeaponMount 位於玩家右側；只移動自己的外觀，不修改玩家 Prefab。
-        float correction = facing < 0 ? -2f * transform.parent.localPosition.x : 0f;
-        transform.localPosition = new Vector3(originalPosition.x * facing + correction,
-            originalPosition.y, originalPosition.z);
+        Vector3 playerPosition = player.transform.position;
+        Vector3 target = mount.TransformPoint(originalPosition);
+        target.x = playerPosition.x - facing * distanceBehind;
+        target.y += hoverHeight;
+
+        if (!initialized || (playerPosition - previousPlayerPosition).sqrMagnitude > 9f)
+        {
+            followPosition = target;
+            followVelocity = Vector3.zero;
+            initialized = true;
+        }
+        else if (Time.deltaTime > 0f)
+        {
+            followPosition = Vector3.SmoothDamp(followPosition, target, ref followVelocity, followTime);
+            // 限制拖尾距離，衝刺時也不讓武器落後太遠。
+            followPosition = target + Vector3.ClampMagnitude(followPosition - target, 1.8f);
+        }
+
+        previousPlayerPosition = playerPosition;
+        hoverTime += Time.deltaTime;
+        float bob = Mathf.Sin(hoverTime * bobFrequency * 2f * Mathf.PI) * bobAmplitude;
+        transform.position = followPosition + Vector3.up * bob;
         transform.localScale = new Vector3(originalScale.x * facing, originalScale.y, originalScale.z);
     }
 }

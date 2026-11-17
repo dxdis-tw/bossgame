@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.1171875, y: 0.1171875, z: 0.1171875}
+  m_LocalScale: {x: 0.0971875, y: 0.0971875, z: 0.0971875}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3940704466189056515}
@@ -138,3 +138,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquippedWeapon
   displayName: BOW
+  distanceBehind: 0.85
+  hoverHeight: 0.15
+  followTime: 0.12
+  bobAmplitude: 0.08
+  bobFrequency: 1.2
