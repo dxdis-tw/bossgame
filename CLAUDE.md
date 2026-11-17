@@ -65,7 +65,7 @@
 - `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，動子物件 `Visual`；遊戲執行時也把 `WeaponMount` 移到目前這張圖的手上（見下方「武器跟著手」）。
   - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
   - **11-11 使用者覺得換圖感太明顯**（一秒換 6 次圖；蹬地、落地各只 0.1 秒像閃一下；每張 AI 圖的斗篷、辮子方向都不同）→ 加了 `useTakeoffSprite`／`useApexSprite`／`useFallSprite`／`useLandSprite`，**預設都關＝整個空中只用新版 Jump 一張圖**（使用者試過上升 → 下落兩張還是怪，決定只用一張），其他靠拉伸、前傾、落地壓扁。圖都還在，勾起來就恢復。對齊沒問題（scratchpad 疊圖檢查過）
-  - 狀態優先序：Death > Dash > Parry > 空中（Takeoff > Apex／Jump／Fall）> Land > Run > Idle
+  - 狀態優先序：Death > Dash > Parry > Aim（拉弓，11-17）> 空中（Takeoff > Apex／Jump／Fall）> Land > Run > Idle
   - 缺圖：Takeoff→Jump；沒 Apex 就直接分上升／下落；Fall→Apex→Jump；Land 沒圖就只壓扁；其他→Idle
   - **11-11 使用者決定不要換圖淡化**：`crossfadeDuration` 預設和 Prefab 都改 0（Test_A 的覆寫也拿掉了）。缺 Dash／Parry／Death 圖時，在空中借 Jump、在地上借 Idle（以前一律借 Idle，空中衝刺會突然站直）
   - （淡化功能還在，`crossfadeDuration` > 0 才會作用）換圖**交叉淡化**：遊戲執行時在 Visual 底下建子物件 `Crossfade Ghost`（sortingOrder 11，夾在角色 10 和 B 的武器 12 中間），顯示舊圖並淡掉，顏色跟著主圖。Dash／Parry／Death 和跑步兩張輪流**不淡化**（要立刻看得出來／會糊）
@@ -81,20 +81,15 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
   └ WeaponMount（0.65, 0.2，scale 1；B 的武器掛這裡）
 ```
 - **2026-11-11 B 的決定：武器平常漂浮在角色身後，攻擊時才顯現（參考《鳴潮》）。武器的動畫（漂浮、跟隨、顯現、攻擊、刀光）全部由 B 做。** A 只提供 `WeaponMount`（固定 0.65, 0.2、跟著角色翻面）；B 需要的話，可以把 `HandPixels` 量好的每張圖手的位置給他。下面的「腰間／手」功能保持**關閉**，B 確定用不到再刪。漂浮預覽：`下載/刀預覽_漂浮在身後.png`（scratchpad `preview_sword.ps1 -Mode float`）。**這是 B 的工作，A 不用替他規劃或追問細節**（使用者 11-11 指示）。
-- （較早）**武器掛點：平常在腰間、攻擊時在手上**（2026-11-10 使用者看預覽後覺得腰間不錯；拿在手上跑跳很怪、背在背上被兜帽斗篷擋住）。功能做好但**預設關閉**（使用者選擇「開關關著上 main」而不是開 branch）。
-  - `PlayerAnimator.weaponFollowsBody`（**預設 false**；舊名 weaponFollowsHand 故意沒用 FormerlySerializedAs，讓 Prefab 裡舊的 `weaponFollowsHand: 1` 被忽略）。關閉時 WeaponMount 每格回到 Prefab 位置，跟以前完全一樣、D 的測試也會過。打開時：遊戲執行時 `WeaponMount` 每格移到目前這張圖的 `waistPoints`（平常）或 `handPoints`（`WeaponInHand == true`），用 `Visual.TransformPoint`（含拉伸／傾斜／翻面），旋轉 = Visual 旋轉 + 該姿勢角度，換圖或腰↔手以 `handFollowSpeed` 30 平滑（腰→手像拔刀）。
-  - **`PlayerAnimator.WeaponInHand`** 是給 B 攻擊程式的介面：攻擊開始設 true、結束設 false。
-  - 位置表在 `WandererSpriteSetup.cs`：`WaistPixels`（刀柄中間在肚子前，角度 110～115 = 刀鞘往後）、`HandPixels`（前手，Idle -140、Run／Run2／Jump -30、Fall -140）。像素、左上原點、key = 檔名結尾，整理選單換算成 0～1 填入。角度 0 = 刀尖朝上、負 = 往前倒、正 = 往後倒。
-  - **Prefab 上存的 WeaponMount 一定維持 (0.65, 0.2)**：D 的 `Core/Editor/DIntegrationTools.cs:210` 在編輯器檢查這個值，不對會丟例外。
-  - D 的執行中測試 `UI/Testing/DIntegrationSmokeTests.cs` 原本寫死往左走後掛點在 (-0.65, 0.2)；**D 已在 11-11 放寬**（c6edbcd）：只檢查掛點在面向那一側、lossyScale 大小 1。
-  - 預覽工具（scratchpad `tools/`）：`preview_sword.ps1 -Mode grid／final／carry`（合成角色＋刀挑角度）、`make_sheathed.ps1`（用 B 的 `Uchigatana.png` 刀柄＋`Saya.png` 刀鞘 ×0.72 合成 `Uchigatana_Sheathed.png`，畫布和基準點跟原刀圖一樣）、`check_saya.ps1`（證明直接疊刀鞘會露出刀身）、`mark_hands.ps1`。
-  - **給 B 的建議**（已給使用者轉傳）：`Uchigatana.prefab` 的 Visual Scale 0.0729（0.104 × 0.7）、Position y 0.381（0.544 × 0.7）、Order 維持 12（腰間在近側，畫在角色前面）；平常 sprite 用 `Uchigatana_Sheathed.png`，攻擊時換回 `Uchigatana.png` 並設 `WeaponInHand`；刪 `EquippedWeapon.LateUpdate`。
+- （較早，**預設關閉、B 改成漂浮後用不到**）武器掛點跟著腰間／手：PlayerAnimator.weaponFollowsBody（預設 false，關閉時 WeaponMount 每格回到 Prefab 位置）、WeaponInHand、waistPoints／handPoints（位置表在 WandererSpriteSetup.cs 的 WaistPixels／HandPixels，像素、左上原點、key = 檔名結尾；角度 0 = 刀尖朝上、負 = 往前倒）。確定沒用可刪。HandPixels 仍照常量（B 要手的位置時可以給）。
+  - **Prefab 上存的 WeaponMount 一定維持 (0.65, 0.2)**：D 的 Core/Editor/DIntegrationTools.cs 在編輯器檢查這個值，不對會丟例外；D 的執行中測試只檢查掛點在面向那一側、lossyScale 大小 1。
 - 換圖只改 `Visual`，**不要拉伸根物件**。D 已把這個 Prefab 接進 Main／Test_D（保留 Prefab 連結）。
 
 ### 美術：流浪女劍客（ChatGPT 生圖）
 - 造型：灰斗篷、兜帽、長辮子、暗紅圍巾、空手（武器由 B 掛）。風格配合 D 的手繪水粉背景。
 - 提示詞與 AI 素材來源紀錄：`Player/Art/Wanderer/PROMPTS.md`。
-- 每個動作一張關鍵姿勢，檔名 `Wanderer_<動作>.png`（Idle、Run、Run2、Takeoff、Jump、Apex、Fall、Land、Dash、Parry、Death）。
+- 每個動作一張關鍵姿勢，檔名 `Wanderer_<動作>.png`（Idle、Run、Run2、Takeoff、Jump、Apex、Fall、Land、Dash、Parry、Death、Shoot）。
+- **新圖的檢查清單**（11-17 累積）：透明 → **亮度**跟 Idle（79）／Run（85）差不多（太亮就每個通道乘倍率調暗，見 Jump）→ **臉的大小**（眼睛到下巴約 70 像素，被畫小就填 `PoseScale`，見 Shoot）→ 最上面那段有沒有比兜帽高的東西（弓尖、辮子 → 填 `HeadCenterXOverride`，見 Shoot、Dash）→ 在 scratchpad 用跟遊戲一樣的 PPU／pivot 疊圖模擬，確認大小、頭的位置、程式的傾斜拉伸效果
 - 匯入流程：使用者把圖下載到「下載」→ Claude 檢查透明（PNG color type 6、四角 alpha 0）→ 比對頭的大小（兜帽寬度跟其他張差不多）→ **複製**到 `Player/Art/Wanderer/` 並改名 → **Claude 量前手的像素位置、加進 `HandPixels`**（給 B 備用；用 scratchpad 的 `tools/mark_hands.ps1` 在手上畫十字、裁切拼圖檢查；腳本裡的座標表要跟著改）。**不用再量腰**（腰間功能已不會用）→ 使用者**先點一下 Unity 讓它讀完（產生 .meta）** → 選單 **BossGame → A → 整理角色圖並套用到玩家** → Test_A 試玩。
 - 整理工具 `Player/Editor/WandererSpriteSetup.cs`：Pivot x 用**頭部中心**（角色最上面 12%）；y 地上姿勢用最低點（腳底），**空中姿勢（Jump／Apex／Fall）用頭頂對齊站立時的頭頂**（空中最低點常是斗篷尖）；用 Idle 身高算共用 PPU（身高 1.5 單位）；依檔名結尾自動放進 `PlayerAnimator`。改了對齊規則或加新圖後要重按選單。
 - AI 生圖經驗：要「左右腳對調」會失敗，改要 **passing pose（收腳姿勢）** 才成功；換姿勢時上傳站立圖當參考，在同一個對話裡畫最一致。
@@ -121,10 +116,24 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **11-17：`Player.prefab` 根物件加了 Tag「Player」**。C 的 `BossController` 用 `FindGameObjectWithTag("Player")` 找玩家；以前只有 D 在 Main／Test_D 的場景覆寫裡補 Tag，Test_A 沒有 → Boss 找不到玩家。
 - **測弓打真 Boss 用 Test_A 按 B**：`Test_D` 的 `weaponSelectionPrefab` 是空的（走廊武器台沒武器、選不了弓）；`Main` 有選武器但 `bossPrefab` 是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
 - `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
-- 跟 C 的真 Boss 試打：開 Test_D → Play → ENTER THE CORRIDOR → ENTER ARENA → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時按 **Don't Save**）。
+- 跟 C 的真 Boss 試打（不拿武器）：開 Test_D → Play → 進走廊 → 進場 → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時按 **Don't Save**）。**拿弓打 Boss 用 Test_A 按 B**。
 
+## 弓（A，11-11 起；11-17 完成第一版並上傳）
+- 計畫檔：`~/.claude/plans/wobbly-pondering-wand.md`。檔案都在 `Assets/_Game/Weapons/Bow/`：`BowWeapon.cs`（掛在 `Bow.prefab`）、`Arrow.cs`（程式生成的箭）、`Arrow.png`、`Testing/TestTargetDummy.cs`（靶子）、`Editor/BowTestSetup.cs`（選單 **BossGame → A → 在 Test_A 放弓和靶子**）
+- **使用者決定的玩法**：
+  - **不漂浮、只在射箭時出現**：角色換成拉弓圖 `Wanderer_Shoot.png`（弓畫在圖裡、**沒有箭**），搭在弦上的箭由 `BowWeapon` 畫在 Visual 底下（剛拉時在前、越拉越後、拉滿時箭尾在手上，拉滿時箭變亮放大）
+  - **按住左鍵（Player/Attack）蓄力、放開射**：點一下弱箭 5 傷害／箭速 16，拉滿 0.8 秒強箭 20／30；拉弓時移速 ×0.4（`PlayerController.SpeedMultiplier`）；射完冷卻 0.25 秒、拉弓姿勢再留 0.12 秒；放箭有後座（`PlayerAnimator.PlayShotRecoil`）
+  - **往面向的方向水平射**；箭長 0.8；**重力先設 0**（`arrowGravity`，功能做好了，5 左右會有拋物線）
+  - **拿弓不能彈刀**：`PlayerParry.AllowParry`（不用 `enabled`，因為 D 的暫停會開關它），`BowWeapon.OnEnable` 設 false、`OnDisable` 設回 true
+  - 拉弓中衝刺、硬直、死亡會取消；剛按下時滑鼠在 UI 上不會開始拉
+- 箭打到 `IDamageable` → `TakeDamage`＋`GameEvents.RaisePlayerDamageDealt`（Boss 自己不發，大招靠這個累積）；穿過子彈（`IParryable`）和別的箭；撞地插住 1 秒；最多飛 3 秒
+- `Bow.prefab`：B 的 `EquippedWeapon` **保留但取消勾選**（不會漂浮，但走廊還讀得到 displayName「BOW」）；原本的 Visual 弓圖關掉（B 的武器台展示仍會用它的 sprite）
+- 數值表在 `Player/TUNING.md` 的「Bow Weapon」一節
+- 還沒做：弓的大招（等群組決定大招系統誰做）
 ## 給 Claude 的規則
-- **使用者是 A 時**：只改 `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/`（弓，11-11 起）和 `Scenes/Test/Test_A.unity`。弓的現有檔案（`Weapons/Prefabs/Bow.prefab`、`Weapons/art/Bow.png`、`Arrow.png`）還在 B 的資料夾，要搬請使用者在 Unity 裡拖、先跟 B 講。弓要跟 B 的武器風格一致（平常漂浮在身後、攻擊時顯現）。其他人的資料夾一律不改；真的需要時先說明原因，請使用者跟負責人確認（例：C 同意後，A 代刪了 C 的 `BossStandaloneContracts.cs`）。
+- **使用者是 A 時**：只改 `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/`（弓，11-11 起）和 `Scenes/Test/Test_A.unity`。`Weapons/art/Bow.png` 雖然是弓的圖但**留在 B 的資料夾**（B 的 `WeaponSelectionSetup.cs` 讀這個路徑，只當走廊武器台展示圖）。其他人的資料夾一律不改；真的需要時先說明原因，請使用者跟負責人確認（例：C 同意後，A 代刪了 C 的 `BossStandaloneContracts.cs`）。
+- 改 Prefab／場景這類 Unity YAML 檔時，**用 PowerShell 精確取代那一行**，不要用 Edit 工具（Edit 會吃掉 `m_Name: ` 這種行尾空格，多出無關的修改，跟隊友合併時可能衝突）。
+- Claude 改程式前，先請使用者**停止 Play**（Play 中重新編譯會讓 D 的 HUD 噴 NullReferenceException，見「踩過的坑」）。
 - 遵守 `TEAM_RULES.md`；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore`、`.github/` 前先提醒要問全隊。
 - 新增檔案後要等 Unity 產生 `.meta` 再 commit，兩者一起上傳。不要提交 `.csproj`、`.sln`、`.slnx`、`Library/`。
 - `ProjectSettings/SceneTemplateSettings.json`：B 在 11-10 已上傳（內容跟 A 本機相同），現在是 repo 裡的檔案。之後它若在本機出現修改，先不要勾，問全隊。
@@ -151,59 +160,27 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
 
-## 隊友狀態（最後檢查：2026-11-17 15:50 的 Pull）
-- **11-17 15:50 A 上傳 `8a2b6bd`（拉弓圖、Player Tag、Test_A 按 B 叫 Boss…）＋合併 D 的 3 筆**（雲端 Claude）：走廊改成**往右走進出口就開戰**（新 `Core/CorridorArenaGate.cs`、`GameFlowController` 加 56 行、Main／Test_D 有改），拿掉 BEFORE THE FIGHT 視窗；出口提示箭頭改線條擺動。只動 D 的檔案，沒有衝突。
-- **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看
-- **11-17 B 上傳「武器選擇」（9fe1eea）**：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動，新欄位 distanceBehind／hoverHeight／followTime／bobAmplitude／bobFrequency）；`CorridorWeaponSelection` 武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（選單「套用入鞘打刀」，只動 Uchigatana）＋`art/UchigatanaSheathed.png`。他也改了舊位置的 Bow.prefab（Visual 縮成 0.0971875＋漂浮數值），A 已先抄進 `Weapons/Bow/Bow.prefab` 再上傳，Git 自動合併成功。**仍然沒有攻擊／扣血程式**。
-- 合併時的做法（下次遇到「隊友改了 A 搬走的檔案」可照做）：先用 `git diff HEAD origin/main -- <舊路徑>` 看隊友改了什麼 → 抄進新位置的檔案 → 自己新增的段落不要放在隊友也有改的地方（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push
-
-## （舊）隊友狀態（2026-11-11 凌晨的 Fetch）
-- 11-11 時：C 的 Boss Prefab 還沒進團隊專案；B 從 11-10 17:22 後沒有新 commit，Weapons 資料夾**沒有任何攻擊／扣血程式**（只有選武器、掛武器）；D 已放寬武器掛點測試。
-- **C**：Boss 程式與 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；.meta 與 `Test_C` 已補。**還缺**：Boss Prefab（D 的 Main 因此不能開戰）、二階段刀招。C 有一份獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`（路徑要從 `Assets/Boss` 改成 `Assets/_Game/Boss`），已請 C 用 Unity 拖進團隊專案。
-- **B**：11-10 17:22 上傳「選武器」：`CorridorWeaponSelection`（走廊靠近武器台按 **F** 裝備，實際生成到玩家的 `WeaponMount` 底下）、`EquippedWeapon`、3 把武器 Prefab（Uchigatana／Greatsword／Bow，**目前只有外觀、沒有攻擊**）、`Editor/WeaponSelectionSetup.cs`；也改了 D 的 Main.unity（接上 `weaponSelectionPrefab`）。
-  - **已確認（11-10 使用者在 Main 截圖）**：`EquippedWeapon.LateUpdate` 依 `FacingDirection` 自己再翻轉一次位置和 scale，但 `PlayerController` 已經翻轉玩家根物件 → 往左走時武器跑到背後。修法：刪掉 `LateUpdate` 那段翻轉。這是 B 的檔案，已請使用者轉告 B。
-  - **刀浮在角色前方半空**：B 的刀圖 Pivot 在中間、Visual 往上 0.544（刀柄端大約在 WeaponMount 下方 0.23）；問題主要是 A 的 `WeaponMount` 還在灰盒時期的 (0.65, 0.2)，女劍客 Idle 的前手約在 **(0.21, 0.07)**。手的位置每個姿勢都不同。
-  - 武器攻擊程式還沒有 → 仍是最大時程風險（3 把武器攻擊、大招、全部武器動畫都還沒做）。
-  - 11-11：B 決定武器平常漂浮在身後、攻擊時顯現（參考《鳴潮》），武器動畫全由 B 做。
-- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成，已接上女劍客；11-10 晚把玩家血條／大招條改精簡（`HudSlantedGraphic`），也（用雲端 Claude）把走廊操作提示移開、不擋 B 的選武器提示。等 C 的 Boss Prefab。
+## 隊友狀態（最後檢查：2026-11-17 16:05 的 Pull）
+- **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。彈刀動畫 11-11 暫定給他（還沒回覆）；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
+- **C**：Boss 程式跟 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；`BossController` 有一、二階段（含刀砍）、硬直、死亡。**還缺：Boss Prefab 放進團隊專案**（他有獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`）。
+- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成。11-17（雲端 Claude）：走廊改成**往右走進出口就開戰**（`Core/CorridorArenaGate.cs`），拿掉 BEFORE THE FIGHT 視窗；武器台、牆沒有摩擦力。等 C 的 Boss Prefab。
+- **場景限制**：`Test_D` 沒接選武器（`weaponSelectionPrefab` 空）；`Main` 沒有 Boss（`bossPrefab` 空），進不了戰鬥 → 目前沒辦法從頭到尾完整打一場。
+- **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看。
+- **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-11 傍晚交接，使用者換對話）
+> **下次對話從這裡開始**（2026-11-17 整理）
 >
-> **11-11 做了什麼**
-> - 5 段跳躍的圖都齊了：Takeoff（使用者重生的版本）、Apex 已複製、已量手，**使用者已按整理選單（Console「完成 8 張」）**
-> - 新功能「**頂點懸停**」（`PlayerController`：跳到頂重力 × 0.5，只在真的起跳、沒短跳時），VS Code 無錯誤，**還沒在 Unity 試**
-> - 看了 B 站跳躍教學影片，重點寫在 `Player/REFERENCES.md`；`TUNING.md` 補了懸停的兩個數值
-> - 期限改 **12/11**（建議 11/30 功能凍結，待全隊討論）；**弓改由 A 做**，分工表（本檔＋`TEAM_RULES.md`）已更新，資料夾 `Weapons/Bow/`
-> - 白底去背工具存進專案：`Player/Art/Wanderer/Tools~/remove_white_bg.ps1`（`~` 結尾 Unity 會忽略，不用 .meta；用法 `-InPath 原圖 -OutPath 輸出 -MinHole 10`）。其他 scratchpad 工具（量手十字、刀預覽）換對話就沒了，需要時重寫
+> **現況**：A 排定的工作都完成並上傳了（最後一次 16:05 `191c7f6` 衝刺圖）：跳躍（空中只用一張圖、頂點懸停、上升圖調暗）、弓（第一版）、拉弓圖、衝刺圖。本機只剩這次整理的 `CLAUDE.md` 還沒上傳。
 >
-> **11-17 更新：全部都上傳了**（14:48 `bfebd20`＋跟 B 的 `9fe1eea` 合併 `7209d69`，沒有衝突）。下面這行是 11-11 的舊清單，已處理完。
-> （舊）**本機還沒上傳**：`PlayerAnimator.cs`（跳躍用哪些圖的勾選框）、`Wanderer_Jump.png`（新版普通跳躍）、`PlayerController.cs`、`WandererSpriteSetup.cs`、`Player.prefab`、`PROMPTS.md`、`TUNING.md`、`CLAUDE.md`、`TEAM_RULES.md`、`Wanderer_Takeoff.png`＋meta、`Wanderer_Apex.png`＋meta、`REFERENCES.md`＋meta、`Tools~/remove_white_bg.ps1`。`Test_A.unity` 的覆寫 11-11 已拿掉，現在跟 GitHub 一樣、不會出現在清單。**TEAM_RULES 改了，上傳前請使用者在群組講**（弓改 A、`Weapons/Bow/`）。
->
-> **下次的順序**
-> 1. 請使用者在 Test_A 試完整 5 段跳躍＋頂點懸停（長按、輕點都試），問感覺 → 需要時調數值（`TUNING.md`）
-> 2. 列檔案清單 → 使用者同意後上傳；提醒在群組講分工表、問 B 搬弓的檔案和共用漂浮程式
-> 3. （11-11 晚更新）A 只做弓：試射 → 拉弓圖 Shoot → 正式流程測試 → 上傳。彈刀動畫改由 B（暫定）；Dash、Death 圖可砍，美術週有空再說
-> 4. 弓（11/30 前）：等 B 回覆後開始
->
-> 11-10 深夜：Land 圖、`TUNING.md` 已上傳（`TUNING.md.meta` 後來 11-11 補傳了）。
->
-> 更早的交接：5 段跳躍＋下落加速＋空中頭頂對齊＋換圖淡化都做完，使用者試過 OK；Fall 圖已套用；11-10 21:36 已上傳並跟遠端同步（`SceneTemplateSettings.json` 現在是 repo 檔案，本機舊檔備份在 scratchpad）。之後使用者在 Main 截圖確認 B 的刀往左會跑到背後（B 的 bug），也看到刀浮在前方半空 → 做了「武器掛點跟著腰間／手」，**預設關閉**等跟 B 討論，11-10 22:28 已上傳。接下來：問 B 的討論結果；接著生 **Land** 圖（PROMPTS.md 步驟 4 第 2 行），新圖記得量手和腰。
+> 11-17 的對話過程：跳躍覺得亮 → 上升圖調暗；試射弓「還行」；生拉弓圖（被畫小 → `PoseScale` 1.16）；箭長 0.8、修正搭箭方向；問箭要不要重力 → 做了功能但先設 0；在 Test_D 測選弓發現武器台是空的（Test_D 沒接選武器）→ Test_A 加「按 B 叫出 C 的 Boss」、`Player.prefab` 加 Tag Player；弓打真 Boss 正常；生衝刺圖（前傾改 0）。
 
-- [x] Pull 後實測 B 的選武器 → 確認往左時刀跑到背後；已給使用者轉給 B 的訊息
-- [x] 跟 B 討論武器顯示 → B 決定「漂浮在身後、攻擊時顯現」，動畫全由 B 做
-- [x] 上傳 `CLAUDE.md`、`TEAM_RULES.md` 分工表（11-11 01:04）
-- [x] 上傳 `Player/TUNING.md.meta`（11-11 補傳）
-- [ ] 上傳 11-11 的修改（清單見上方交接）；`Test_A.unity` 的沒作用覆寫可在 GitHub Desktop 按 Discard changes 丟掉（問過使用者再說）
-- [ ] 在群組跟全隊討論新時程（12/11 期限、建議 11/30 功能凍結），定案後改上面的時程表
-- [x] 5 段跳躍的圖都齊（Takeoff、Apex 11-11 套用）
-- [ ] 試完整跳躍＋頂點懸停的手感，需要時調數值
-- [ ] （可砍，美術週有空再做）Dash、Death 圖。Parry 圖 11-11 改由 B 負責（暫定）
-- [ ] **弓（11-11 晚開始做，計畫在 `~/.claude/plans/wobbly-pondering-wand.md`）**：使用者決定 = **不漂浮、只在射箭時出現（拉弓姿勢圖 `Wanderer_Shoot.png`，弓畫在圖裡、沒有箭）**、**按住左鍵蓄力放開射**（點一下弱箭 5、拉滿 0.8 秒強箭 20）、**往面向水平射**；不碰 B 的刀／大劍。已寫：`Weapons/Bow/BowWeapon.cs`、`Arrow.cs`、`Testing/TestTargetDummy.cs`、`Editor/BowTestSetup.cs`（選單「在 Test_A 放弓和靶子」）；`PlayerController.SpeedMultiplier`；`PlayerAnimator` 加 `State.Aim`／`IsAiming`／`AimCharge`／`PlayShotRecoil()`／`shootSprite`／`shootNock`；`WandererSpriteSetup` 認得 `shoot`、加 `ShootNockPixels`、`HeadCenterXOverride`（弓尖比兜帽高時手動指定頭的位置）；PROMPTS.md 步驟 6。**`Weapons/art/Bow.png` 不搬**（B 的 `WeaponSelectionSetup.cs` 讀這個路徑）。11-11 23:2x：使用者已把 `Bow.prefab`、`Arrow.png` 拖進 `Weapons/Bow/`（WeaponSelection.prefab 仍連著）、Unity 編譯無錯；Claude 已改 Bow.prefab（加 BowWeapon＋arrowSprite、`EquippedWeapon` 取消勾選但保留給走廊顯示 BOW、Visual 的 SpriteRenderer 關掉）。使用者已按選單放弓和靶子（Test_A 有改）。**使用者決定拿弓不能彈刀**：`PlayerParry.AllowParry`（不是 `enabled`，因為 D 的暫停會開關 `PlayerParry.enabled`），`BowWeapon.OnEnable` 設 false、`OnDisable` 設回 true。`TUNING.md` 已加弓的數值表。**11-17 已上傳**（跟 B 合併成功，弓不漂浮、刀和大劍漂浮）。11-17 使用者試射回報「**還行**」（數值先不動）。下一步：生拉弓圖（檢查亮度要跟 Idle／Run 差不多）→ Test_D 正式流程 → 上傳。弓的大招不在這次範圍
-- [ ] （舊）**弓（11-11 起 A 負責）**：分工表已更新（CLAUDE.md、TEAM_RULES.md，上傳前在群組講）。下一步：跟 B 確認 (1) 搬 `Bow.prefab`／`Bow.png`／`Arrow.png` 進 `Weapons/Bow/`、(2) B 的漂浮／顯現程式能不能共用，弓才會跟另外兩把一致；然後做弓的攻擊＋箭（打到 Boss 要 `IDamageable.TakeDamage` 並 `GameEvents.RaisePlayerDamageDealt` 累積大招）。**11/30 功能凍結前**完成。可能需要「拉弓」姿勢圖
-- [ ] 用真 Boss 試彈刀手感：**使用者 11-11 決定延後**，等 B 的武器攻擊和 C 的 Boss Prefab 都好了，到 Main 實際打；需要時調 Player.prefab 數值，同步更新 `TUNING.md`
-- **11-11 攻擊姿勢**：B 的攻擊是「角色拿刀揮砍」→ 角色需要攻擊姿勢圖。**A 不主動接**（使用者覺得事情太多），只問 B 打算怎麼做；建議每把武器先 1 張（換圖越少越順）。B 真的需要 A 幫忙生再看 A 的時間
-- 武器動畫、彈刀動畫（11-11 暫定）都由 B 處理，A 不用管。B 來要手的位置再提供；「腰間／手」功能保持關閉，之後確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
-- [ ] （可選，11/30 前）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
+- [ ] 上傳這次整理的 `CLAUDE.md`
+- [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結；(3) 彈刀動畫給 B（暫定）B 同不同意 → 同意後再改 `TEAM_RULES.md` 分工表
+- [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮由 A 收回彈刀動畫（武器畫進圖裡、刀和大劍各一張），或幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
+- [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
+- [ ] （可選）死亡圖 Death（PROMPTS.md 要先寫 `<POSE>`；照「新圖的檢查清單」）
+- [ ] （可選）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
+- 「腰間／手」武器掛點功能保持關閉，確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - 之後可做：學習時讓 Claude 帶讀 `PlayerController.cs`
