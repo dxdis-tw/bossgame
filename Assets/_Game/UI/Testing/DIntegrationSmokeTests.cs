@@ -59,9 +59,21 @@ public static class DIntegrationSmokeTests
         Check(initialVisual.color == Color.white, "D no longer tints the character teal");
         Check(initialPlayer.GetComponent<PlayerAnimator>() != null, "A's procedural character animation remains attached");
         Check(InputSystem.actions.FindActionMap("Player").enabled, "Corridor enables gameplay input");
-        Click(hud, "BeginBattle");
+        bool corridorButton = false;
+        foreach (var button in hud.GetComponentsInChildren<Button>()) corridorButton |= button.name == "BeginBattle";
+        Check(!corridorButton, "Corridor has no BEFORE THE FIGHT window blocking the room");
+        Check(flow.ArenaGate != null && flow.ArenaGate.Status == CorridorArenaGate.GateStatus.Open, "Corridor has an open arena gate on the right");
+        Check(hud.GatePromptText.StartsWith("THE ARENA"), "Gate prompt marks the exit");
+        // 模擬玩家往右走進出口
+        var walker = flow.ActiveStage.GetComponentInChildren<PlayerController>().transform;
+        walker.position = flow.ArenaGate.transform.position;
         yield return null;
-        Check(flow.State == GameFlowState.Battle, "Arena button starts test battle");
+        Check(flow.IsEnteringArena && flow.State == GameFlowState.Corridor, "Walking into the gate starts the arena transition");
+        flow.TogglePause();
+        Check(flow.State == GameFlowState.Corridor, "Pause is ignored during the arena transition");
+        yield return new WaitForSecondsRealtime(flow.gateTransitionTime + .2f);
+        Check(flow.State == GameFlowState.Battle && !flow.IsEnteringArena, "Walking right through the gate starts the battle");
+        Check(flow.ArenaGate == null, "Arena gate is cleared with the corridor");
         Check(Approx(hud.BossFill, 1f), "Boss health initialized through event");
         Check(Approx(hud.UltimateFill, 0f), "Ultimate starts empty");
         Check(!hud.TestControlsVisible, "Test tools do not cover the duel on entry");
@@ -218,6 +230,8 @@ public static class DIntegrationSmokeTests
         flow.StartRun();
         yield return null;
         Check(!flow.CanStartBattle, "Production requires weapon and Boss prefabs");
+        Check(flow.ArenaGate.Status == CorridorArenaGate.GateStatus.Sealed, "Gate stays sealed without the team's Boss");
+        Check(!flow.TryEnterArenaThroughGate(), "Sealed gate refuses entry");
         flow.BeginBattle();
         Check(flow.State == GameFlowState.Corridor, "Missing team prefabs cannot start empty battle");
         flow.SelectWeapon(flow.ActiveStage);
@@ -226,8 +240,10 @@ public static class DIntegrationSmokeTests
         Check(flow.State == GameFlowState.Corridor, "Pause restores corridor instead of battle");
         flow.bossPrefab = sandbox.bossFixture;
         Check(!flow.CanStartBattle, "Boss alone does not bypass weapon selection");
+        Check(flow.ArenaGate.Status == CorridorArenaGate.GateStatus.NeedsWeapon, "Gate asks for a weapon once the Boss is ready");
         flow.SelectWeapon(sandbox.weaponFixture);
         Check(flow.CanStartBattle, "Selected weapon and Boss unlock production battle");
+        Check(flow.ArenaGate.Status == CorridorArenaGate.GateStatus.Open, "Gate opens after choosing a weapon");
         flow.BeginBattle();
         yield return null;
         Check(flow.State == GameFlowState.Battle, "Production prefab handoff starts battle");

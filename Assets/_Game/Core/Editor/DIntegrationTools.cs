@@ -194,6 +194,8 @@ public static class DIntegrationTools
                 throw new InvalidOperationException("Wrong simulation setting: " + path);
             if (path == MainScene && UnityEngine.Object.FindAnyObjectByType<DIntegrationSandbox>() != null)
                 throw new InvalidOperationException("Test controls must not be in Main.");
+            if (flow.corridorTemplate.transform.Find("ArenaGate") == null)
+                throw new InvalidOperationException("Corridor needs an ArenaGate mount for walking into the arena: " + path);
             foreach (var stage in new[] { flow.corridorTemplate, flow.battleTemplate })
             {
                 var player = stage.transform.Find("Player");
@@ -278,15 +280,20 @@ public static class DIntegrationTools
         for (int i = -2; i <= 2; i++)
             Block(stage.transform, "Background Pillar " + i, new Vector2(i * 4.8f, 0f), new Vector2(.24f, 9f), new Color32(29, 43, 54, 255), false, -5);
 
-        CreatePlayer(stage.transform, new Vector3(-7f, -1.5f, 0f), test);
+        // 走廊的玩家從最左邊出發，讓三座武器台之間留出空間（2026-11-17 間距 4 → 6）。
+        CreatePlayer(stage.transform, new Vector3(battle ? -7f : -10f, -1.5f, 0f), test);
         Mount(stage.transform, "BossSpawn", new Vector3(6.5f, -1.7f, 0f));
         Mount(stage.transform, "WeaponSelectionSpawn", new Vector3(0f, -1.9f, 0f));
         if (!battle)
+        {
             for (int i = 0; i < 3; i++)
             {
-                Block(stage.transform, "Weapon Pedestal " + (i + 1), new Vector2(-2f + i * 4f, -2.35f), new Vector2(1.6f, .7f), new Color32(92, 78, 57, 255), true);
-                Mount(stage.transform, "WeaponSlot" + (i + 1), new Vector3(-2f + i * 4f, -1.3f, 0f));
+                Block(stage.transform, "Weapon Pedestal " + (i + 1), new Vector2(-6f + i * 6f, -2.35f), new Vector2(1.6f, .7f), new Color32(92, 78, 57, 255), true);
+                Mount(stage.transform, "WeaponSlot" + (i + 1), new Vector3(-6f + i * 6f, -1.3f, 0f));
             }
+            // 走廊右邊的競技場出口：玩家走進去就開戰（取代原本的 ENTER ARENA 按鈕）。
+            Mount(stage.transform, "ArenaGate", new Vector3(10.8f, -1.5f, 0f));
+        }
         if (test && battle)
             Block(stage.transform, "Test Boss Display", new Vector2(6.5f, -1.5f), new Vector2(1.8f, 2.4f), new Color32(239, 185, 94, 255));
         return stage;

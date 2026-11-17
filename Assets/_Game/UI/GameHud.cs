@@ -31,6 +31,8 @@ public sealed class GameHud : MonoBehaviour
     public string CombatNoticeText => combatNotice.text;
     public string EncounterAnnouncementText => announcementTitle.text;
     public bool TestControlsVisible => testPanel != null && testPanel.activeSelf;
+    public string GatePromptText => gatePrompt != null && gatePrompt.gameObject.activeSelf ? gatePrompt.text : "";
+    public float TransitionFade => fade != null ? fade.alpha : 0f;
 
     static readonly Color Ink = new Color32(10, 17, 21, 255);
     static readonly Color Panel = new Color32(15, 25, 29, 243);
@@ -45,15 +47,15 @@ public sealed class GameHud : MonoBehaviour
     Font font;
     RectTransform canvas, movementHint;
     Canvas rootCanvas;
-    GameObject titlePanel, corridorPanel, pausePanel, resultPanel, hud, testPanel, bossHud;
-    Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, corridorHint;
+    GameObject titlePanel, pausePanel, resultPanel, hud, testPanel, bossHud;
+    Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, gatePrompt;
     Text criticalText, announcementTitle, announcementDetail, combatNotice;
     readonly Image[] phaseMarks = new Image[2];
-    Button startBattleButton, pauseButton, startButton, resumeButton, retryButton, titleButton;
+    Button pauseButton, startButton, resumeButton, retryButton;
     Button testToggle;
     Meter playerMeter, bossMeter;
     SuperMeter ultimateMeter;
-    CanvasGroup reveal, announcement, notice, criticalEdges;
+    CanvasGroup reveal, announcement, notice, criticalEdges, fade;
     float announcementUntil, noticeUntil;
     int observedPhase = 1;
     bool showTestControls;
@@ -245,6 +247,40 @@ public sealed class GameHud : MonoBehaviour
             criticalEdges.alpha = Mathf.MoveTowards(criticalEdges.alpha, target, Time.unscaledDeltaTime * 2f);
         }
         PlaceMovementHint();
+        PlaceGatePrompt();
+        if (fade != null)
+        {
+            // 走進出口時轉黑，進入戰鬥後再慢慢亮回來，看起來像走到下一個房間。
+            bool entering = flow.IsEnteringArena;
+            float speed = entering ? 1f / Mathf.Max(.05f, flow.gateTransitionTime) : 2.5f;
+            fade.alpha = Mathf.MoveTowards(fade.alpha, entering ? 1f : 0f, Time.unscaledDeltaTime * speed);
+            fade.gameObject.SetActive(fade.alpha > .001f);
+        }
+    }
+
+    /// <summary>走廊出口上方的提示：可以通過時顯示 THE ARENA »；還不行時，靠近才說明原因。</summary>
+    void PlaceGatePrompt()
+    {
+        if (gatePrompt == null) return;
+        var gate = flow.ArenaGate;
+        bool visible = flow.State == GameFlowState.Corridor && gate != null && !flow.IsEnteringArena;
+        if (visible)
+        {
+            switch (gate.Status)
+            {
+                case CorridorArenaGate.GateStatus.Open:
+                    gatePrompt.text = "THE ARENA   \u00BB"; gatePrompt.color = Gold; break;
+                case CorridorArenaGate.GateStatus.NeedsWeapon:
+                    gatePrompt.text = "CHOOSE A WEAPON FIRST"; gatePrompt.color = Paper; visible = gate.PlayerNear; break;
+                default:
+                    gatePrompt.text = "THE ARENA GATE IS SEALED"; gatePrompt.color = Muted; visible = gate.PlayerNear; break;
+            }
+        }
+        var camera = Camera.main;
+        if (visible && camera != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                canvas, camera.WorldToScreenPoint(gate.PromptAnchor), null, out var local))
+            gatePrompt.rectTransform.anchoredPosition = local;   // 跟著出口在畫面上的位置
+        gatePrompt.gameObject.SetActive(visible);
     }
 
     /// <summary>
@@ -306,7 +342,6 @@ public sealed class GameHud : MonoBehaviour
     {
         var state = flow.State;
         titlePanel.SetActive(state == GameFlowState.Title);
-        corridorPanel.SetActive(state == GameFlowState.Corridor);
         pausePanel.SetActive(state == GameFlowState.Paused);
         resultPanel.SetActive(state == GameFlowState.Victory || state == GameFlowState.Defeat);
         hud.SetActive(state != GameFlowState.Title);
@@ -316,11 +351,6 @@ public sealed class GameHud : MonoBehaviour
         bossHud.SetActive(hasEncounter);
         if (testToggle != null) testToggle.gameObject.SetActive(state == GameFlowState.Battle);
         if (testPanel != null) testPanel.SetActive(state == GameFlowState.Battle && showTestControls);
-        startBattleButton.interactable = flow.CanStartBattle;
-        startBattleButton.GetComponentInChildren<Text>().color = flow.CanStartBattle ? Ink : Muted;
-        corridorHint.text = flow.CanStartBattle ? "Your weapon is ready. Step into the arena." : "Choose your weapon. Every opening counts.";
-        if (state == GameFlowState.Corridor && flow.bossPrefab == null && !flow.simulationMode)
-            corridorHint.text = "The gates are still closed. Explore the corridor.";
         bool victory = state == GameFlowState.Victory;
         resultTitle.text = victory ? "DUEL WON" : "DEFEATED";
         resultTitle.color = victory ? Gold : Red;
@@ -340,13 +370,12 @@ public sealed class GameHud : MonoBehaviour
             }
             if (reveal != null) reveal.alpha = 1f;
             GameObject activePanel = state == GameFlowState.Title ? titlePanel : state == GameFlowState.Paused ? pausePanel :
-                ResultVisible ? resultPanel : state == GameFlowState.Corridor ? corridorPanel : null;
+                ResultVisible ? resultPanel : null;
             reveal = activePanel != null ? activePanel.GetComponent<CanvasGroup>() : null;
             if (reveal != null) reveal.alpha = 0f;
             Button selected = state == GameFlowState.Title ? startButton :
                 state == GameFlowState.Paused ? resumeButton :
-                ResultVisible ? retryButton : state == GameFlowState.Corridor ?
-                (startBattleButton.interactable ? startBattleButton : titleButton) : null;
+                ResultVisible ? retryButton : null;
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(selected != null ? selected.gameObject : null);
             lastState = state;
@@ -376,6 +405,10 @@ public sealed class GameHud : MonoBehaviour
         BuildHud();
         BuildMenus();
         BuildTestControls();
+        var fadePanel = FullPanel("Arena Transition", Color.black, false);
+        fade = fadePanel.GetComponent<CanvasGroup>();
+        fade.alpha = 0f; fade.interactable = false; fade.blocksRaycasts = false;
+        fadePanel.SetActive(false);
     }
 
     void BuildTitle()
@@ -491,13 +524,11 @@ public sealed class GameHud : MonoBehaviour
 
     void BuildMenus()
     {
-        corridorPanel = FullPanel("Corridor Menu", Color.clear, false);
-        var corridor = FramedCard(corridorPanel.transform, "Corridor Card", new Vector2(305, 142), new Vector2(830, 224));
-        Label(corridor, "Step", "0 1   /   P R E P A R A T I O N", 16, Gold, new Vector2(0, 80), new Vector2(750, 30));
-        Heading(corridor, "Title", "BEFORE THE FIGHT", 35, Paper, new Vector2(0, 36), new Vector2(750, 46));
-        corridorHint = Label(corridor, "Hint", "", 22, Muted, new Vector2(0, -8), new Vector2(750, 36));
-        startBattleButton = MakeButton(corridor, "BeginBattle", "ENTER ARENA", new Vector2(-193, -68), new Vector2(365, 50), flow.BeginBattle, true);
-        titleButton = MakeButton(corridor, "Back", "BACK TO TITLE", new Vector2(193, -68), new Vector2(365, 50), flow.ReturnToTitle);
+        // 走廊不再有 BEFORE THE FIGHT 視窗：選好武器往右走進出口就開戰（GameFlowController + CorridorArenaGate）。
+        gatePrompt = Heading(hud.transform, "Arena Gate Prompt", "", 26, Gold, Vector2.zero, new Vector2(520, 40), TextAnchor.MiddleCenter);
+        var promptShadow = gatePrompt.gameObject.AddComponent<Shadow>();
+        promptShadow.effectColor = new Color(0f, 0f, 0f, .75f); promptShadow.effectDistance = new Vector2(2f, -2f);
+        gatePrompt.gameObject.SetActive(false);
 
         pausePanel = FullPanel("Pause Menu", new Color(.025f, .04f, .045f, .88f));
         var pause = FramedCard(pausePanel.transform, "Pause Card", Vector2.zero, new Vector2(720, 650));

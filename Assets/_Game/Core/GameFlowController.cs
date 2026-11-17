@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,12 +20,18 @@ public sealed class GameFlowController : MonoBehaviour
     public GameObject weaponSelectionPrefab;
     [Tooltip("只供 Test_D 測試 UI 事件；正式 Main 必須關閉")]
     public bool simulationMode;
+    [Tooltip("走進走廊右邊出口後，畫面轉黑多久才進入戰鬥（秒）")]
+    public float gateTransitionTime = .35f;
 
     public GameFlowState State { get; private set; } = GameFlowState.Title;
     public GameObject ActiveStage { get; private set; }
     public GameObject SelectedWeaponPrefab { get; private set; }
     public bool CanStartBattle => battleTemplate != null &&
         (simulationMode || (bossPrefab != null && SelectedWeaponPrefab != null));
+    /// <summary>走廊右邊的競技場出口；不在走廊時為 null。</summary>
+    public CorridorArenaGate ArenaGate { get; private set; }
+    /// <summary>玩家剛走進出口、畫面正在轉黑。</summary>
+    public bool IsEnteringArena { get; private set; }
     public event Action StateChanged;
 
     GameFlowState resumeState;
@@ -79,6 +86,8 @@ public sealed class GameFlowController : MonoBehaviour
         GameEvents.PlayerDied -= Lose;
         GameEvents.BossDied -= Win;
         pauseAction?.Disable();
+        StopAllCoroutines();
+        IsEnteringArena = false;
         RestoreBehaviours();
         Time.timeScale = originalTimeScale;
         if (originalInputEnabled) playerMap?.Enable(); else playerMap?.Disable();
@@ -97,7 +106,50 @@ public sealed class GameFlowController : MonoBehaviour
         ReplaceStage(corridorTemplate);
         if (weaponSelectionPrefab != null)
             Instantiate(weaponSelectionPrefab, FindMount("WeaponSelectionSpawn"));
+        CreateArenaGate();
         SetState(GameFlowState.Corridor);
+    }
+
+    // 走廊右邊的出口取代原本的 ENTER ARENA 按鈕：往右走進去就開戰。
+    void CreateArenaGate()
+    {
+        Transform mount = null;
+        foreach (var child in ActiveStage.GetComponentsInChildren<Transform>(true))
+            if (child.name == "ArenaGate") { mount = child; break; }
+        if (mount == null)
+        {
+            // 舊場景沒有出口掛點時，放在右邊牆的內側。
+            mount = new GameObject("ArenaGate").transform;
+            mount.SetParent(ActiveStage.transform, false);
+            var wall = ActiveStage.transform.Find("Right Boundary");
+            mount.localPosition = new Vector3(wall != null ? wall.localPosition.x - 1.4f : 10.8f, -1.5f, 0f);
+        }
+        var player = ActiveStage.GetComponentInChildren<PlayerController>();
+        ArenaGate = mount.gameObject.AddComponent<CorridorArenaGate>();
+        ArenaGate.Initialize(this, player != null ? player.transform : null);
+    }
+
+    /// <summary>玩家走進走廊出口時呼叫。還不能開戰（沒選武器、缺 Boss）就回傳 false，玩家會被右邊的牆擋住。</summary>
+    public bool TryEnterArenaThroughGate()
+    {
+        if (State != GameFlowState.Corridor || IsEnteringArena || !CanStartBattle) return false;
+        StartCoroutine(EnterArenaRoutine());
+        return true;
+    }
+
+    IEnumerator EnterArenaRoutine()
+    {
+        IsEnteringArena = true;
+        StateChanged?.Invoke();
+        // 用不受暫停影響的時間；轉場中不接受暫停（見 TogglePause），HUD 依 IsEnteringArena 轉黑。
+        float until = Time.unscaledTime + Mathf.Max(0f, gateTransitionTime);
+        while (Time.unscaledTime < until)
+        {
+            if (State != GameFlowState.Corridor) { IsEnteringArena = false; yield break; }
+            yield return null;
+        }
+        IsEnteringArena = false;
+        BeginBattle();
     }
 
     /// <summary>B 傳入要裝在玩家 WeaponMount 下的武器 Prefab。不得傳入場景中的暫時物件。</summary>
@@ -131,6 +183,8 @@ public sealed class GameFlowController : MonoBehaviour
 
     public void ReturnToTitle()
     {
+        StopAllCoroutines();
+        IsEnteringArena = false;
         ClearStage();
         SelectedWeaponPrefab = null;
         GameEvents.ResetSessionState();
@@ -139,6 +193,7 @@ public sealed class GameFlowController : MonoBehaviour
 
     public void TogglePause()
     {
+        if (IsEnteringArena) return;
         if (State == GameFlowState.Paused) SetState(resumeState);
         else if (State == GameFlowState.Battle || State == GameFlowState.Corridor)
         {
@@ -196,6 +251,7 @@ public sealed class GameFlowController : MonoBehaviour
     void ClearStage()
     {
         suspended.Clear();
+        ArenaGate = null;
         if (ActiveStage == null) return;
         // Destroy 在影格結束才執行；先關閉，避免舊 Boss 同一影格繼續發事件。
         ActiveStage.SetActive(false);

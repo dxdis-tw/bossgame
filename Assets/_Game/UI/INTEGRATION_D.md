@@ -6,7 +6,7 @@
 
 1. 在 Unity Hub 加入這個專案並用 6000.6.6f1 開啟。
 2. Unity 上方選單選 **BossGame → D Integration → Open Test D**。
-3. 按 Play，再按 **ENTER THE CORRIDOR → ENTER ARENA**。
+3. 按 Play，再按 **ENTER THE CORRIDOR**，進走廊後**一路往右走**，走進右邊發光的出口就會轉場進入競技場（2026-11-17 起取代原本的 ENTER ARENA 按鈕）。
 4. 按右上 **TEST TOOLS** 展開測試面板，檢查玩家扣血、Boss 扣血、二階段、大招滿格／消耗、勝利、失敗；再按一次可收合。
 5. **Esc / 手把 Start** 暫停；可以繼續、重試、返回標題。失去視窗焦點也會自動暫停。
 
@@ -14,7 +14,7 @@
 
 玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的 UI 模擬模式受傷無敵時間為 0；C BOSS 模式與正式 Main 使用 0.6 秒。
 
-`Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。尚未指定武器及 Boss Prefab 時，正式場景的 ENTER ARENA 按鈕會停用。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
+`Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。走廊沒有彈出視窗：三座武器台間距 6（x = -6、0、6），玩家從 x = -10 出發，右邊的 `ArenaGate`（x = 10.8）是競技場出口。尚未指定 Boss Prefab 時出口顯示 THE ARENA GATE IS SEALED、沒選武器時顯示 CHOOSE A WEAPON FIRST，玩家會被右邊的牆擋住；可以通過時出口光柱變亮並標示 THE ARENA »。走廊中想回標題，按 Esc 暫停再選 BACK TO TITLE。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
 
 ## 本次功能
 
@@ -42,7 +42,7 @@ D 只在場景實例指定出生位置、Player 標籤、無光照材質與顏�
 ```csharp
 GameFlowController flow = FindAnyObjectByType<GameFlowController>();
 flow.SelectWeapon(selectedWeaponPrefab);
-// 可由畫面上的 ENTER ARENA 按鈕開始，也可在自己的確認按鈕呼叫：
+// 玩家選好後往右走進走廊出口就會開戰；若要用自己的確認按鈕，也可以直接呼叫：
 flow.BeginBattle();
 ```
 
