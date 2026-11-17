@@ -35,6 +35,7 @@ public sealed class GameFlowController : MonoBehaviour
     public event Action StateChanged;
 
     GameFlowState resumeState;
+    PhysicsMaterial2D levelSideMaterial;
     InputAction pauseAction;
     InputActionMap playerMap;
     bool originalInputEnabled;
@@ -97,6 +98,7 @@ public sealed class GameFlowController : MonoBehaviour
     {
         pauseAction?.Dispose();
         ClearStage();
+        if (levelSideMaterial != null) Destroy(levelSideMaterial);
     }
 
     public void StartRun()
@@ -245,7 +247,24 @@ public sealed class GameFlowController : MonoBehaviour
         GameEvents.ResetSessionState();
         ActiveStage = Instantiate(template);
         ActiveStage.name = template.name.Replace("Template", "Live");
+        SmoothLevelSides(ActiveStage);
         ActiveStage.SetActive(true);
+    }
+
+    // 武器台和左右牆不給摩擦力。玩家程式每格都把水平速度設成「往前走」，
+    // 貼著武器台側面按方向鍵起跳時，預設摩擦力（0.4）會把往上的速度吃掉，看起來像卡住跳不過去。
+    // 地板不改：Boss 或之後的道具可能靠地板摩擦力停下來。已經指定材質的碰撞框也不動。
+    void SmoothLevelSides(GameObject stage)
+    {
+        if (levelSideMaterial == null)
+            levelSideMaterial = new PhysicsMaterial2D("Level Side (No Friction)") { friction = 0f, bounciness = 0f };
+        foreach (var collider in stage.GetComponentsInChildren<Collider2D>(true))
+        {
+            string objectName = collider.gameObject.name;
+            bool side = objectName.StartsWith("Weapon Pedestal") || objectName.EndsWith("Boundary");
+            if (side && !collider.isTrigger && collider.attachedRigidbody == null && collider.sharedMaterial == null)
+                collider.sharedMaterial = levelSideMaterial;
+        }
     }
 
     void ClearStage()
