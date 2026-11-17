@@ -52,6 +52,9 @@ public class PlayerController : MonoBehaviour
     /// <summary>目前左右輸入（-1 ~ 1）</summary>
     public float MoveInput { get; private set; }
 
+    /// <summary>移動速度倍率（1 = 正常）。弓拉弓時會調低，放箭或取消後還原</summary>
+    public float SpeedMultiplier { get; set; } = 1f;
+
     /// <summary>真的起跳的那一瞬間會發出（包含土狼時間跳、落地前提早按的跳）。動畫用它播起跳動作</summary>
     public event System.Action Jumped;
 
@@ -161,7 +164,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity += Vector2.up * (Physics2D.gravity.y * rb.gravityScale * (gravityMultiplier - 1f) * Time.fixedDeltaTime);
 
         if (!CanMove) return;
-        rb.linearVelocity = new Vector2(MoveInput * moveSpeed, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(MoveInput * moveSpeed * SpeedMultiplier, rb.linearVelocity.y);
     }
 
     /// <summary>

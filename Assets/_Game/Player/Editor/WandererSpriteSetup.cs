@@ -12,12 +12,13 @@ using UnityEngine;
 ///   2. 設定 Pivot（圖的基準點）。水平都用「頭部中心」→ 換姿勢時頭不會左右跳
 ///      （不用整張圖的中心，因為斗篷飄開的寬度每張都不一樣，會讓角色左右抖）
 ///      垂直分兩種：
-///      - 地上的姿勢（Idle、Run、Takeoff、Land、Dash…）：腳底對齊 → 腳都踩在同一條線
+///      - 地上的姿勢（Idle、Run、Takeoff、Land、Dash、Shoot…）：腳底對齊 → 腳都踩在同一條線
 ///      - 空中的姿勢（Jump、Apex、Fall）：頭頂對齊站立時的頭頂高度 → 空中換圖時頭不會上下跳，
 ///        只有腳收起來或伸出去。不用最低點，因為空中最低點常常是斗篷尖，每張都不一樣
 ///   3. 用站立圖的身高算出 Pixels Per Unit，所有圖共用 → 換姿勢時角色不會忽大忽小
 ///   4. 套用到 Player.prefab：Visual 換成站立圖、腳底對齊碰撞框底部、
-///      掛上 PlayerAnimator 並依檔名（Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death）放入各姿勢圖
+///      掛上 PlayerAnimator 並依檔名（Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death/Shoot）放入各姿勢圖
+///      （Shoot = 拉弓，另外依 ShootNockPixels 填「箭搭在弦上的位置」）
 ///   5. 依下面的 WaistPixels／HandPixels 表，把每張圖「腰間」和「手」的位置填進 PlayerAnimator
 ///      → 遊戲中武器平常插在腰間，攻擊時在手上
 ///
@@ -72,6 +73,24 @@ public static class WandererSpriteSetup
         { "apex", (new Vector2(960, 597), -120f) },    // 最高點往前張開的手，刀往前下方
     };
 
+    /// <summary>
+    /// 拉弓圖：箭搭在弦上的位置（拉弦那隻手捏住弦的地方）。弓的程式會把「搭在弦上的箭」畫在這裡，
+    /// 箭也從這裡射出去。角度沒用到（箭一律水平）。拉弓圖生好後由 Claude 量。
+    /// </summary>
+    static readonly Dictionary<string, (Vector2 pixel, float angle)> ShootNockPixels = new Dictionary<string, (Vector2 pixel, float angle)>
+    {
+        // { "shoot", (new Vector2(0, 0), 0f) },  // 拉弓圖（Wanderer_Shoot.png）生好、量過再填
+    };
+
+    /// <summary>
+    /// 手動指定「頭部中心」的 x 像素（左右對齊用）。一般不用填，工具會自動用圖最上面那段當頭；
+    /// 但有東西比兜帽還高時（例如拉弓圖的弓尖），自動找會找到那個東西，角色換圖時就會左右跳，這時才填。
+    /// </summary>
+    static readonly Dictionary<string, float> HeadCenterXOverride = new Dictionary<string, float>
+    {
+        // { "shoot", 0f },  // 拉弓圖生好、看弓尖有沒有比兜帽高再決定
+    };
+
     struct ImageInfo
     {
         public string path;
@@ -111,8 +130,13 @@ public static class WandererSpriteSetup
         int referenceHeight = reference.maxY - reference.minY + 1;  // 站立圖的身高（像素）
         float ppu = Mathf.Max(1f, referenceHeight / TargetHeight);
 
-        foreach (var info in infos)
+        for (int i = 0; i < infos.Count; i++)
         {
+            ImageInfo info = infos[i];
+            string lowerName = Path.GetFileNameWithoutExtension(info.path).ToLower();
+            foreach (var pair in HeadCenterXOverride)
+                if (lowerName.EndsWith(pair.Key)) { info.headCenterX = pair.Value; infos[i] = info; break; }
+
             bool air = IsAirPose(info.path);
             Vector2 pivot = Pivot(info, referenceHeight, air);
             Apply(info, ppu, pivot);
@@ -169,7 +193,18 @@ public static class WandererSpriteSetup
                 else if (name.EndsWith("dash")) animator.dashSprite = sprite;
                 else if (name.EndsWith("parry")) animator.parrySprite = sprite;
                 else if (name.EndsWith("death")) animator.deathSprite = sprite;
-                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death，沒有放進 PlayerAnimator");
+                else if (name.EndsWith("shoot"))
+                {
+                    animator.shootSprite = sprite;
+                    var nocks = new List<PlayerAnimator.PoseAnchor>();
+                    if (AddAnchor(ShootNockPixels, name, sprite, info, nocks)) animator.shootNock = nocks[0];
+                    else
+                    {
+                        animator.shootNock = default;
+                        Debug.Log($"[整理角色圖] {Path.GetFileName(info.path)} 還沒量過搭箭的位置，箭會先從武器掛點射出（請 Claude 量）");
+                    }
+                }
+                else Debug.LogWarning($"[整理角色圖] {Path.GetFileName(info.path)} 檔名結尾不是 Idle/Run/Run2/Takeoff/Jump/Apex/Fall/Land/Dash/Parry/Death/Shoot，沒有放進 PlayerAnimator");
             }
             animator.waistPoints = waists.ToArray();
             animator.handPoints = hands.ToArray();

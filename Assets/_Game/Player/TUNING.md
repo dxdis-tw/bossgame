@@ -93,6 +93,10 @@
 | 彈刀 | Parry Punch | 0.1 | 按彈刀時角色放大多少（有打擊感） |
 | | Parry Punch Duration | 0.1 | 放大恢復要幾秒 |
 | 死亡 | Death Fall Angle | 85 | 死掉往前倒幾度（90 = 躺平） |
+| 拉弓 | Aim Lean Back | 4 | 弓拉滿時身體往後仰幾度 |
+| | Recoil Kick | 0.06 | 放箭時角色往後退多少 |
+| | Recoil Squash | 0.05 | 放箭時橫向壓扁多少 |
+| | Recoil Duration | 0.12 | 後座力恢復要幾秒 |
 | 換圖淡化 | Crossfade Duration | 0 | 換圖時舊圖淡掉要幾秒。0 = 直接換（11-11 決定不要淡化）。調大比較柔但像殘影 |
 | 武器掛點 | Weapon Follows Body | ☐ 關 | 打勾後武器平常在腰間、攻擊時在手上。**等跟 B 討論好再開** |
 | | Hand Follow Speed | 30 | 武器移到新位置多快（30 ≈ 0.1 秒） |
@@ -103,6 +107,24 @@
 ### 不要手動改的欄位
 - **各動作的圖**（Idle Sprite、Run Sprite…）、**Waist Points**、**Hand Points**：都由選單 **BossGame → A → 整理角色圖並套用到玩家** 自動填，手改了下次按選單會被蓋掉
 - **Visual**、**Weapon Mount**：留著讓程式自動找
+
+## Bow Weapon（弓，`Weapons/Bow/Bow.prefab`）
+
+改法一樣：Project 視窗雙擊 `Assets/_Game/Weapons/Bow/Bow.prefab` 進去改、Ctrl+S。
+操作：按住滑鼠左鍵拉弓、放開射箭，往面向的方向水平射。**拿弓時不能彈刀**（右鍵沒反應）。
+
+| Inspector 欄位 | 現在 | 做什麼 |
+|---|---|---|
+| Arrow Sprite | Arrow | 箭的圖（箭頭朝上的圖，程式會轉成朝前） |
+| Arrow Length | 0.9 | 箭的長度（角色身高約 1.5） |
+| Full Charge Time | 0.8 | 拉滿弓要幾秒。調小比較快能射強箭 |
+| Aim Move Speed Multiplier | 0.4 | 拉弓時走路速度變幾倍（0 = 站著不能動，1 = 不減速） |
+| Nock Pull Distance | 0.12 | 搭在弦上的箭拉滿時往後拉多少 |
+| Full Charge Pop | 0.3 | 拉滿那一下箭放大多少（提示可以放了） |
+| Min Damage / Max Damage | 5 / 20 | 沒蓄力／拉滿的傷害。參考：Boss 血量 300，子彈打玩家一發 15，反彈子彈打 Boss 22.5 |
+| Min Arrow Speed / Max Arrow Speed | 16 / 30 | 沒蓄力／拉滿的箭速 |
+| Cooldown | 0.25 | 射完要等幾秒才能再拉。一直按住的話冷卻完會自動開始拉 |
+| Follow Through Time | 0.12 | 放箭後拉弓姿勢再留幾秒 |
 
 ## 不在 Inspector 裡的（要請 Claude 改）
 - 每張圖的**手、腰的位置和刀的角度**：在 `Player/Editor/WandererSpriteSetup.cs` 的 `WaistPixels`、`HandPixels`

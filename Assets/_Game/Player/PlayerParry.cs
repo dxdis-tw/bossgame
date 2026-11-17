@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 /// 沒彈到東西的話會有短暫硬直，避免玩家一直狂按。
 ///
 /// 按鍵：滑鼠右鍵（可以在 Inspector 的 Parry Action 加其他按鍵）
+/// 拿弓時不能彈刀（AllowParry = false，由弓的 BowWeapon 設定）。
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
 public class PlayerParry : MonoBehaviour
@@ -31,6 +32,12 @@ public class PlayerParry : MonoBehaviour
     /// <summary>是否正在彈刀動作中（含硬直）</summary>
     public bool IsParrying { get; private set; }
 
+    /// <summary>
+    /// 能不能彈刀。拿弓時不能彈刀（弓的 BowWeapon 裝備時設 false，換掉時設回 true）。
+    /// 跟 enabled 分開：D 的暫停會直接開關這個元件，用同一個開關會互相打架。
+    /// </summary>
+    public bool AllowParry { get; set; } = true;
+
     PlayerController controller;
     PlayerDash dash;
     bool parriedSomething;
@@ -52,6 +59,7 @@ public class PlayerParry : MonoBehaviour
         cooldownTimer -= Time.deltaTime;
 
         if (!parryAction.WasPressedThisFrame()) return;
+        if (!AllowParry) return;  // 拿弓時不能彈刀
         if (IsParrying || cooldownTimer > 0f || !controller.CanMove) return;
         if (dash != null && dash.IsDashing) return;
 

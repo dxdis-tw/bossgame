@@ -18,6 +18,7 @@ A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風
 | `Wanderer_Land.png` | 落地瞬間蹲低緩衝（可選，沒有就只做壓扁） |
 | `Wanderer_Dash.png` | 衝刺 |
 | `Wanderer_Parry.png` | 彈刀 |
+| `Wanderer_Shoot.png` | 拉弓（弓畫在圖裡、**沒有箭**，箭由遊戲另外畫）。見步驟 6 |
 
 ## 步驟 1：基準圖（Idle）
 
@@ -111,6 +112,25 @@ Change ONLY the pose to: rising in a simple, natural jump (NOT a tuck jump, knee
 
 Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no dust, no motion lines, no text, one character only.
 ```
+
+## 步驟 6：拉弓（2026-11-11，弓改由 A 做）
+
+> 弓不漂浮，只在射箭時出現：角色換成這張拉弓圖，弓直接畫在圖裡。
+> **圖裡不要有箭**：遊戲會另外畫一支搭在弦上的箭，放開時那支箭飛出去；圖裡有箭的話，射出去後手上還會有一支。
+
+上傳兩張：**`下載/參考圖_Wanderer_Idle.png`（角色）**、**`下載/參考圖_Bow.png`（B 畫的弓）**，貼這段：
+
+```text
+Use the attached images as references. Image 1 is the character: draw the EXACT SAME female character (same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, and the SAME HEAD SIZE on the canvas). Image 2 is her bow: draw THIS bow design (same shape, same wood, same dark leather grip wrap, same string), painted in the same gouache style as the character. Strict side view facing RIGHT.
+
+Change ONLY the pose to: archery stance at full draw, aiming horizontally straight ahead to the right. Feet planted apart and braced, knees slightly bent, torso upright. The arm nearer the front is fully extended forward at shoulder height, holding the bow upright by its leather grip. The other hand is pulled back to just beside her cheek, fingers pinching the bowstring, elbow raised level behind her, so the string is pulled back into a sharp V shape. There is NO ARROW: the bow is drawn but empty, because the arrow is added separately in the game. Cloak, scarf and braid hang naturally.
+
+Same square 1024x1024 canvas, same character scale, centred, genuinely transparent background (real alpha PNG), no ground, no shadow, no motion lines, no text, one character only. No arrow anywhere, no quiver.
+```
+
+- 生出來如果還是有箭 → 說：`Remove the arrow. The bow is drawn with an empty string, no arrow at all.`
+- 弓的上端比兜帽高沒關係，Claude 會在整理工具手動指定頭的位置（`HeadCenterXOverride`）
+- 匯入時 Claude 要量：**拉弦那隻手捏住弦的位置**（`ShootNockPixels`，箭搭在這裡）
 
 ## 常見問題
 

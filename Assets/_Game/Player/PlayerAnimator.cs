@@ -26,11 +26,14 @@ using UnityEngine;
 /// crossfadeDuration 大於 0 時，換圖會「交叉淡化」：舊圖疊在新圖上面，在 crossfadeDuration 秒內慢慢淡掉。
 /// （2026-11-11 起預設 0 = 直接換圖，使用者不要淡化）
 /// 衝刺、彈刀、死亡要立刻看得出來，所以直接換；跑步兩張圖輪流也直接換（淡化會糊掉）。
+///
+/// 弓（Weapons/Bow/BowWeapon.cs）拉弓時把 IsAiming 設成 true → 顯示拉弓圖 shootSprite，
+/// 越拉（AimCharge）越往後仰；放箭時呼叫 PlayShotRecoil() 做後座力。
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
 public class PlayerAnimator : MonoBehaviour
 {
-    enum State { Idle, Run, Takeoff, Jump, Apex, Fall, Land, Dash, Parry, Death }
+    enum State { Idle, Run, Takeoff, Jump, Apex, Fall, Land, Dash, Parry, Death, Aim }
 
     /// <summary>某一張圖裡武器要放的位置（手或腰間）和角度</summary>
     [System.Serializable]
@@ -50,6 +53,30 @@ public class PlayerAnimator : MonoBehaviour
     /// </summary>
     public bool WeaponInHand { get; set; }
 
+    /// <summary>給弓（BowWeapon）用：true = 拉弓中，顯示拉弓圖</summary>
+    public bool IsAiming { get; set; }
+
+    /// <summary>給弓用：蓄力程度 0～1，越滿身體越往後仰</summary>
+    public float AimCharge { get; set; }
+
+    /// <summary>給弓用：放箭時呼叫，角色往後退一下、壓扁一下（後座力）</summary>
+    public void PlayShotRecoil() => recoilTimer = recoilDuration;
+
+    /// <summary>顯示角色圖的子物件（Visual）。弓把「搭在弦上的箭」放在它底下，才會跟著翻面、傾斜</summary>
+    public Transform VisualTransform => visualTransform;
+
+    /// <summary>
+    /// 給弓用：目前顯示的是拉弓圖時，回傳箭搭在弦上的位置（Visual 裡的座標，單位）。
+    /// 還沒有拉弓圖、或位置還沒量過時回傳 false，弓會改用武器掛點的位置。
+    /// </summary>
+    public bool TryGetShootNockLocal(out Vector2 local)
+    {
+        local = Vector2.zero;
+        if (visual == null || shootSprite == null || visual.sprite != shootSprite || shootNock.sprite != shootSprite) return false;
+        local = AnchorToLocal(shootNock.uv, shootSprite);
+        return true;
+    }
+
     [Tooltip("顯示角色圖的 SpriteRenderer（子物件 Visual 上）。留空會自動在子物件裡找")]
     public SpriteRenderer visual;
 
@@ -68,6 +95,8 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("衝刺")] public Sprite dashSprite;
     [Tooltip("彈刀（包含揮空硬直）")] public Sprite parrySprite;
     [Tooltip("死亡（沒放會用站立的圖）")] public Sprite deathSprite;
+    [Tooltip("拉弓（弓畫在圖裡、沒有箭，箭由弓的程式另外畫）。沒放的話在地上借站立圖、在空中借上升圖")]
+    public Sprite shootSprite;
 
     [Header("跳躍用哪些圖（換圖太頻繁會像幻燈片，可以關掉幾張）")]
     [Tooltip("打勾：往下掉時換成下落圖。取消：下落也用上升圖，整個空中只用一張圖（2026-11-11 使用者試過，只用一張最順）")]
@@ -138,6 +167,18 @@ public class PlayerAnimator : MonoBehaviour
     [Tooltip("死掉時往前倒下的角度（90 = 完全躺平）")]
     public float deathFallAngle = 85f;
 
+    [Header("拉弓（弓）")]
+    [Tooltip("拉弓圖裡箭搭在弦上的位置。由選單 BossGame → A → 整理角色圖並套用到玩家 自動填入，不用手動改")]
+    public PoseAnchor shootNock;
+    [Tooltip("弓拉滿時身體往後仰的角度")]
+    public float aimLeanBack = 4f;
+    [Tooltip("放箭時角色往後退多少（單位），做出後座力")]
+    public float recoilKick = 0.06f;
+    [Tooltip("放箭時橫向壓扁的比例")]
+    public float recoilSquash = 0.05f;
+    [Tooltip("後座力恢復需要的時間（秒）")]
+    public float recoilDuration = 0.12f;
+
     [Header("換圖淡化")]
     [Tooltip("換圖時舊圖慢慢淡掉的時間（秒）。0 = 直接換（2026-11-11 使用者決定不要淡化）。調大比較柔但像殘影")]
     public float crossfadeDuration = 0f;
@@ -179,6 +220,7 @@ public class PlayerAnimator : MonoBehaviour
     bool wasGrounded = true;
     float landTimer;
     float takeoffTimer;
+    float recoilTimer;
     Vector2 poseScale = Vector2.one;  // 平滑過的拉伸／壓扁
     float poseLean;                   // 平滑過的傾斜角度
 
@@ -289,6 +331,7 @@ public class PlayerAnimator : MonoBehaviour
         if (controller != null) controller.Jumped -= OnJumped;
         StopGhost();
         ResetWeaponMount();
+        recoilTimer = 0f;
 
         // 停用時（例如暫停）把 Visual 恢復原狀
         if (visualTransform == null) return;
@@ -308,6 +351,7 @@ public class PlayerAnimator : MonoBehaviour
         wasGrounded = grounded;
         if (landTimer > 0f) landTimer -= dt;
         if (takeoffTimer > 0f) takeoffTimer -= dt;
+        if (recoilTimer > 0f) recoilTimer -= dt;
 
         State next = ChooseState();
         bool stateChanged = next != current;
@@ -375,12 +419,18 @@ public class PlayerAnimator : MonoBehaviour
         foreach (var anchor in anchors)
         {
             if (anchor.sprite != sprite) continue;
-            Vector2 pixel = Vector2.Scale(anchor.uv, sprite.rect.size);   // 0～1 → 圖裡的像素
-            position = (pixel - sprite.pivot) / sprite.pixelsPerUnit;      // 以基準點為原點，換成單位
+            position = AnchorToLocal(anchor.uv, sprite);
             angle = anchor.angle;
             return true;
         }
         return false;
+    }
+
+    /// <summary>圖裡 0～1 的位置 → Visual 裡的座標（單位，以圖的基準點為原點）</summary>
+    static Vector2 AnchorToLocal(Vector2 uv, Sprite sprite)
+    {
+        Vector2 pixel = Vector2.Scale(uv, sprite.rect.size);   // 0～1 → 圖裡的像素
+        return (pixel - sprite.pivot) / sprite.pixelsPerUnit;  // 以基準點為原點，換成單位
     }
 
     /// <summary>WeaponMount 回到 Prefab 設定的位置</summary>
@@ -399,6 +449,7 @@ public class PlayerAnimator : MonoBehaviour
         if (health != null && health.IsDead) return State.Death;
         if (dash != null && dash.IsDashing) return State.Dash;
         if (parry != null && parry.IsParrying) return State.Parry;
+        if (IsAiming) return State.Aim;  // 拉弓：地上、空中都用拉弓圖
 
         float vy = body != null ? body.linearVelocity.y : 0f;
 
@@ -431,6 +482,7 @@ public class PlayerAnimator : MonoBehaviour
             State.Dash => dashSprite,
             State.Parry => parrySprite,
             State.Death => deathSprite,
+            State.Aim => shootSprite,
             _ => idleSprite,
         };
         // 沒有圖（例如衝刺、彈刀圖還沒生）：在地上借站立圖，在空中借上升圖，才不會跳到一半突然站直
@@ -440,8 +492,8 @@ public class PlayerAnimator : MonoBehaviour
         Sprite previous = visual.sprite;
         visual.sprite = sprite;
 
-        // 衝刺、彈刀、死亡要立刻看得出來 → 直接換；跑步兩張輪流（狀態沒變）也直接換
-        bool instant = current == State.Dash || current == State.Parry || current == State.Death
+        // 衝刺、彈刀、死亡、拉弓要立刻看得出來 → 直接換；跑步兩張輪流（狀態沒變）也直接換
+        bool instant = current == State.Dash || current == State.Parry || current == State.Death || current == State.Aim
                        || (current == State.Run && !stateChanged);
         if (instant || crossfadeDuration <= 0f || previous == null) StopGhost();
         else StartGhost(previous);
@@ -497,6 +549,9 @@ public class PlayerAnimator : MonoBehaviour
             case State.Death:
                 targetLean = deathFallAngle;  // 以腳底為中心往前倒
                 break;
+            case State.Aim:
+                targetLean = -aimLeanBack * Mathf.Clamp01(AimCharge);  // 越拉越往後仰（負的 = 往後）
+                break;
         }
         float t = 1f - Mathf.Exp(-smoothing * dt);
         poseScale = Vector2.Lerp(poseScale, targetScale, t);
@@ -536,9 +591,18 @@ public class PlayerAnimator : MonoBehaviour
             sx *= 1f + landSquash * k * 0.5f;
         }
 
+        // 放箭的後座力：往後退一點、橫向壓扁一下（Visual 的 -x 就是背後，面向左時父物件翻面會自動鏡像）
+        float offsetX = 0f;
+        if (recoilTimer > 0f && recoilDuration > 0f)
+        {
+            float k = recoilTimer / recoilDuration;
+            offsetX = -recoilKick * k;
+            sx *= 1f - recoilSquash * k;
+        }
+
         // 3. 套用到 Visual。往前傾 = 角度取負（面向左時父物件翻面，會自動鏡像）
         visualTransform.localScale = new Vector3(baseLocalScale.x * sx, baseLocalScale.y * sy, baseLocalScale.z);
-        visualTransform.localPosition = baseLocalPosition + Vector3.up * offsetY;
+        visualTransform.localPosition = baseLocalPosition + new Vector3(offsetX, offsetY, 0f);
         visualTransform.localRotation = Quaternion.Euler(0f, 0f, baseAngle - poseLean);
     }
 }

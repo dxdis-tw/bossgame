@@ -12,7 +12,7 @@
 | 代號 | 負責 | GitHub | 資料夾 |
 |---|---|---|---|
 | A | 玩家（角色圖、動作手感、`WeaponMount` 掛點）＋**弓**（11-11 起） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/` |
-| B | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/`（`Bow/` 除外） |
+| B | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、**彈刀動畫（11-11 暫定）**、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/`（`Bow/` 除外） |
 | C | Boss | leonyu0929 | `Assets/_Game/Boss/` |
 | D | 整合、UI、正式場景 | steven8537777 | `Core/`、`UI/`、`Scenes/` |
 
@@ -104,13 +104,15 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Idle | ✅ | 灰袍紅巾側身遊俠.png |
 | Run | ✅ | 奔跑中的荒野斗篷旅者.png |
 | Run2 | ✅ | 奔襲中的流浪女劍士.png |
-| Jump | ✅ **11-11 換新版**（手 890,482 / -140）：舊版抱膝跳外形差太多，使用者覺得怪；Play 中把 Jump Sprite 換成 Fall 試過「**好很多**」→ 重生「普通跳躍、腳微彎」（PROMPTS.md 步驟 5），已覆蓋 `Wanderer_Jump.png`（舊版在 commit 316d0bc）。疊圖檢查跟 Fall 外形很接近。使用者已按整理選單（pivot 0.5559, -0.0136）。**現在整個空中只用這張**（`useFallSprite` 關） | 躍起的流浪女劍士.png（新）、躍起的披風女劍士.png（舊） |
+| Jump | ✅ **11-11 換新版**（手 890,482 / -140）：舊版抱膝跳外形差太多，使用者覺得怪；Play 中把 Jump Sprite 換成 Fall 試過「**好很多**」→ 重生「普通跳躍、腳微彎」（PROMPTS.md 步驟 5），已覆蓋 `Wanderer_Jump.png`（舊版在 commit 316d0bc）。疊圖檢查跟 Fall 外形很接近。使用者已按整理選單（pivot 0.5559, -0.0136）。**現在整個空中只用這張**（`useFallSprite` 關）。**11-17 調暗**：使用者覺得跳起來變亮，量到亮度 105（Idle 79、Run 85、Run2 92）→ RGB 各乘 0.795／0.827／0.807 對齊 Idle＋Run＋Run2 平均（亮度 85），透明度不變所以 pivot 不用重算。量亮度／調色的腳本換對話就沒了：做法是 alpha > 200 的像素取平均，再每個通道乘倍率 | 躍起的流浪女劍士.png（新版，調暗前的原檔）、躍起的披風女劍士.png（舊） |
 | Fall | ✅（斗篷往下垂、沒往上飄，可接受） | 墜落中的流浪女劍士.png |
 | Land | ✅（手 935,650 / -120、腰 760,655 / 105） | 落地蹲姿的遊俠劍士.png |
 | Takeoff | ✅（手 830,322 / -30）。使用者自己重生、覺得比較好的版本（透明背景）；第一版「躍起瞬間的披風旅者.png」是白底、Claude 去背過，已被取代 | 躍起瞬間的旅者少女.png |
 | Apex | ✅（手 960,597 / -120） | 凌空跃起的女剑客.png |
-| Parry → Dash | 待生（跳躍完成後做，Parry 優先：彈刀是核心、每次顯示最多約 0.5 秒；Dash 只 0.15 秒）。參考圖 `下載/參考圖_Wanderer_Idle.png` | |
-| Death | 待生（PROMPTS.md 還沒有這張的 `<POSE>`，要新寫） | |
+| Parry | **11-11 改由 B 負責（暫定）**：彈刀動畫交給 B（使用者覺得 A 事情太多，A 全權負責弓）。A 的彈刀判定（`PlayerParry`）不變；B 可讀 `PlayerParry.IsParrying`／`GameEvents.PlayerParried`。B 若生了彈刀圖要給 A 接進 `PlayerAnimator.parrySprite`，或要手的位置，再配合。（討論過的做法：武器畫進圖裡、刀和大劍各一張，跟攻擊第幾段無關、只看手上的武器） | |
+| Dash | 可砍（只顯示 0.15 秒，現在借上升圖＋拉長就夠）；美術週有空再生 | |
+| Death | 可砍（現在站立圖往前倒 85° 堪用）；美術週有空再生（PROMPTS.md 還沒有這張的 `<POSE>`，要新寫） | |
+| Shoot | **A 必做（弓）**：拉弓姿勢、弓畫在圖裡、沒有箭（PROMPTS.md 步驟 6） | |
 | Hurt（可選） | 想做「受傷姿勢」時再生，`PlayerAnimator` 也要加狀態 | |
 
 ### 測試工具（都在 `Player/`）
@@ -171,7 +173,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > **下次的順序**
 > 1. 請使用者在 Test_A 試完整 5 段跳躍＋頂點懸停（長按、輕點都試），問感覺 → 需要時調數值（`TUNING.md`）
 > 2. 列檔案清單 → 使用者同意後上傳；提醒在群組講分工表、問 B 搬弓的檔案和共用漂浮程式
-> 3. 生圖：Parry → Dash → Death（Death 要先寫 `<POSE>`）。參考圖在 `下載/參考圖_Wanderer_Idle.png`、`參考圖_Wanderer_Jump.png`
+> 3. （11-11 晚更新）A 只做弓：試射 → 拉弓圖 Shoot → 正式流程測試 → 上傳。彈刀動畫改由 B（暫定）；Dash、Death 圖可砍，美術週有空再說
 > 4. 弓（11/30 前）：等 B 回覆後開始
 >
 > 11-10 深夜：Land 圖、`TUNING.md` 已上傳（`TUNING.md.meta` 後來 11-11 補傳了）。
@@ -186,10 +188,12 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - [ ] 在群組跟全隊討論新時程（12/11 期限、建議 11/30 功能凍結），定案後改上面的時程表
 - [x] 5 段跳躍的圖都齊（Takeoff、Apex 11-11 套用）
 - [ ] 試完整跳躍＋頂點懸停的手感，需要時調數值
-- [ ] 跳躍完成後再生：Parry → Dash → Death（Death 要先在 PROMPTS.md 寫 `<POSE>`）
-- [ ] **弓（11-11 起 A 負責）**：分工表已更新（CLAUDE.md、TEAM_RULES.md，上傳前在群組講）。下一步：跟 B 確認 (1) 搬 `Bow.prefab`／`Bow.png`／`Arrow.png` 進 `Weapons/Bow/`、(2) B 的漂浮／顯現程式能不能共用，弓才會跟另外兩把一致；然後做弓的攻擊＋箭（打到 Boss 要 `IDamageable.TakeDamage` 並 `GameEvents.RaisePlayerDamageDealt` 累積大招）。**11/30 功能凍結前**完成。可能需要「拉弓」姿勢圖
+- [ ] （可砍，美術週有空再做）Dash、Death 圖。Parry 圖 11-11 改由 B 負責（暫定）
+- [ ] **弓（11-11 晚開始做，計畫在 `~/.claude/plans/wobbly-pondering-wand.md`）**：使用者決定 = **不漂浮、只在射箭時出現（拉弓姿勢圖 `Wanderer_Shoot.png`，弓畫在圖裡、沒有箭）**、**按住左鍵蓄力放開射**（點一下弱箭 5、拉滿 0.8 秒強箭 20）、**往面向水平射**；不碰 B 的刀／大劍。已寫：`Weapons/Bow/BowWeapon.cs`、`Arrow.cs`、`Testing/TestTargetDummy.cs`、`Editor/BowTestSetup.cs`（選單「在 Test_A 放弓和靶子」）；`PlayerController.SpeedMultiplier`；`PlayerAnimator` 加 `State.Aim`／`IsAiming`／`AimCharge`／`PlayShotRecoil()`／`shootSprite`／`shootNock`；`WandererSpriteSetup` 認得 `shoot`、加 `ShootNockPixels`、`HeadCenterXOverride`（弓尖比兜帽高時手動指定頭的位置）；PROMPTS.md 步驟 6。**`Weapons/art/Bow.png` 不搬**（B 的 `WeaponSelectionSetup.cs` 讀這個路徑）。11-11 23:2x：使用者已把 `Bow.prefab`、`Arrow.png` 拖進 `Weapons/Bow/`（WeaponSelection.prefab 仍連著）、Unity 編譯無錯；Claude 已改 Bow.prefab（加 BowWeapon＋arrowSprite、`EquippedWeapon` 取消勾選但保留給走廊顯示 BOW、Visual 的 SpriteRenderer 關掉）。使用者已按選單放弓和靶子（Test_A 有改）。**使用者決定拿弓不能彈刀**：`PlayerParry.AllowParry`（不是 `enabled`，因為 D 的暫停會開關 `PlayerParry.enabled`），`BowWeapon.OnEnable` 設 false、`OnDisable` 設回 true。`TUNING.md` 已加弓的數值表。下一步：Test_A 試射 → 生拉弓圖。弓的大招不在這次範圍
+- [ ] （舊）**弓（11-11 起 A 負責）**：分工表已更新（CLAUDE.md、TEAM_RULES.md，上傳前在群組講）。下一步：跟 B 確認 (1) 搬 `Bow.prefab`／`Bow.png`／`Arrow.png` 進 `Weapons/Bow/`、(2) B 的漂浮／顯現程式能不能共用，弓才會跟另外兩把一致；然後做弓的攻擊＋箭（打到 Boss 要 `IDamageable.TakeDamage` 並 `GameEvents.RaisePlayerDamageDealt` 累積大招）。**11/30 功能凍結前**完成。可能需要「拉弓」姿勢圖
 - [ ] 用真 Boss 試彈刀手感：**使用者 11-11 決定延後**，等 B 的武器攻擊和 C 的 Boss Prefab 都好了，到 Main 實際打；需要時調 Player.prefab 數值，同步更新 `TUNING.md`
-- 武器動畫由 B 自己處理，A 不用管。B 來要手的位置再提供；「腰間／手」功能保持關閉，之後確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
+- **11-11 攻擊姿勢**：B 的攻擊是「角色拿刀揮砍」→ 角色需要攻擊姿勢圖。**A 不主動接**（使用者覺得事情太多），只問 B 打算怎麼做；建議每把武器先 1 張（換圖越少越順）。B 真的需要 A 幫忙生再看 A 的時間
+- 武器動畫、彈刀動畫（11-11 暫定）都由 B 處理，A 不用管。B 來要手的位置再提供；「腰間／手」功能保持關閉，之後確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - [ ] （可選，11/30 前）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
 - 之後可做：學習時讓 Claude 帶讀 `PlayerController.cs`
