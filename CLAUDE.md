@@ -11,8 +11,8 @@
 
 | 代號 | 負責 | GitHub | 資料夾 |
 |---|---|---|---|
-| A | 玩家（角色圖、動作手感、`WeaponMount` 掛點）＋**弓**（11-11 起） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/` |
-| B | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、**彈刀動畫（11-11 暫定）**、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/`（`Bow/` 除外） |
+| A | 玩家（角色圖、動作手感、彈刀判定、`WeaponMount` 掛點）＋**弓**（11-11 起） | dxdis-tw（repo 擁有者） | `Assets/_Game/Player/`、`Assets/_Game/Weapons/Bow/` |
+| B | 武士刀、大劍（**含武器動畫**：平常漂浮在身後、攻擊時顯現、揮砍、刀光）、**彈刀動畫**（11-17 確定）、大招、選武器 | yangknight-O | `Assets/_Game/Weapons/`（`Bow/` 除外） |
 | C | Boss | leonyu0929 | `Assets/_Game/Boss/` |
 | D | 整合、UI、正式場景 | steven8537777 | `Core/`、`UI/`、`Scenes/` |
 
@@ -104,7 +104,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Land | ✅（手 935,650 / -120、腰 760,655 / 105） | 落地蹲姿的遊俠劍士.png |
 | Takeoff | ✅（手 830,322 / -30）。使用者自己重生、覺得比較好的版本（透明背景）；第一版「躍起瞬間的披風旅者.png」是白底、Claude 去背過，已被取代 | 躍起瞬間的旅者少女.png |
 | Apex | ✅（手 960,597 / -120） | 凌空跃起的女剑客.png |
-| Parry | **11-11 改由 B 負責（暫定）**：彈刀動畫交給 B（使用者覺得 A 事情太多，A 全權負責弓）。A 的彈刀判定（`PlayerParry`）不變；B 可讀 `PlayerParry.IsParrying`／`GameEvents.PlayerParried`。B 若生了彈刀圖要給 A 接進 `PlayerAnimator.parrySprite`，或要手的位置，再配合。（討論過的做法：武器畫進圖裡、刀和大劍各一張，跟攻擊第幾段無關、只看手上的武器） | |
+| Parry | **11-17 確定由 B 做彈刀動畫**（11-11 暫定 → 11-17 中途一度說要收回給 A → 同天改回給 B 定案）。A 的彈刀判定（`PlayerParry`）不變；B 可讀 `PlayerParry.IsParrying`／`GameEvents.PlayerParried`。B 若生了彈刀圖要給 A 接進 `PlayerAnimator.parrySprite`，或要手的位置，再配合。A 收回那段時間留下的東西（**給 B 參考，不強制，A 不用替他規劃**）：PROMPTS.md 步驟 7 的打刀／大劍彈刀提示詞；A 電腦「下載」裡的 `參考圖_Uchigatana.png`、`參考圖_Greatsword.png`；當時想的做法是刀畫進圖裡、兩把各一張，依 `EquippedWeapon.displayName`（UCHIGATANA／GREATSWORD）選圖，彈刀時藏起漂浮武器 | |
 | Dash | ✅ **11-17 已複製進專案**（使用者弓做完有空就生了）：透明、亮度 81.5 不用調、臉的大小跟 Idle 一樣不用放大；辮子跟兜帽一樣高 → `HeadCenterXOverride` 1060；手 (440, 625) / 100。scratchpad 模擬：程式的衝刺前傾 10° 會讓後腳浮起來 → `dashLeanAngle` 改 0（Prefab 和預設值），拉長 15% 保留。使用者已按整理選單、試過回報 OK | 疾行中的荒原斗士.png |
 | Death | 可砍（現在站立圖往前倒 85° 堪用）；美術週有空再生（PROMPTS.md 還沒有這張的 `<POSE>`，要新寫） | |
 | Shoot | ✅ **11-17 已複製進專案**（拉弓姿勢、弓畫在圖裡、沒有箭，PROMPTS.md 步驟 6）。亮度 85.8 不用調；角色被畫小（約 86%）→ `WandererSpriteSetup.PoseScale` 放大 1.16；弓尖比兜帽高 → `HeadCenterXOverride` 540；搭箭 `ShootNockPixels` (573, 340)。scratchpad 模擬過：大小、頭的位置跟 Idle 對得上，箭架在握弓的手上 → 箭長改 0.8。另修 `BowWeapon` 箭的拉動方向（剛拉時在前、拉滿時箭尾在手上）。使用者已按整理選單、試射回報「還行」。**11-17 箭加重力功能**（使用者問「箭是不是要有重力」），但**使用者決定先設 0（直線）**，程式預設和 Prefab 都是 0；想要時改 `BowWeapon.arrowGravity`（建議 5（Arrow 是 Kinematic，在 `FixedUpdate` 自己加速並把箭頭轉向飛行方向；0 = 直線），弱箭約 11 單位落地、拉滿約 20 單位 → 蓄力也等於射程 | 全副武裝的荒野弓手.png |
@@ -161,7 +161,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
 
 ## 隊友狀態（最後檢查：2026-11-17 16:05 的 Pull）
-- **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。彈刀動畫 11-11 暫定給他（還沒回覆）；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
+- **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。**彈刀動畫 11-17 確定由他做**；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
 - **C**：Boss 程式跟 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；`BossController` 有一、二階段（含刀砍）、硬直、死亡。**還缺：Boss Prefab 放進團隊專案**（他有獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`）。
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成。11-17（雲端 Claude）：走廊改成**往右走進出口就開戰**（`Core/CorridorArenaGate.cs`），拿掉 BEFORE THE FIGHT 視窗；武器台、牆沒有摩擦力。等 C 的 Boss Prefab。
 - **場景限制**：`Test_D` 沒接選武器（`weaponSelectionPrefab` 空）；`Main` 沒有 Boss（`bossPrefab` 空），進不了戰鬥 → 目前沒辦法從頭到尾完整打一場。
@@ -176,8 +176,10 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > **接手後先做**
 > 1. 說明要查什麼後，看 `git status`：上面三個檔案還沒傳的話，列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）
 > 2. 請使用者按 **Fetch origin**（不要 Pull），用 `git log HEAD..origin/main --stat` 看 B／C／D 有沒有新進度：**B 的刀、大劍攻擊**和 **C 的 Boss Prefab** 是最需要追的兩件
-> 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結、彈刀動畫給 B（B 同意後改 `TEAM_RULES.md` 分工表）
-> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要收回彈刀動畫或幫生攻擊圖；都還沒動 → 可選的死亡圖
+> 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結（彈刀動畫 11-17 已確定給 B）
+> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊圖；都還沒動 → 可選的死亡圖
+>
+> （11-17 第二次對話：第 1 步確認過，那三個檔案已在 `0dc5838` 上傳；第 2 步使用者還沒按 Fetch；彈刀動畫確定給 B。這次改了 `CLAUDE.md`、`PROMPTS.md` 還沒上傳）
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
@@ -187,9 +189,11 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 >
 > 11-17 的對話過程：跳躍覺得亮 → 上升圖調暗；試射弓「還行」；生拉弓圖（被畫小 → `PoseScale` 1.16）；箭長 0.8、修正搭箭方向；問箭要不要重力 → 做了功能但先設 0；在 Test_D 測選弓發現武器台是空的（Test_D 沒接選武器）→ Test_A 加「按 B 叫出 C 的 Boss」、`Player.prefab` 加 Tag Player；弓打真 Boss 正常；生衝刺圖（前傾改 0）。
 
-- [ ] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`
-- [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結；(3) 彈刀動畫給 B（暫定）B 同不同意 → 同意後再改 `TEAM_RULES.md` 分工表
-- [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮由 A 收回彈刀動畫（武器畫進圖裡、刀和大劍各一張），或幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
+- [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
+- [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
+- [ ] `TEAM_RULES.md` 分工表要不要寫上「彈刀動畫：B」（共用檔案，等使用者決定）
+- [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結
+- [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
 - [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
 - [ ] （可選）死亡圖 Death（PROMPTS.md 要先寫 `<POSE>`；照「新圖的檢查清單」）
 - [ ] （可選）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講

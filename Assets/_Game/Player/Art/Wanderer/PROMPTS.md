@@ -17,7 +17,7 @@ A（dxdis-tw）用 ChatGPT 內建生圖製作，屬於 **AI 生成素材**。風
 | `Wanderer_Fall.png` | 往下掉（可選，沒有會借用 Apex，再沒有借 Jump） |
 | `Wanderer_Land.png` | 落地瞬間蹲低緩衝（可選，沒有就只做壓扁） |
 | `Wanderer_Dash.png` | 衝刺 |
-| `Wanderer_Parry.png` | 彈刀 |
+| `Wanderer_Parry.png` | 彈刀。**彈刀動畫由 B 做**（11-17 確定），B 生了圖再接進 `PlayerAnimator.parrySprite`。參考提示詞見步驟 7 |
 | `Wanderer_Shoot.png` | 拉弓（弓畫在圖裡、**沒有箭**，箭由遊戲另外畫）。見步驟 6 |
 
 ## 步驟 1：基準圖（Idle）
@@ -58,7 +58,7 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 | Fall | 見下方「步驟 4：跳躍分解」 |
 | Land | 見下方「步驟 4：跳躍分解」 |
 | Dash | `fast forward dash: body low and almost horizontal, leaning hard forward, back leg extended behind, cloak, scarf and braid stretched straight back.` |
-| Parry | `parry stance: feet planted wide and braced, torso turned slightly forward, front arm raised forward at chest height as if blocking a blow, back hand near the hip.` |
+| Parry | （舊版空手，不用了）彈刀動畫由 B 做，參考下方「步驟 7」 |
 
 ## 步驟 3：跑步第 2 張（收腳姿勢）
 
@@ -139,6 +139,42 @@ Same square 1024x1024 canvas, same character scale, centred, genuinely transpare
 - 弓的上端比兜帽高沒關係，Claude 會在整理工具手動指定頭的位置（`HeadCenterXOverride`）
 - 匯入時 Claude 要量：**拉弦那隻手捏住弦的位置**（`ShootNockPixels`，箭搭在這裡）
 - **2026-11-17 第一次就成功**（原檔 `全副武裝的荒野弓手.png`）：沒有箭、透明、亮度 85.8（跟 Run 一樣，不用調）。但角色被畫小了（約站立圖的 86%，ChatGPT 為了塞進整把弓）→ 整理工具 `PoseScale` 放大 1.16 倍；弓尖比兜帽高 → `HeadCenterXOverride` 540；搭箭位置 (573, 340)
+
+## 步驟 7：彈刀（2026-11-17，**給 B 參考**）
+
+> **彈刀動畫由 B 做（11-17 確定）**。這段是 A 中途一度要自己做時寫好的提示詞，沒有實際生圖；B 要用就拿去用，不用照這個做法。
+> 當時想的做法：武器平常漂浮在身後（B 做），彈刀的瞬間角色換成這張圖、刀畫在圖裡，遊戲同時把背後漂浮的武器藏起來。
+> 打刀、大劍各一張（弓不能彈刀，不用）。跟攻擊第幾段無關，只看手上拿哪一把。
+> **兩張在同一個 ChatGPT 對話裡生**，第二張再上傳第一張當參考，姿勢、大小比較一致。
+
+### 打刀 → `Wanderer_Parry.png`
+
+上傳兩張：**`下載/參考圖_Wanderer_Idle.png`（角色）**、**`下載/參考圖_Uchigatana.png`（B 畫的打刀）**，貼這段：
+
+```text
+Use the attached images as references. Image 1 is the character: draw the EXACT SAME female character (same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, and the SAME HEAD SIZE on the canvas). Image 2 is her katana: draw THIS sword design (same gently curved single-edged blade, same small round guard, same dark diamond-pattern grip wrap, same brass collar and pommel cap), painted in the same gouache style as the character. Ignore the black background and the glow of image 2. Strict side view facing RIGHT.
+
+Change ONLY the pose to: a quick defensive parry, catching an incoming blow from the right. Feet planted wide and braced, knees bent, weight low, torso leaning slightly forward. She holds the katana with BOTH hands on the grip at chest height in front of her body, the blade angled diagonally up and forward (tip pointing up and to the right, about 45 degrees), the cutting edge facing forward to meet the blow. Elbows bent and tucked in. Cloak, scarf and braid swing back behind her from the sudden motion.
+
+Same square 1024x1024 canvas, same character scale as image 1, centred, the whole sword fits inside the canvas. Genuinely transparent background (real alpha PNG), no ground, no shadow, no sparks, no motion lines, no glow, no text, one character only, no scabbard, no second weapon.
+```
+
+### 大劍 → `Wanderer_ParryGreatsword.png`
+
+**在同一個對話**上傳兩張：**剛生好的打刀彈刀圖**、**`下載/參考圖_Greatsword.png`（B 畫的大劍）**，貼這段：
+
+```text
+Use the attached images as references. Image 1 is the same character in her katana parry: keep the EXACT SAME character, the SAME HEAD SIZE and the same character scale on the canvas. Image 2 is her greatsword: draw THIS sword design (same broad straight double-edged blade with a central ridge, same angular bronze crossguard, same dark wrapped grip and faceted pommel), painted in the same gouache style. Ignore the black background and the glow of image 2. Strict side view facing RIGHT.
+
+Change the pose to: a heavy defensive block with the greatsword, catching an incoming blow from the right. Feet planted wide and braced, knees bent, weight low and leaning into the block. She grips the greatsword with BOTH hands near her chest, the blade held upright in front of her body like a shield, tip pointing up and tilted slightly forward, the broad flat of the blade facing the viewer. Her front shoulder is pressed behind the blade to brace it. Cloak, scarf and braid swing back behind her from the impact.
+
+Same square 1024x1024 canvas, same character scale, centred, the whole sword fits inside the canvas. Genuinely transparent background (real alpha PNG), no ground, no shadow, no sparks, no motion lines, no glow, no text, one character only, no scabbard, no second weapon.
+```
+
+- 刀尖比兜帽高沒關係，Claude 會在整理工具指定頭的位置（`HeadCenterXOverride`）
+- 角色被畫小（為了塞進整把刀）也沒關係，Claude 會量臉的大小、用 `PoseScale` 放大
+- 生出來有火花、發光 → 說：`Remove the sparks and glow. Only the character and the sword.`
+- 生出來刀變成別的樣子 → 說：`Draw the sword exactly like image 2.`
 
 ## 常見問題
 
