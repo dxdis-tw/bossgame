@@ -5,9 +5,10 @@ using UnityEngine.InputSystem;
 public sealed class UchigatanaParryVisual : MonoBehaviour
 {
     const float ReadyDuration = 0.045f;
-    const float MinimumSlashDuration = 0.08f;
+    const float SlashDuration = 0.06f;
     const float SheatheDuration = 0.18f;
     const float FinishDuration = 3f;
+    const float PoseWidthScale = 0.82f;
 
     enum Phase { Idle, Ready, Slash, Sheathe, Finish }
 
@@ -57,6 +58,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 
         var overlay = new GameObject("Uchigatana Parry Pose");
         overlay.transform.SetParent(visual.transform, false);
+        overlay.transform.localScale = new Vector3(PoseWidthScale, 1f, 1f);
         pose = overlay.AddComponent<SpriteRenderer>();
         pose.sharedMaterial = visual.sharedMaterial;
         pose.sortingLayerID = visual.sortingLayerID;
@@ -94,7 +96,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
             case Phase.Ready when elapsed >= ReadyDuration:
                 SetPhase(Phase.Slash, slash);
                 break;
-            case Phase.Slash when elapsed >= MinimumSlashDuration && !parry.IsParrying:
+            case Phase.Slash when elapsed >= SlashDuration:
                 SetPhase(Phase.Sheathe, sheathe);
                 break;
             case Phase.Sheathe when elapsed >= SheatheDuration:

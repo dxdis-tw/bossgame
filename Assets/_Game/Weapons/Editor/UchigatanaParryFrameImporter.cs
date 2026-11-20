@@ -16,19 +16,19 @@ public sealed class UchigatanaParryFrameImporter : AssetPostprocessor
         {
             case "Ready":
                 pivot = new Vector2(970f / 1536f, 16f / 1024f);
-                pixelsPerUnit = 870f;
+                pixelsPerUnit = 668f;
                 break;
             case "Slash":
                 pivot = new Vector2(880f / 1870f, 29f / 841f);
-                pixelsPerUnit = 700f;
+                pixelsPerUnit = 492f;
                 break;
             case "Sheathe":
                 pivot = new Vector2(955f / 1536f, 191f / 1024f);
-                pixelsPerUnit = 700f;
+                pixelsPerUnit = 550f;
                 break;
             case "Finish":
                 pivot = new Vector2(970f / 1870f, 14f / 841f);
-                pixelsPerUnit = 800f;
+                pixelsPerUnit = 546f;
                 break;
             default:
                 return;
