@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 /// 會被生到玩家的 WeaponMount 底下（GameFlowController / CorridorWeaponSelection 負責生）。
 ///
 /// 操作：按住攻擊鍵拉弓蓄力，放開射箭，往角色面向的方向水平射。
-///   攻擊鍵：滑鼠左鍵、搖桿 □（全隊共用的 Player/Attack）＋搖桿 R1（這裡另外加的 gamepadAttackAction）
+///   攻擊鍵：滑鼠左鍵、搖桿 R1（全隊共用的 Player/Attack；11-20 手把從 □ 改成 R1）
 ///   - 點一下馬上放 = 弱箭；拉滿（fullChargeTime 秒）= 強箭，更痛、更快
 ///   - 拉弓時移動變慢；拉弓中衝刺會取消拉弓
 ///   - 拿弓時不能彈刀（2026-11-11 使用者決定：弓不合理彈刀），右鍵沒反應；換回刀、大劍就恢復
@@ -18,10 +18,6 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class BowWeapon : MonoBehaviour
 {
-    [Header("按鍵")]
-    [Tooltip("另外加的搖桿攻擊鍵（預設 R1，Xbox 手把叫 RB）。滑鼠左鍵、搖桿 □ 在全隊共用的 InputSystem_Actions（Player/Attack），不在這裡改")]
-    public InputAction gamepadAttackAction = new InputAction("GamepadAttack", InputActionType.Button, "<Gamepad>/rightShoulder");
-
     [Header("箭的圖")]
     [Tooltip("箭的圖（Arrow.png，箭頭朝上）")]
     public Sprite arrowSprite;
@@ -102,14 +98,12 @@ public class BowWeapon : MonoBehaviour
     {
         // 拿弓時不能彈刀（右鍵沒反應）。換掉弓時在 OnDisable 恢復
         if (parry != null) parry.AllowParry = false;
-        gamepadAttackAction.Enable();
     }
 
     void OnDisable()
     {
         // 武器被換掉、玩家被刪掉時：把借來的狀態還回去
         if (parry != null) parry.AllowParry = true;
-        gamepadAttackAction.Disable();  // D 的暫停會關掉這個元件，R1 也跟著停
         StopCharging();
         EndAim();
         if (nockedArrow != null) nockedArrow.enabled = false;
@@ -163,8 +157,8 @@ public class BowWeapon : MonoBehaviour
         UpdateNockedArrow();
     }
 
-    /// <summary>攻擊鍵有沒有按著：共用的 Player/Attack（滑鼠左鍵、搖桿 □）或另外加的 R1</summary>
-    bool AttackHeld() => attackAction.IsPressed() || gamepadAttackAction.IsPressed();
+    /// <summary>攻擊鍵有沒有按著（全隊共用的 Player/Attack：滑鼠左鍵、搖桿 R1）</summary>
+    bool AttackHeld() => attackAction.IsPressed();
 
     bool CanShoot()
     {

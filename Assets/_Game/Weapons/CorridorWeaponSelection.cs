@@ -73,7 +73,7 @@ public sealed class CorridorWeaponSelection : MonoBehaviour
             if (Mathf.Abs(delta.y) < 2.5f && candidate < distance) { nearest = i; distance = candidate; }
         }
         if (nearest >= 0 && ((Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) ||
-            (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame))) Select(nearest);
+            (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame))) Select(nearest);
     }
 
     void Select(int index)
@@ -99,7 +99,7 @@ public sealed class CorridorWeaponSelection : MonoBehaviour
             var weapon = flow.SelectedWeaponPrefab.GetComponent<EquippedWeapon>();
             selected = weapon != null ? weapon.displayName : flow.SelectedWeaponPrefab.name;
         }
-        string hint = nearest >= 0 ? "[F / X] EQUIP " + names[nearest] : "APPROACH A WEAPON STAND";
+        string hint = nearest >= 0 ? "[F / △] EQUIP " + names[nearest] : "APPROACH A WEAPON STAND";
         GUI.Box(new Rect(Screen.width * .2f, Screen.height - 100, Screen.width * .6f, 72),
             hint + "\nEQUIPPED: " + selected, style);
     }

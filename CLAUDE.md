@@ -38,11 +38,11 @@
 ## 環境
 - **Unity 6000.6.6f1**（Universal 2D 範本、URP）。全員版本必須一致。
 - 輸入：**新版 Input System**，project-wide actions（`Assets/Settings/InputSystem_Actions.inputactions`），程式用 `InputSystem.actions.FindAction("Player/Move")`。**不要用舊的 `Input.GetKey`**（Active Input Handling 只開新版，舊 API 會報錯）。
-- **搖桿**（11-20，使用者用 **PS 手把**）：共用檔本來就有左搖桿移動、✕ 跳、□ 攻擊、L3 衝刺；D 的 OPTIONS 暫停和選單（十字鍵＋✕）、B 的走廊撿武器（□）也都支援。A 在**自己的元件**另外加了 **L1 彈刀**（`Player.prefab` 的 `parryAction` 第二個綁定）、**○ 衝刺**（`PlayerDash.gamepadDashAction`）、**十字鍵移動**（`PlayerController.dpadMoveAction`，左搖桿沒推時才用）、**R1 攻擊**（`BowWeapon.gamepadAttackAction`，只有弓），**沒改共用檔**。B 的 `UchigatanaParryVisual` 收刀姿勢只認滑鼠左鍵結束，搖桿 □／R1 不會。確認 Unity 讀到手把：Window → Analysis → Input Debugger → Devices 要有 `DualShock4GamepadHID`／`DualSenseGamepadHID`
+- **搖桿**（11-20，使用者用 **PS 手把**）：共用檔有左搖桿移動、✕ 跳、**R1 攻擊**（11-20 A 把共用檔 Attack 的手把鍵從 □ 改成 R1；□ 現在沒有功能）、L3 衝刺；D 的 OPTIONS 暫停和選單（十字鍵＋✕）、B 的走廊撿武器也支援（**11-20 A 代改 B 的 `CorridorWeaponSelection.cs` 兩行：手把鍵 □ → △、提示 `[F / X]` → `[F / △]`**（使用者不要 Xbox 的 Y）；因為 □ 也是攻擊鍵，拿弓在武器台旁按 □ 會一邊撿一邊射；提示的 X 是 Xbox 名稱，PS 玩家會誤按 ✕。使用者說可以改，上傳時在群組跟 B 講）。A 在**自己的元件**另外加了 **L1 彈刀**（`Player.prefab` 的 `parryAction` 第二個綁定）、**○ 衝刺**（`PlayerDash.gamepadDashAction`）、**十字鍵移動**（`PlayerController.dpadMoveAction`，左搖桿沒推時才用）。B 的 `UchigatanaParryVisual` 收刀姿勢只認滑鼠左鍵結束，搖桿 □／R1 不會。確認 Unity 讀到手把：Window → Analysis → Input Debugger → Devices 要有 `DualShock4GamepadHID`／`DualSenseGamepadHID`
   - 使用者的手把：**PS5 原廠 DualSense**（VID 054C、PID 0CE6），USB 和藍牙同時連著，Unity 認得（`DualSenseGamepadHID`）
   - **11-20「L1 不能彈刀」的真正原因：`Test_A` 的角色手上拿著弓**（11-17 用選單放的；拿弓不能彈刀，連右鍵也不行），**不是手把問題**。用 `TestAHelper` 的手把測試紀錄查出來的（「允許彈刀：False」）。→ Test_A 加了 △／Q 收起弓
   - 查的過程中請使用者把 Steam → 設定 → 控制器 → 顯示進階設定 →「支援 PlayStation 控制器」一度改成停用，**之後改回「已啟用」並驗證過：Steam 不會干擾**（「已啟用」時 Unity 照樣收到 R1、△、L1、✕、○、十字鍵，紀錄裡也沒有多出鍵盤／滑鼠按鍵，Steam 沒把手把鍵翻譯掉）。**維持「已啟用」，不用再動**。**使用者的 Steam 一直開著跑 Wallpaper Engine，不要叫他關 Steam**
-  - 使用者要的配置：✕ 跳、○ 衝刺、L1 彈刀、R1 攻擊、十字鍵移動（11-20 都做了，手把測試紀錄確認每個鍵都收得到、收起弓後 L1 會開始彈刀）。**R1 現在只有弓**：B 的刀、大劍做攻擊時也要 R1 → 建議全隊同意後，在共用檔的 Player/Attack 加 `<Gamepad>/rightShoulder`（到時弓的 `gamepadAttackAction` 可以刪）
+  - 使用者要的配置：✕ 跳、○ 衝刺、L1 彈刀、**R1 攻擊**、**△ 撿武器**、十字鍵移動，**□ 不要有功能**（11-20 都做了，手把測試紀錄確認每個鍵都收得到、收起弓後 L1 會開始彈刀）。R1 放在共用檔的 Player/Attack（取代 □），B 的刀、大劍用 Player/Attack 就自動是 R1；弓原本另外加的 R1（`gamepadAttackAction`）已刪掉
 - 物理：Rigidbody2D 用 `linearVelocity`（不是 `velocity`）。
 - 專案設定：**Enter Play Mode Options 開啟、Domain Reload 關閉**（static 變數會殘留到下一次 Play）；**Run In Background 關閉**。
 - 編輯器：VS Code + C# Dev Kit + Unity 擴充，.NET SDK 10。Shell 是 Windows PowerShell 5.1。
@@ -140,6 +140,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - 改 Prefab／場景這類 Unity YAML 檔時，**用 PowerShell 精確取代那一行**，不要用 Edit 工具（Edit 會吃掉 `m_Name: ` 這種行尾空格，多出無關的修改，跟隊友合併時可能衝突）。
 - Claude 改程式前，先請使用者**停止 Play**（Play 中重新編譯會讓 D 的 HUD 噴 NullReferenceException，見「踩過的坑」）。
 - 遵守 `TEAM_RULES.md`；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore`、`.github/` 前先提醒要問全隊。
+- **例外：手把（控制器）按鍵全權由 A 決定**（11-20 使用者說「控制器全權交給我、鍵鼠才不能改」）：共用 `Assets/Settings/InputSystem_Actions.inputactions` 裡的 `<Gamepad>` 綁定可以直接改，改完在群組通知；**鍵盤、滑鼠的綁定不能改**。
 - 新增檔案後要等 Unity 產生 `.meta` 再 commit，兩者一起上傳。不要提交 `.csproj`、`.sln`、`.slnx`、`Library/`。
 - `ProjectSettings/SceneTemplateSettings.json`：B 在 11-10 已上傳（內容跟 A 本機相同），現在是 repo 裡的檔案。之後它若在本機出現修改，先不要勾，問全隊。
 - **Push 前先列出要勾的檔案與 commit 訊息，經使用者同意。** 使用者在 GitHub Desktop 操作：Commit → Fetch → (Pull) → Push。
@@ -188,7 +189,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結（彈刀動畫 11-17 已確定給 B）
 > 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊圖；都還沒動 → 可選的死亡圖
 >
-> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。本機還沒上傳：`PlayerController.cs`、`PlayerDash.cs`、`PlayerParry.cs`、`Player.prefab`、`TestAHelper.cs`、`BowWeapon.cs`、`TUNING.md`、`CLAUDE.md`；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
+> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。以上已上傳（`0116d24`）。之後又改了（還沒上傳）：B 的 `CorridorWeaponSelection.cs`（走廊撿武器 □ → △、提示 `[F / △]`）、共用的 `InputSystem_Actions.inputactions`（攻擊手把鍵 □ → R1）、`BowWeapon.cs`（刪掉重複的 R1）、`TUNING.md`、`CLAUDE.md`；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
