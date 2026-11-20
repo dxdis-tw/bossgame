@@ -30,6 +30,7 @@
 | Jump Hang Gravity Multiplier | 0.5 | **頂點懸停**：跳到最高點附近時重力變幾倍（只有按住跳躍鍵跳到頂才有，短跳、走下平台不會） | 越接近 1 越不停（1 = 關掉）/ 越小在頂點停越久（0 = 會停在空中，太誇張） |
 | Jump Hang Speed Threshold | 1 | 上下速度小於這個值算「在最高點附近」 | 懸停範圍更大、停更久 / 更短 |
 | Disable Ime While Playing | ✅ | 遊戲中關掉中文輸入法 | **不要關**，關了按 Shift 會被注音吃掉 |
+| Dpad Move Action | 搖桿十字鍵 | 另外加的十字鍵移動（只用左右，左搖桿沒推時才用）。A/D、←/→、左搖桿、空白鍵、✕ 在全隊共用的按鍵設定檔，不在這裡改 | — |
 
 ## Rigidbody 2D（物理）
 
@@ -37,20 +38,22 @@
 |---|---|---|---|
 | Gravity Scale | 3 | 整體重力 | 改了會同時影響跳多高、掉多快，通常要跟 Jump Force 一起調。只想讓下落變快就改上面的 Fall Gravity Multiplier |
 
-## Player Dash（衝刺，Left Shift）
+## Player Dash（衝刺：Left Shift、搖桿 B／PS 的 ○、按下左搖桿）
 
 | Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
 |---|---|---|---|
+| Gamepad Dash Action | 搖桿 B（PS 的 ○） | 另外加的搖桿衝刺鍵。點開按 + 可以加別的鍵，雙擊那一行可以換鍵。左 Shift、按下左搖桿在全隊共用的按鍵設定檔，不在這裡改 | — |
 | Dash Speed | 20 | 衝刺速度 | 衝更遠更快 / 更近 |
 | Dash Duration | 0.15 | 衝刺持續幾秒（衝刺距離 ≈ 速度 × 時間 = 3 單位） | 衝更遠 / 更近 |
 | Invincible Duration | 0.2 | 衝刺的無敵時間（秒） | 更好閃 / 更難閃。建議 ≥ Dash Duration |
 | Cooldown | 0.5 | 衝完要等幾秒才能再衝 | 不能連衝 / 可以連衝 |
 | Max Air Dashes | 1 | 在空中最多衝幾次（落地重置） | 0 = 空中不能衝 |
 
-## Player Parry（彈刀，滑鼠右鍵）
+## Player Parry（彈刀：滑鼠右鍵、搖桿 LB／PS 的 L1）
 
 | Inspector 欄位 | 現在 | 做什麼 | 調大 → / 調小 → |
 |---|---|---|---|
+| Parry Action | 滑鼠右鍵、搖桿 LB（PS 的 L1） | 彈刀按鍵。點開按 + 可以加別的鍵，雙擊那一行可以換鍵 | — |
 | Parry Window | 0.2 | 按下後有幾秒算「彈刀中」 | **更簡單** / 更難 |
 | Whiff Stun Duration | 0.3 | 沒彈到東西的硬直（秒），不能動 | 亂按懲罰更重 / 更輕 |
 | Success Cooldown | 0 | 彈成功後要等幾秒才能再彈 | 不能連彈 / 0 = 可以連續彈 |
@@ -111,10 +114,11 @@
 ## Bow Weapon（弓，`Weapons/Bow/Bow.prefab`）
 
 改法一樣：Project 視窗雙擊 `Assets/_Game/Weapons/Bow/Bow.prefab` 進去改、Ctrl+S。
-操作：按住滑鼠左鍵拉弓、放開射箭，往面向的方向水平射。**拿弓時不能彈刀**（右鍵沒反應）。
+操作：按住攻擊鍵拉弓、放開射箭，往面向的方向水平射。攻擊鍵：滑鼠左鍵、搖桿 □、**搖桿 R1**。**拿弓時不能彈刀**（右鍵、L1 都沒反應）。
 
 | Inspector 欄位 | 現在 | 做什麼 |
 |---|---|---|
+| Gamepad Attack Action | 搖桿 R1（Xbox 叫 RB） | 另外加的搖桿攻擊鍵。點開按 + 可以加別的鍵。滑鼠左鍵、□ 在全隊共用的按鍵設定檔，不在這裡改 |
 | Arrow Sprite | Arrow | 箭的圖（箭頭朝上的圖，程式會轉成朝前） |
 | Arrow Length | 0.8 | 箭的長度（角色身高約 1.5）。0.8 拉滿時箭頭剛好超出弓一點；調長箭頭會凸出弓很多 |
 | Full Charge Time | 0.8 | 拉滿弓要幾秒。調小比較快能射強箭 |
