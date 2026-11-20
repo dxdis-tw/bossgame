@@ -189,7 +189,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結（彈刀動畫 11-17 已確定給 B）
 > 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊圖；都還沒動 → 可選的死亡圖
 >
-> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。以上已上傳（`0116d24`）。之後又改了（還沒上傳）：B 的 `CorridorWeaponSelection.cs`（走廊撿武器 □ → △、提示 `[F / △]`）、共用的 `InputSystem_Actions.inputactions`（攻擊手把鍵 □ → R1）、`BowWeapon.cs`（刪掉重複的 R1）、`TUNING.md`、`CLAUDE.md`；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
+> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。以上已上傳（`0116d24`）。之後又改了（還沒上傳）：B 的 `CorridorWeaponSelection.cs`（走廊撿武器 □ → △、提示 `[F / △]`）、共用的 `InputSystem_Actions.inputactions`（攻擊手把鍵 □ → R1）、`BowWeapon.cs`（刪掉重複的 R1）、`TUNING.md`、`TEAM_RULES.md`（分工表加手把按鍵 A、彈刀動畫 B）、`CLAUDE.md`；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
@@ -201,7 +201,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 - [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
 - [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
-- [ ] `TEAM_RULES.md` 分工表要不要寫上「彈刀動畫：B」（共用檔案，等使用者決定）
+- [x] `TEAM_RULES.md` 分工表寫上「彈刀動畫：B」「手把按鍵：A」，第 3 節加手把按鍵的例外和現在的配置（11-20 使用者同意）
 - [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結
 - [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
 - [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
