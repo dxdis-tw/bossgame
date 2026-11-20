@@ -6,9 +6,11 @@ using UnityEngine.InputSystem.Controls;
 /// 玩家的左右移動與跳躍（橫向卷軸）。
 /// 衝刺、彈刀、硬直時會由其他腳本把 CanMove 設成 false 來鎖住移動。
 ///
-/// 按鍵（來自 Assets/Settings/InputSystem_Actions）：
-///   A / D 或 ←/→ ：移動
-///   空白鍵        ：跳躍
+/// 按鍵（來自 Assets/Settings/InputSystem_Actions，全隊共用）：
+///   A / D 或 ←/→、左搖桿 ：移動
+///   空白鍵、搖桿 ✕（A）  ：跳躍
+/// 另外加的（在這支程式裡，不用改共用檔）：
+///   搖桿十字鍵 ：移動（dpadMoveAction，左搖桿沒推時才用）
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
@@ -39,6 +41,8 @@ public class PlayerController : MonoBehaviour
     [Header("輸入")]
     [Tooltip("遊戲中關閉中文輸入法。注音輸入法按 Shift 會切成中文模式，之後 A/D/空白鍵會被輸入法吃掉、角色完全不能動")]
     public bool disableImeWhilePlaying = true;
+    [Tooltip("另外加的搖桿十字鍵移動（全隊共用的 InputSystem_Actions 裡，移動只有左搖桿）。只用左右，左搖桿沒推的時候才用")]
+    public InputAction dpadMoveAction = new InputAction("DpadMove", InputActionType.Value, "<Gamepad>/dpad", expectedControlType: "Vector2");
 
     /// <summary>面向：1 = 右，-1 = 左。武器和衝刺會用到。</summary>
     public int FacingDirection { get; private set; } = 1;
@@ -91,12 +95,14 @@ public class PlayerController : MonoBehaviour
     void OnEnable()
     {
         if (disableImeWhilePlaying && Keyboard.current != null) Keyboard.current.SetIMEEnabled(false);
+        dpadMoveAction.Enable();
     }
 
     void OnDisable()
     {
         // 離開遊戲或暫停時把輸入法還回去，才能在編輯器裡打中文
         if (disableImeWhilePlaying && Keyboard.current != null) Keyboard.current.SetIMEEnabled(true);
+        dpadMoveAction.Disable();  // D 的暫停會關掉這個元件，十字鍵也跟著停
     }
 
     void Update()
@@ -174,6 +180,8 @@ public class PlayerController : MonoBehaviour
     float ReadMoveInput()
     {
         float x = moveAction.ReadValue<Vector2>().x;
+        // 十字鍵（另外加的）：左搖桿和鍵盤都沒在動的時候才用
+        if (Mathf.Abs(x) < 0.01f) x = dpadMoveAction.ReadValue<Vector2>().x;
 
         // 看 Move 綁定的按鍵中，哪些「左」「右」鍵正被按著（A/D、←/→ 都算）
         bool leftHeld = false, rightHeld = false;

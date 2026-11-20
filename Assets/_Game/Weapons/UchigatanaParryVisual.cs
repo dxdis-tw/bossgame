@@ -16,6 +16,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
     PlayerParry parry;
     PlayerDash dash;
     PlayerHealth health;
+    InputAction attackAction;  // 共用的攻擊鍵（滑鼠左鍵、手把 R1）：收刀站姿按了就結束（A 11-20 改，原本只認滑鼠左鍵）
     SpriteRenderer visual;
     SpriteRenderer ghost;
     SpriteRenderer pose;
@@ -39,6 +40,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 
         player.TryGetComponent(out dash);
         player.TryGetComponent(out health);
+        attackAction = InputSystem.actions != null ? InputSystem.actions.FindAction("Player/Attack") : null;
         ready = Resources.Load<Sprite>("UchigatanaParry/Ready");
         slash = Resources.Load<Sprite>("UchigatanaParry/Slash");
         sheathe = Resources.Load<Sprite>("UchigatanaParry/Sheathe");
@@ -112,7 +114,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
     bool CanHoldFinish()
     {
         return player.IsGrounded && Mathf.Abs(player.MoveInput) <= 0.01f &&
-            !(Mouse.current?.leftButton.wasPressedThisFrame ?? false);
+            !(attackAction?.WasPressedThisFrame() ?? false);
     }
 
     void SetPhase(Phase next, Sprite sprite)

@@ -5,7 +5,9 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 衝刺兼閃避：往面向（或按住的方向）快速衝一段距離，衝刺中有無敵時間。
 ///
-/// 按鍵：左 Shift（InputSystem_Actions 裡的 Sprint）
+/// 按鍵：
+/// - 左 Shift、按下左搖桿：全隊共用的 InputSystem_Actions 裡的 Sprint
+/// - 搖桿 B（PS 手把的 ○）：這裡另外加的 gamepadDashAction，不用改共用檔
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
 public class PlayerDash : MonoBehaviour
@@ -20,6 +22,9 @@ public class PlayerDash : MonoBehaviour
     public float cooldown = 0.5f;
     [Tooltip("在空中最多能衝幾次（落地後重置）")]
     public int maxAirDashes = 1;
+
+    [Tooltip("另外加的搖桿衝刺鍵（預設搖桿 B＝PS 手把的 ○）。左 Shift、按下左搖桿在全隊共用的 InputSystem_Actions 裡，不在這裡")]
+    public InputAction gamepadDashAction = new InputAction("GamepadDash", InputActionType.Button, "<Gamepad>/buttonEast");
 
     /// <summary>是否正在衝刺</summary>
     public bool IsDashing { get; private set; }
@@ -41,12 +46,17 @@ public class PlayerDash : MonoBehaviour
         dashAction = InputSystem.actions.FindAction("Player/Sprint");
     }
 
+    // D 的暫停會關掉這個元件，連帶關掉搖桿衝刺鍵
+    void OnEnable() => gamepadDashAction.Enable();
+    void OnDisable() => gamepadDashAction.Disable();
+
     void Update()
     {
         cooldownTimer -= Time.deltaTime;
         if (controller.IsGrounded) airDashesLeft = maxAirDashes;
 
-        if (!dashAction.WasPressedThisFrame()) return;
+        bool pressed = dashAction.WasPressedThisFrame() || gamepadDashAction.WasPressedThisFrame();
+        if (!pressed) return;
         if (IsDashing || cooldownTimer > 0f || !controller.CanMove) return;
         if (!controller.IsGrounded && airDashesLeft <= 0) return;
 

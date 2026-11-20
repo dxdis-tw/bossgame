@@ -38,6 +38,11 @@
 ## 環境
 - **Unity 6000.6.6f1**（Universal 2D 範本、URP）。全員版本必須一致。
 - 輸入：**新版 Input System**，project-wide actions（`Assets/Settings/InputSystem_Actions.inputactions`），程式用 `InputSystem.actions.FindAction("Player/Move")`。**不要用舊的 `Input.GetKey`**（Active Input Handling 只開新版，舊 API 會報錯）。
+- **搖桿**（11-20，使用者用 **PS 手把**）：共用檔有左搖桿移動、✕ 跳、**R1 攻擊**（11-20 A 把共用檔 Attack 的手把鍵從 □ 改成 R1；□ 現在沒有功能）、L3 衝刺；D 的 OPTIONS 暫停和選單（十字鍵＋✕）、B 的走廊撿武器也支援（**11-20 A 代改 B 的 `CorridorWeaponSelection.cs` 兩行：手把鍵 □ → △、提示 `[F / X]` → `[F / △]`**（使用者不要 Xbox 的 Y）；因為 □ 也是攻擊鍵，拿弓在武器台旁按 □ 會一邊撿一邊射；提示的 X 是 Xbox 名稱，PS 玩家會誤按 ✕。使用者說可以改，上傳時在群組跟 B 講）。A 在**自己的元件**另外加了 **L1 彈刀**（`Player.prefab` 的 `parryAction` 第二個綁定）、**○ 衝刺**（`PlayerDash.gamepadDashAction`）、**十字鍵移動**（`PlayerController.dpadMoveAction`，左搖桿沒推時才用）。B 的 `UchigatanaParryVisual` 收刀站姿原本只認滑鼠左鍵結束 → **11-20 A 代改成共用的 Player/Attack**（改 3 行，滑鼠左鍵、手把 R1、鍵盤 Enter 都會結束；使用者說手把歸 A，改完通知 B）。確認 Unity 讀到手把：Window → Analysis → Input Debugger → Devices 要有 `DualShock4GamepadHID`／`DualSenseGamepadHID`
+  - 使用者的手把：**PS5 原廠 DualSense**（VID 054C、PID 0CE6），USB 和藍牙同時連著，Unity 認得（`DualSenseGamepadHID`）
+  - **11-20「L1 不能彈刀」的真正原因：`Test_A` 的角色手上拿著弓**（11-17 用選單放的；拿弓不能彈刀，連右鍵也不行），**不是手把問題**。用 `TestAHelper` 的手把測試紀錄查出來的（「允許彈刀：False」）。→ Test_A 加了 △／Q 收起弓
+  - 查的過程中請使用者把 Steam → 設定 → 控制器 → 顯示進階設定 →「支援 PlayStation 控制器」一度改成停用，**之後改回「已啟用」並驗證過：Steam 不會干擾**（「已啟用」時 Unity 照樣收到 R1、△、L1、✕、○、十字鍵，紀錄裡也沒有多出鍵盤／滑鼠按鍵，Steam 沒把手把鍵翻譯掉）。**維持「已啟用」，不用再動**。**使用者的 Steam 一直開著跑 Wallpaper Engine，不要叫他關 Steam**
+  - 使用者要的配置：✕ 跳、○ 衝刺、L1 彈刀、**R1 攻擊**、**△ 撿武器**、十字鍵移動，**□ 不要有功能**（11-20 都做了，手把測試紀錄確認每個鍵都收得到、收起弓後 L1 會開始彈刀）。R1 放在共用檔的 Player/Attack（取代 □），B 的刀、大劍用 Player/Attack 就自動是 R1；弓原本另外加的 R1（`gamepadAttackAction`）已刪掉
 - 物理：Rigidbody2D 用 `linearVelocity`（不是 `velocity`）。
 - 專案設定：**Enter Play Mode Options 開啟、Domain Reload 關閉**（static 變數會殘留到下一次 Play）；**Run In Background 關閉**。
 - 編輯器：VS Code + C# Dev Kit + Unity 擴充，.NET SDK 10。Shell 是 Windows PowerShell 5.1。
@@ -61,7 +66,7 @@
 ## 玩家（A）
 ### 程式
 - `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`；**頂點懸停**（11-11 加）：真的起跳（`airborneFromJump`）、沒短跳（`!jumpWasCut`）、`|vy| < jumpHangSpeedThreshold` 時重力 × `jumpHangGravityMultiplier`，優先於下落加重。都用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力。
-- `PlayerDash`（Left Shift = Sprint action，無敵幀）、`PlayerParry`（滑鼠右鍵，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
+- `PlayerDash`（Left Shift／L3 = 共用的 Sprint action，加上自己的 `gamepadDashAction` ○；無敵幀）、`PlayerParry`（滑鼠右鍵＋搖桿 L1，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
 - `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，動子物件 `Visual`；遊戲執行時也把 `WeaponMount` 移到目前這張圖的手上（見下方「武器跟著手」）。
   - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
   - **11-11 使用者覺得換圖感太明顯**（一秒換 6 次圖；蹬地、落地各只 0.1 秒像閃一下；每張 AI 圖的斗篷、辮子方向都不同）→ 加了 `useTakeoffSprite`／`useApexSprite`／`useFallSprite`／`useLandSprite`，**預設都關＝整個空中只用新版 Jump 一張圖**（使用者試過上升 → 下落兩張還是怪，決定只用一張），其他靠拉伸、前傾、落地壓扁。圖都還在，勾起來就恢復。對齊沒問題（scratchpad 疊圖檢查過）
@@ -112,9 +117,9 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 ### 測試工具（都在 `Player/`）
 - `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
-- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來；**按 B 叫出 C 的 Boss**（11-17 加：紅色方塊＋Kinematic Rigidbody2D＋BoxCollider2D＋C 的 `BossController`，做法跟 D 的 C BOSS 按鈕一樣；會關掉射擊台；左上角顯示 Boss 血量）。
+- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來；**按 B 叫出 C 的 Boss**（11-17 加：紅色方塊＋Kinematic Rigidbody2D＋BoxCollider2D＋C 的 `BossController`，做法跟 D 的 C BOSS 按鈕一樣；會關掉射擊台；左上角顯示 Boss 血量）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
 - **11-17：`Player.prefab` 根物件加了 Tag「Player」**。C 的 `BossController` 用 `FindGameObjectWithTag("Player")` 找玩家；以前只有 D 在 Main／Test_D 的場景覆寫裡補 Tag，Test_A 沒有 → Boss 找不到玩家。
-- **測弓打真 Boss 用 Test_A 按 B**：`Test_D` 的 `weaponSelectionPrefab` 是空的（走廊武器台沒武器、選不了弓）；`Main` 有選武器但 `bossPrefab` 是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
+- **測弓打真 Boss 用 Test_A 按 B**：`Main`、`Test_D` 有選武器但 `bossPrefab` 都是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
 - `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
 - 跟 C 的真 Boss 試打（不拿武器）：開 Test_D → Play → 進走廊 → 進場 → 右上 TEST TOOLS → C BOSS（Test_D 是 D 的場景，離開時按 **Don't Save**）。**拿弓打 Boss 用 Test_A 按 B**。
 
@@ -135,6 +140,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - 改 Prefab／場景這類 Unity YAML 檔時，**用 PowerShell 精確取代那一行**，不要用 Edit 工具（Edit 會吃掉 `m_Name: ` 這種行尾空格，多出無關的修改，跟隊友合併時可能衝突）。
 - Claude 改程式前，先請使用者**停止 Play**（Play 中重新編譯會讓 D 的 HUD 噴 NullReferenceException，見「踩過的坑」）。
 - 遵守 `TEAM_RULES.md`；改 `Core/`、`Assets/Settings/`、`ProjectSettings/`、`Packages/`、`.gitignore`、`.github/` 前先提醒要問全隊。
+- **例外：手把（控制器）按鍵全權由 A 決定**（11-20 使用者說「控制器全權交給我、鍵鼠才不能改」）：共用 `Assets/Settings/InputSystem_Actions.inputactions` 裡的 `<Gamepad>` 綁定可以直接改，改完在群組通知；**鍵盤、滑鼠的綁定不能改**。
 - 新增檔案後要等 Unity 產生 `.meta` 再 commit，兩者一起上傳。不要提交 `.csproj`、`.sln`、`.slnx`、`Library/`。
 - `ProjectSettings/SceneTemplateSettings.json`：B 在 11-10 已上傳（內容跟 A 本機相同），現在是 repo 裡的檔案。之後它若在本機出現修改，先不要勾，問全隊。
 - **Push 前先列出要勾的檔案與 commit 訊息，經使用者同意。** 使用者在 GitHub Desktop 操作：Commit → Fetch → (Pull) → Push。
@@ -160,11 +166,15 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
 
-## 隊友狀態（最後檢查：2026-11-17 16:05 的 Pull）
+## 隊友狀態（最後檢查：2026-11-20 21:04 的 Fetch／Pull）
+- 11-17 16:11 之後到 11-20 只有 B 的一筆 `476ec76`；**C、D 沒有新 commit**（C 的 Boss Prefab 還沒進來）。
+- **B 的彈刀動畫（`476ec76`，11-17 18:30「彈刀動作（暫時）」，只有打刀、大劍還沒有）**：`Weapons/UchigatanaParryVisual.cs`＋`Weapons/Resources/UchigatanaParry/` 4 張圖（Ready 0.045 秒 → Slash 到彈刀結束 → Sheathe 0.18 秒 → Finish：站著不動最多停 3 秒）＋`Editor/UchigatanaParryFrameImporter.cs`（每張圖手動設 PPU、pivot）。`Uchigatana.prefab` 的 `EquippedWeapon.useUchigatanaParryVisual` 打勾時才會加上去。做法：在 Visual 底下建疊加的 SpriteRenderer，播放時用 `forceRenderingOff` 藏起 Visual、Crossfade Ghost、漂浮武器，結束再還原。
+  - **B 的程式用到 A 的東西（改名前要先跟 B 講）**：`PlayerAnimator.visual`、`PlayerController.IsGrounded`／`MoveInput`、`PlayerHealth.IsDead`、`PlayerParry.IsParrying`／`AllowParry`
+  - **11-20 Claude 檢查**：透明 OK、亮度 81.5～85.8 OK；**大小要看是哪個 PPU**：B 上傳的 `.meta` 是 Ready 680／Slash 550／Sheathe 550／Finish 550，**這組大小是對的**（Finish 約 1.48 單位 ≈ Idle 1.50）；但 B 的 `UchigatanaParryFrameImporter.cs` 寫死 870／700／700／800，**別人電腦的 Unity 匯入時會用程式的數字蓋掉 `.meta` → 圖變小**（Finish 只有 Idle 的 68%），只有 B 自己電腦是對的。A 電腦上這 4 個 `.meta` 已經被蓋成程式的數字：**不要上傳**，也不用還原（還原後 Unity 重新匯入又會被蓋）。**B 修好匯入程式後要 Pull 他的修正時**：先在 GitHub Desktop 對這 4 個 `.meta` 按右鍵 → Discard changes（先問使用者），再 Pull，不然 Pull 會被「本機有修改」擋住。11-20 請使用者告訴 B：把匯入程式的 PPU 改成跟 `.meta` 一樣，或刪掉匯入程式。（Claude 之前用程式的數字做疊圖 `下載/彈刀疊圖比較.png`、說「B 畫小了」，不準確）小問題：Finish 停住時被打不會閃紅（Visual 被藏起來）；彈刀中和收刀時角色還能移動（彈刀窗口不鎖移動），固定的弓步／蹲姿圖會「滑」過去；空中彈刀也是地上的弓步圖；Finish 原本只認滑鼠左鍵結束 → 11-20 A 代改成 Player/Attack（見「環境」）；只有打刀、大劍還沒有。11-20 整理給使用者轉給 B
 - **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。**彈刀動畫 11-17 確定由他做**；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
 - **C**：Boss 程式跟 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；`BossController` 有一、二階段（含刀砍）、硬直、死亡。**還缺：Boss Prefab 放進團隊專案**（他有獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`）。
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成。11-17（雲端 Claude）：走廊改成**往右走進出口就開戰**（`Core/CorridorArenaGate.cs`），拿掉 BEFORE THE FIGHT 視窗；武器台、牆沒有摩擦力。等 C 的 Boss Prefab。
-- **場景限制**：`Test_D` 沒接選武器（`weaponSelectionPrefab` 空）；`Main` 沒有 Boss（`bossPrefab` 空），進不了戰鬥 → 目前沒辦法從頭到尾完整打一場。
+- **場景限制**：`Main`、`Test_D` 都有選武器（`Test_D` 在 11-17 `4eddd67` 接上），但**兩個的 `bossPrefab` 都是空的**（11-20 確認）→ 目前沒辦法從頭到尾完整打一場。要看 B 的打刀彈刀動畫：開 `Main` → 走廊選打刀（F）→ 右鍵（D 的場景，離開按 Don't Save）。
 - **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看。
 - **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
@@ -179,7 +189,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結（彈刀動畫 11-17 已確定給 B）
 > 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊圖；都還沒動 → 可選的死亡圖
 >
-> （11-17 第二次對話：第 1 步確認過，那三個檔案已在 `0dc5838` 上傳；第 2 步使用者還沒按 Fetch；彈刀動畫確定給 B。這次改了 `CLAUDE.md`、`PROMPTS.md` 還沒上傳）
+> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。以上已上傳（`0116d24`）。之後又改了：B 的 `CorridorWeaponSelection.cs`（走廊撿武器 □ → △、提示 `[F / △]`）、共用的 `InputSystem_Actions.inputactions`（攻擊手把鍵 □ → R1）、`BowWeapon.cs`（刪掉重複的 R1）、`TUNING.md`、`TEAM_RULES.md`（分工表加手把按鍵 A、彈刀動畫 B），**已上傳**（`ec3e152`、`5bf0294`）。再之後 A 代改 B 的 `UchigatanaParryVisual.cs`（收刀站姿按攻擊鍵就結束）＋`CLAUDE.md`，還沒上傳；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
@@ -191,7 +201,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 - [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
 - [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
-- [ ] `TEAM_RULES.md` 分工表要不要寫上「彈刀動畫：B」（共用檔案，等使用者決定）
+- [x] `TEAM_RULES.md` 分工表寫上「彈刀動畫：B」「手把按鍵：A」，第 3 節加手把按鍵的例外和現在的配置（11-20 使用者同意）
 - [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結
 - [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
 - [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`

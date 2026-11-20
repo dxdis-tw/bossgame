@@ -6,14 +6,14 @@ using UnityEngine.InputSystem;
 /// 彈刀：按下後開一個很短的「彈刀窗口」，窗口內被可彈刀的攻擊打到就不扣血。
 /// 沒彈到東西的話會有短暫硬直，避免玩家一直狂按。
 ///
-/// 按鍵：滑鼠右鍵（可以在 Inspector 的 Parry Action 加其他按鍵）
+/// 按鍵：滑鼠右鍵、搖桿 LB（PS 手把的 L1）。可以在 Inspector 的 Parry Action 加其他按鍵。
 /// 拿弓時不能彈刀（AllowParry = false，由弓的 BowWeapon 設定）。
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
 public class PlayerParry : MonoBehaviour
 {
-    [Tooltip("彈刀按鍵")]
-    public InputAction parryAction = new InputAction("Parry", InputActionType.Button, "<Mouse>/rightButton");
+    [Tooltip("彈刀按鍵：滑鼠右鍵、搖桿 LB（PS 手把的 L1）。按 + 可以再加按鍵")]
+    public InputAction parryAction = CreateDefaultParryAction();
 
     [Tooltip("彈刀窗口長度（秒），越長越簡單")]
     public float parryWindow = 0.2f;
@@ -49,6 +49,14 @@ public class PlayerParry : MonoBehaviour
         controller = GetComponent<PlayerController>();
         dash = GetComponent<PlayerDash>();
         if (spriteToFlash != null) originalColor = spriteToFlash.color;
+    }
+
+    /// <summary>新加這個元件時的預設按鍵（Player.prefab 上存的設定會蓋過這裡）</summary>
+    static InputAction CreateDefaultParryAction()
+    {
+        var action = new InputAction("Parry", InputActionType.Button, "<Mouse>/rightButton");
+        action.AddBinding("<Gamepad>/leftShoulder");  // 搖桿 LB／PS 手把的 L1
+        return action;
     }
 
     void OnEnable() => parryAction.Enable();

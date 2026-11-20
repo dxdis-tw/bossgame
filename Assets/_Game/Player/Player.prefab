@@ -302,6 +302,14 @@ MonoBehaviour:
       m_Groups: 
       m_Action: Parry
       m_Flags: 0
+    - m_Name: 
+      m_Id: dcb28923-fec5-4bd0-8eec-0706ac9d76c7
+      m_Path: <Gamepad>/leftShoulder
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Parry
+      m_Flags: 0
     m_Flags: 0
     m_Priority: 0
   parryWindow: 0.2

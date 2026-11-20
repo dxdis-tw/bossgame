@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 /// 弓（A 負責，2026-11-11 起）。掛在 Bow.prefab 根物件上；在走廊選了弓之後，
 /// 會被生到玩家的 WeaponMount 底下（GameFlowController / CorridorWeaponSelection 負責生）。
 ///
-/// 操作：按住攻擊鍵（滑鼠左鍵，Player/Attack）拉弓蓄力，放開射箭，往角色面向的方向水平射。
+/// 操作：按住攻擊鍵拉弓蓄力，放開射箭，往角色面向的方向水平射。
+///   攻擊鍵：滑鼠左鍵、搖桿 R1（全隊共用的 Player/Attack；11-20 手把從 □ 改成 R1）
 ///   - 點一下馬上放 = 弱箭；拉滿（fullChargeTime 秒）= 強箭，更痛、更快
 ///   - 拉弓時移動變慢；拉弓中衝刺會取消拉弓
 ///   - 拿弓時不能彈刀（2026-11-11 使用者決定：弓不合理彈刀），右鍵沒反應；換回刀、大劍就恢復
@@ -135,7 +136,7 @@ public class BowWeapon : MonoBehaviour
         }
 
         // 開始拉弓：按住攻擊鍵、而且現在可以射。冷卻中一直按著的話，冷卻一結束就開始拉
-        if (!charging && cooldownTimer <= 0f && attackAction.IsPressed() && CanShoot())
+        if (!charging && cooldownTimer <= 0f && AttackHeld() && CanShoot())
         {
             // 剛按下時滑鼠在 UI 按鈕上（例如 D 的測試按鈕）→ 是在點按鈕，不是要射箭
             if (!(attackAction.WasPressedThisFrame() && PointerOverUI())) StartCharging();
@@ -150,11 +151,14 @@ public class BowWeapon : MonoBehaviour
                 reachedFullCharge = true;
                 popTimer = PopDuration;
             }
-            if (!attackAction.IsPressed()) Release();  // 放開就射（很快點一下也算，射出弱箭）
+            if (!AttackHeld()) Release();  // 放開就射（很快點一下也算，射出弱箭）
         }
 
         UpdateNockedArrow();
     }
+
+    /// <summary>攻擊鍵有沒有按著（全隊共用的 Player/Attack：滑鼠左鍵、搖桿 R1）</summary>
+    bool AttackHeld() => attackAction.IsPressed();
 
     bool CanShoot()
     {
