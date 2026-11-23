@@ -166,11 +166,12 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
 
-## 隊友狀態（最後檢查：2026-11-20 21:04 的 Fetch／Pull）
-- 11-17 16:11 之後到 11-20 只有 B 的一筆 `476ec76`；**C、D 沒有新 commit**（C 的 Boss Prefab 還沒進來）。
+## 隊友狀態（最後檢查：2026-11-23 18:36 的 Fetch，Claude 本機合併到 `6ea8a36`）
+- **11-21 00:36 B `f1c2358`「彈反動畫優化」**：匯入程式的 PPU 改成跟 `.meta` 一致（Ready 668／Slash 492／Sheathe 550／Finish 546）→ **大小問題解決**；揮刀圖固定播 0.06 秒（不再等彈刀判定結束）；四張彈刀圖寬度縮成 82%（`PoseWidthScale`，高度不變，角色會變瘦）；A 代改的「R1 結束收刀站姿」有保留。11-23 使用者同意後，Claude 丟掉 A 本機那 4 個被 Unity 改掉的 `.meta`，再本機 fast-forward 合併（不用連網，因為已 Fetch），4 個 `.meta` 現在乾淨。**C、D 到 11-23 都沒有新 commit**（C 的 Boss Prefab 還沒進來）。
+- 11-17 16:11 之後到 11-20 只有 B 的一筆 `476ec76`。
 - **B 的彈刀動畫（`476ec76`，11-17 18:30「彈刀動作（暫時）」，只有打刀、大劍還沒有）**：`Weapons/UchigatanaParryVisual.cs`＋`Weapons/Resources/UchigatanaParry/` 4 張圖（Ready 0.045 秒 → Slash 到彈刀結束 → Sheathe 0.18 秒 → Finish：站著不動最多停 3 秒）＋`Editor/UchigatanaParryFrameImporter.cs`（每張圖手動設 PPU、pivot）。`Uchigatana.prefab` 的 `EquippedWeapon.useUchigatanaParryVisual` 打勾時才會加上去。做法：在 Visual 底下建疊加的 SpriteRenderer，播放時用 `forceRenderingOff` 藏起 Visual、Crossfade Ghost、漂浮武器，結束再還原。
   - **B 的程式用到 A 的東西（改名前要先跟 B 講）**：`PlayerAnimator.visual`、`PlayerController.IsGrounded`／`MoveInput`、`PlayerHealth.IsDead`、`PlayerParry.IsParrying`／`AllowParry`
-  - **11-20 Claude 檢查**：透明 OK、亮度 81.5～85.8 OK；**大小要看是哪個 PPU**：B 上傳的 `.meta` 是 Ready 680／Slash 550／Sheathe 550／Finish 550，**這組大小是對的**（Finish 約 1.48 單位 ≈ Idle 1.50）；但 B 的 `UchigatanaParryFrameImporter.cs` 寫死 870／700／700／800，**別人電腦的 Unity 匯入時會用程式的數字蓋掉 `.meta` → 圖變小**（Finish 只有 Idle 的 68%），只有 B 自己電腦是對的。A 電腦上這 4 個 `.meta` 已經被蓋成程式的數字：**不要上傳**，也不用還原（還原後 Unity 重新匯入又會被蓋）。**B 修好匯入程式後要 Pull 他的修正時**：先在 GitHub Desktop 對這 4 個 `.meta` 按右鍵 → Discard changes（先問使用者），再 Pull，不然 Pull 會被「本機有修改」擋住。11-20 請使用者告訴 B：把匯入程式的 PPU 改成跟 `.meta` 一樣，或刪掉匯入程式。（Claude 之前用程式的數字做疊圖 `下載/彈刀疊圖比較.png`、說「B 畫小了」，不準確）小問題：Finish 停住時被打不會閃紅（Visual 被藏起來）；彈刀中和收刀時角色還能移動（彈刀窗口不鎖移動），固定的弓步／蹲姿圖會「滑」過去；空中彈刀也是地上的弓步圖；Finish 原本只認滑鼠左鍵結束 → 11-20 A 代改成 Player/Attack（見「環境」）；只有打刀、大劍還沒有。11-20 整理給使用者轉給 B
+  - **11-20 Claude 檢查**（**大小問題 11-21 B 已修好、11-23 已合併，以下留作紀錄**）：透明 OK、亮度 81.5～85.8 OK；**大小要看是哪個 PPU**：B 上傳的 `.meta` 是 Ready 680／Slash 550／Sheathe 550／Finish 550，**這組大小是對的**（Finish 約 1.48 單位 ≈ Idle 1.50）；但 B 的 `UchigatanaParryFrameImporter.cs` 寫死 870／700／700／800，**別人電腦的 Unity 匯入時會用程式的數字蓋掉 `.meta` → 圖變小**（Finish 只有 Idle 的 68%），只有 B 自己電腦是對的。A 電腦上這 4 個 `.meta` 已經被蓋成程式的數字：**不要上傳**，也不用還原（還原後 Unity 重新匯入又會被蓋）。**B 修好匯入程式後要 Pull 他的修正時**：Pull 和「對這 4 個 `.meta` 按右鍵 → Discard changes」（先問使用者）**兩件都做完再切回 Unity**（讓 Unity 先編譯 B 的新匯入程式、再用新數字重新匯入圖）。B 只上傳 `.cs` 的話 Pull 不會被擋，Pull 完再 Discard；B 連 `.meta` 也上傳的話 Pull 會被「本機有修改」擋住，就先 Discard 再 Pull。**不 Discard 的話這 4 個 `.meta` 會一直停在錯的數字**（改程式不會自動重新匯入）。其他隊友要注意的只有「不要把這 4 個 `.meta` 上傳」（會把錯的數字傳上去蓋掉 B 的）；11-20 使用者覺得 Pull 步驟不用寫給全隊。改匯入程式的數字不會讓 Unity 自動重新匯入，B 自己要對 `UchigatanaParry` 資料夾按右鍵 → Reimport 才看得到效果。11-20 已把詳細改法（檔案、行號 19／23／27／31、Reimport、確認 .meta 沒變）寫給使用者轉給 B11-20 請使用者告訴 B：把匯入程式的 PPU 改成跟 `.meta` 一樣，或刪掉匯入程式。（Claude 之前用程式的數字做疊圖 `下載/彈刀疊圖比較.png`、說「B 畫小了」，不準確）小問題：Finish 停住時被打不會閃紅（Visual 被藏起來）；彈刀中和收刀時角色還能移動（彈刀窗口不鎖移動），固定的弓步／蹲姿圖會「滑」過去；空中彈刀也是地上的弓步圖；Finish 原本只認滑鼠左鍵結束 → 11-20 A 代改成 Player/Attack（見「環境」）；只有打刀、大劍還沒有。11-20 整理給使用者轉給 B
 - **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。**彈刀動畫 11-17 確定由他做**；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
 - **C**：Boss 程式跟 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；`BossController` 有一、二階段（含刀砍）、硬直、死亡。**還缺：Boss Prefab 放進團隊專案**（他有獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`）。
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成。11-17（雲端 Claude）：走廊改成**往右走進出口就開戰**（`Core/CorridorArenaGate.cs`），拿掉 BEFORE THE FIGHT 視窗；武器台、牆沒有摩擦力。等 C 的 Boss Prefab。
@@ -179,26 +180,27 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-17 整理）
+> **下次對話從這裡開始**（2026-11-23 整理）
 >
-> **現況**：A 排定的工作都完成並上傳了（最後一次 16:05 `191c7f6` 衝刺圖）：跳躍（空中只用一張圖、頂點懸停、上升圖調暗）、弓（第一版）、拉弓圖、衝刺圖。本機還沒上傳的只有：這次整理的 `CLAUDE.md`、新存的 `Player/Art/Wanderer/Tools~/measure_color.ps1`、`color_gain.ps1`（`Tools~` 不用 .meta）。
+> **現況**：本機和 GitHub 一致（`6ea8a36`：11-23 合併了 B 的「彈反動畫優化」），**只有 `CLAUDE.md` 還沒上傳**。A 排定的工作都完成並上傳了：跳躍、弓（第一版）、拉弓圖、衝刺圖、PS 手把支援（✕ 跳、○ 衝刺、L1 彈刀、R1 攻擊、△ 撿武器、十字鍵移動，見「環境」）。B 的彈刀圖大小問題 B 自己修好了。**全隊還沒辦法從頭打到尾**：B 的刀、大劍攻擊和 C 的 Boss Prefab 到 11-23 都還沒進來。
 >
 > **接手後先做**
-> 1. 說明要查什麼後，看 `git status`：上面三個檔案還沒傳的話，列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）
-> 2. 請使用者按 **Fetch origin**（不要 Pull），用 `git log HEAD..origin/main --stat` 看 B／C／D 有沒有新進度：**B 的刀、大劍攻擊**和 **C 的 Boss Prefab** 是最需要追的兩件
-> 3. 問使用者群組有沒有回覆：弓的大招誰做、11/30 功能凍結（彈刀動畫 11-17 已確定給 B）
-> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊圖；都還沒動 → 可選的死亡圖
+> 1. 說明要查什麼後看 `git status`：`CLAUDE.md` 還沒傳就列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）。順便確認 4 個 `Weapons/Resources/UchigatanaParry/*.png.meta` **沒有**再出現在修改清單：11-23 合併後要使用者點一下 Unity，讓它用 B 的新匯入程式重新匯入；如果又出現，就是 `UchigatanaParryFrameImporter.cs` 和 `.meta` 的 PPU 又對不上
+> 2. 請使用者按 **Fetch origin**（不要 Pull），用 `git log HEAD..origin/main --stat` 看隊友新進度：**B 的刀、大劍攻擊**和 **C 的 Boss Prefab** 是最需要追的兩件
+> 3. 問使用者：群組回覆了沒（弓的大招誰做、11/30 功能凍結）；B 彈刀動畫剩下的小問題（被打不閃紅、彈刀時移動會滑、空中也是弓步圖）有沒有跟 B 講（訊息草稿寫過，使用者有沒有傳不確定）
+> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感（鍵鼠和手把都要試）；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊姿勢圖；都還沒動 → 可選的死亡圖，或更新提案簡報（見下方清單）
 >
-> （11-17～11-20 對話：彈刀動畫確定給 B，`cba41d0` 已上傳。11-20 Fetch：只有 B 傳了打刀彈刀動畫，見「隊友狀態」；B 的攻擊、C 的 Boss Prefab 都還沒進來。11-20 加了搖桿 L1 彈刀、○ 衝刺、十字鍵移動、R1 攻擊（只有弓），見「環境」；Test_A 加了手把測試畫面、△／Q 收起弓。以上已上傳（`0116d24`）。之後又改了：B 的 `CorridorWeaponSelection.cs`（走廊撿武器 □ → △、提示 `[F / △]`）、共用的 `InputSystem_Actions.inputactions`（攻擊手把鍵 □ → R1）、`BowWeapon.cs`（刪掉重複的 R1）、`TUNING.md`、`TEAM_RULES.md`（分工表加手把按鍵 A、彈刀動畫 B），**已上傳**（`ec3e152`、`5bf0294`）。再之後 A 代改 B 的 `UchigatanaParryVisual.cs`（收刀站姿按攻擊鍵就結束）＋`CLAUDE.md`，還沒上傳；**不要勾 B 的 `Weapons/Resources/UchigatanaParry/*.png.meta`**（Unity 在 A 電腦上自動改的））
+> **11-17～11-23 做了什麼**（細節見各節）：彈刀動畫一度說要收回給 A，同天改回給 B 定案；B 傳了打刀彈刀動畫 → Claude 查出他的匯入程式 PPU 跟 `.meta` 不一致 → 11-21 B 修好、11-23 合併；加 PS 手把支援，「L1 不能彈刀」查出是 Test_A 的角色拿著弓（不是 Steam，Steam 維持「已啟用」）；Test_A 加手把測試畫面和 △／Q 收弓；手把按鍵全權歸 A（`TEAM_RULES.md` 已寫）；經使用者同意代改 B 的走廊撿武器（□ → △）和收刀站姿（R1 可結束）；把書面提案 PDF 轉成 27 頁簡報。上傳過的 commit：`cba41d0`、`0116d24`、`ec3e152`、`5bf0294`、`7909e2a`
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
 > - `measure_color.ps1 -Paths @(圖1, 圖2…)`：量角色的亮度、對比、飽和、平均 RGB（alpha > 200 的像素）
 > - `color_gain.ps1 -InPath 原圖 -OutPath 輸出 -GainR r -GainG g -GainB b`：每個通道乘倍率（調暗用，倍率 = 目標平均 ÷ 這張平均）
 > - 疊圖預覽、量手、量臉的腳本沒存（每次需求不同），照「新圖的檢查清單」重寫；注意 PowerShell 5.1 讀不帶 BOM 的中文腳本會壞，要用 `[ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 檔案))`；`Measure` 是內建別名，函式不要取這個名字；`[string]$Out` 參數會跟 `$out` 變數撞名（不分大小寫）
->
-> 11-17 的對話過程：跳躍覺得亮 → 上升圖調暗；試射弓「還行」；生拉弓圖（被畫小 → `PoseScale` 1.16）；箭長 0.8、修正搭箭方向；問箭要不要重力 → 做了功能但先設 0；在 Test_D 測選弓發現武器台是空的（Test_D 沒接選武器）→ Test_A 加「按 B 叫出 C 的 Boss」、`Player.prefab` 加 Tag Player；弓打真 Boss 正常；生衝刺圖（前傾改 0）。
 
+- [ ] **上傳 `CLAUDE.md`**（11-23 交接，只有這個檔案）
+- [ ] 確認 Unity 重新匯入後，4 個 `UchigatanaParry/*.png.meta` 沒有再出現在修改清單
+- [ ] B 彈刀動畫剩下的小問題（被打不閃紅、彈刀時移動會滑、空中也是弓步圖）確認使用者有沒有跟 B 講
 - [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
 - [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
 - [x] `TEAM_RULES.md` 分工表寫上「彈刀動畫：B」「手把按鍵：A」，第 3 節加手把按鍵的例外和現在的配置（11-20 使用者同意）
@@ -208,5 +210,6 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - [ ] （可選）死亡圖 Death（PROMPTS.md 要先寫 `<POSE>`；照「新圖的檢查清單」）
 - [ ] （可選）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
+- **提案簡報**（11-21）：使用者把 `下載/BossGame_Proposal_APA6.pdf`（APA 第 6 版書面提案，內容停在 11-17）請 Claude 改成橫式簡報、只有引用用 APA 6 → Claude Slides artifact https://claude.ai/artifact/DQAU9ERcEzBxxDePftNQuy（27 頁；截圖從 PDF 取出切成三張；流程圖、架構圖重畫成可編輯；美術頁另加四張主角姿勢圖；原文放演講者備忘稿）。待使用者決定：填姓名／學校／課程／老師；要不要把 11-17 之後的進度（弓、衝刺圖、彈刀動畫給 B、手把支援）更新進去。要改時用 Artifact `read` 讀回來（scratchpad 的檔案換對話就沒了）。本機沒有 Playwright、Edge 背景截圖也失敗，沒辦法預覽
 - 「腰間／手」武器掛點功能保持關閉，確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - 之後可做：學習時讓 Claude 帶讀 `PlayerController.cs`
