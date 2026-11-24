@@ -8,10 +8,16 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
     const float SlashDuration = 0.06f;
     const float SheatheDuration = 0.18f;
     const float FinishDuration = 3f;
-    const float PoseWidthScale = 0.82f;
+    const float PoseWidthScale = 0.68f;
+    const float ParryAdvanceDistance = .65f;
+    const float ParryAdvanceDuration = .10f;
 
     enum Phase { Idle, Ready, Slash, Sheathe, Finish }
 
+    Rigidbody2D body;
+    readonly RaycastHit2D[] advanceHits = new RaycastHit2D[16];
+    float advanceRemaining, advanceTime;
+    int advanceFacing;
     PlayerController player;
     PlayerParry parry;
     PlayerDash dash;
@@ -38,6 +44,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
             return;
         }
 
+        player.TryGetComponent(out body);
         player.TryGetComponent(out dash);
         player.TryGetComponent(out health);
         attackAction = InputSystem.actions != null ? InputSystem.actions.FindAction("Player/Attack") : null;
@@ -111,6 +118,30 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
         }
     }
 
+    void FixedUpdate()
+    {
+        if (advanceRemaining <= 0f || body == null || player == null ||
+            !player.enabled || parry == null || !parry.enabled || Time.timeScale <= 0f) return;
+        if (!player.IsGrounded || (health != null && health.IsDead) ||
+            (dash != null && dash.IsDashing))
+        {
+            advanceRemaining = 0f;
+            return;
+        }
+
+        float step = advanceRemaining * Mathf.Min(1f,
+            Time.fixedDeltaTime / Mathf.Max(.001f, advanceTime));
+        var filter = ContactFilter2D.noFilter;
+        filter.useTriggers = false;
+        int count = body.Cast(Vector2.right * advanceFacing, filter, advanceHits, step + .02f);
+        for (int i = 0; i < count; i++)
+            step = Mathf.Min(step, Mathf.Max(0f, advanceHits[i].distance - .02f));
+
+        body.position += Vector2.right * (step * advanceFacing);
+        advanceRemaining -= step;
+        advanceTime -= Time.fixedDeltaTime;
+        if (step <= 0f || advanceTime <= 0f) advanceRemaining = 0f;
+    }
     bool CanHoldFinish()
     {
         return player.IsGrounded && Mathf.Abs(player.MoveInput) <= 0.01f &&
@@ -125,6 +156,12 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
         pose.flipX = visual.flipX;
         pose.flipY = visual.flipY;
         pose.enabled = true;
+        if (next == Phase.Slash)
+        {
+            advanceFacing = player.FacingDirection;
+            advanceRemaining = ParryAdvanceDistance;
+            advanceTime = ParryAdvanceDuration;
+        }
     }
 
     void HideOriginalRenderers()
@@ -145,6 +182,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 
     void StopSequence()
     {
+        advanceRemaining = 0f;
         if (phase == Phase.Idle) return;
         phase = Phase.Idle;
         if (pose != null) pose.enabled = false;
@@ -153,6 +191,8 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
         for (int i = 0; i < floatingWeapon.Length; i++)
             if (floatingWeapon[i] != null) floatingWeapon[i].forceRenderingOff = weaponWasHidden[i];
     }
+
+    public void InterruptForAttack() => StopSequence();
 
     void OnDisable() => StopSequence();
 
