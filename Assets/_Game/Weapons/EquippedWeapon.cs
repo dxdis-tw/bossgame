@@ -13,6 +13,8 @@ public sealed class EquippedWeapon : MonoBehaviour
     [SerializeField, Min(0)] float bobFrequency = 1.2f;
 
     [SerializeField] bool useUchigatanaParryVisual;
+    [Tooltip("打刀連擊的傷害、速度、大小、判定範圍與前進距離")]
+    [SerializeField] UchigatanaComboAttack.Settings comboSettings = new UchigatanaComboAttack.Settings();
 
     PlayerController player;
     Transform mount;
@@ -27,7 +29,13 @@ public sealed class EquippedWeapon : MonoBehaviour
         mount = transform.parent;
         originalPosition = transform.localPosition;
         originalScale = transform.localScale;
-        if (useUchigatanaParryVisual && player != null) gameObject.AddComponent<UchigatanaParryVisual>();
+        if (useUchigatanaParryVisual && player != null)
+        {
+            if (GetComponent<UchigatanaParryVisual>() == null) gameObject.AddComponent<UchigatanaParryVisual>();
+            var combo = GetComponent<UchigatanaComboAttack>();
+            if (combo == null) combo = gameObject.AddComponent<UchigatanaComboAttack>();
+            combo.tuning = comboSettings;
+        }
     }
 
     void LateUpdate()
