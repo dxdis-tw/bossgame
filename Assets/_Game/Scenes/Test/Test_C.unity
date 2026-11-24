@@ -266,7 +266,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 851283429946890977, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 851283429946890977, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
       propertyPath: m_LocalPosition.y
@@ -319,6 +319,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6767598619706739896, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1783575846}
+    - targetCorrespondingSourceObject: {fileID: 6767598619706739896, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1783575847}
   m_SourcePrefab: {fileID: 100100000, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
 --- !u!1 &1712709719
 GameObject:
@@ -445,6 +448,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b80a9eadb4f46964daf8c6c29bf4402c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossAnimationTest
+--- !u!114 &1783575847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1783575838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52f76cf052924cc488f4d4d38ed94d57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossBullet
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
