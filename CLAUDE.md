@@ -182,7 +182,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 待辦
 > **下次對話從這裡開始**（2026-11-23 整理）
 >
-> **現況**：本機和 GitHub 一致（`6ea8a36`：11-23 合併了 B 的「彈反動畫優化」），**只有 `CLAUDE.md` 還沒上傳**。A 排定的工作都完成並上傳了：跳躍、弓（第一版）、拉弓圖、衝刺圖、PS 手把支援（✕ 跳、○ 衝刺、L1 彈刀、R1 攻擊、△ 撿武器、十字鍵移動，見「環境」）。B 的彈刀圖大小問題 B 自己修好了。**全隊還沒辦法從頭打到尾**：B 的刀、大劍攻擊和 C 的 Boss Prefab 到 11-23 都還沒進來。
+> **現況**：11-23 合併了 B 的「彈反動畫優化」（`6ea8a36`），`CLAUDE.md` 也上傳了（`aea9685`）。**11-24 使用者要求存一個「版本紀錄」→ Claude 在本機 commit 了 `PROMPTS.md`（步驟 8）＋`CLAUDE.md`，還沒 Push**（下次 Push 會一起上去，內容都是 A 的檔案，可以上傳）。A 排定的工作都完成並上傳了：跳躍、弓（第一版）、拉弓圖、衝刺圖、PS 手把支援（✕ 跳、○ 衝刺、L1 彈刀、R1 攻擊、△ 撿武器、十字鍵移動，見「環境」）。B 的彈刀圖大小問題 B 自己修好了。**全隊還沒辦法從頭打到尾**：B 的刀、大劍攻擊和 C 的 Boss Prefab 到 11-23 都還沒進來。
 >
 > **接手後先做**
 > 1. 說明要查什麼後看 `git status`：`CLAUDE.md` 還沒傳就列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）。順便確認 4 個 `Weapons/Resources/UchigatanaParry/*.png.meta` **沒有**再出現在修改清單：11-23 合併後要使用者點一下 Unity，讓它用 B 的新匯入程式重新匯入；如果又出現，就是 `UchigatanaParryFrameImporter.cs` 和 `.meta` 的 PPU 又對不上
@@ -198,9 +198,10 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - `color_gain.ps1 -InPath 原圖 -OutPath 輸出 -GainR r -GainG g -GainB b`：每個通道乘倍率（調暗用，倍率 = 目標平均 ÷ 這張平均）
 > - 疊圖預覽、量手、量臉的腳本沒存（每次需求不同），照「新圖的檢查清單」重寫；注意 PowerShell 5.1 讀不帶 BOM 的中文腳本會壞，要用 `[ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 檔案))`；`Measure` 是內建別名，函式不要取這個名字；`[string]$Out` 參數會跟 `$out` 變數撞名（不分大小寫）
 
-- [ ] **上傳 `CLAUDE.md`**（11-23 交接，只有這個檔案）
-- [ ] 確認 Unity 重新匯入後，4 個 `UchigatanaParry/*.png.meta` 沒有再出現在修改清單
+- [x] 上傳 `CLAUDE.md`（11-23 交接，`aea9685`）
+- [x] 確認 Unity 重新匯入後，4 個 `UchigatanaParry/*.png.meta` 沒有再出現在修改清單（11-24：`Editor.log` 有讀過這 4 張圖，`git status` 沒有這 4 個 `.meta`）
 - [ ] B 彈刀動畫剩下的小問題（被打不閃紅、彈刀時移動會滑、空中也是弓步圖）確認使用者有沒有跟 B 講
+- [ ] **打刀彈刀圖的斗篷重生**（11-24）：使用者說彈刀時斗篷很怪 → 查出是 B 的圖本身：Ready／Slash／Sheathe 的斗篷整片往後橫飛（約站立時的 2～3 倍寬），Finish 又垂下來，0.3 秒內換完，像炸開又瞬間掉回去；斗篷畫法也跟站立圖不同（鋸齒邊、偏黃褐）。透明度、匯入設定都沒問題（跟 `Wanderer_Idle` 一樣）。**使用者說「沒關係直接幫我改」＝同意 A 代改 B 的圖**。做法：使用者在 ChatGPT 照 `PROMPTS.md` 步驟 8 重生 4 張（姿勢參考圖已放「下載」：`參考圖_彈刀1_Ready.png`～`參考圖_彈刀4_Finish.png`，透明處清成白色、去掉 alpha < 40 的雜點）→ Claude 照步驟 8 的清單匯入（蓋掉同名 PNG、重算 `UchigatanaParryFrameImporter.cs` 的 pivot／PPU、看 `PoseWidthScale` 還要不要）。**上傳時要在群組跟 B 講**（改的是 B 的資料夾）；上傳前先 Fetch，確認 B 沒有同時改這幾個檔案
 - [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
 - [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
 - [x] `TEAM_RULES.md` 分工表寫上「彈刀動畫：B」「手把按鍵：A」，第 3 節加手把按鍵的例外和現在的配置（11-20 使用者同意）
@@ -210,6 +211,13 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - [ ] （可選）死亡圖 Death（PROMPTS.md 要先寫 `<POSE>`；照「新圖的檢查清單」）
 - [ ] （可選）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
-- **提案簡報**（11-21）：使用者把 `下載/BossGame_Proposal_APA6.pdf`（APA 第 6 版書面提案，內容停在 11-17）請 Claude 改成橫式簡報、只有引用用 APA 6 → Claude Slides artifact https://claude.ai/artifact/DQAU9ERcEzBxxDePftNQuy（27 頁；截圖從 PDF 取出切成三張；流程圖、架構圖重畫成可編輯；美術頁另加四張主角姿勢圖；原文放演講者備忘稿）。待使用者決定：填姓名／學校／課程／老師；要不要把 11-17 之後的進度（弓、衝刺圖、彈刀動畫給 B、手把支援）更新進去。要改時用 Artifact `read` 讀回來（scratchpad 的檔案換對話就沒了）。本機沒有 Playwright、Edge 背景截圖也失敗，沒辦法預覽
+- [ ] **提案簡報：11/24 23:59 交件**（PDF 5%＋5 分鐘內的錄影 5%，上傳 eCourse2；APA 第 6 版只管引用格式）。Claude Slides artifact https://claude.ai/artifact/DQAU9ERcEzBxxDePftNQuy（「有連結的人都能看」，改了隊友立刻看到）
+  - **11-23 改成 5 分鐘版**（version 16，`1795432281-a6a4`）：13 頁＝封面、概要、分工 → **A／B／C／D 各 2 頁**（對照分工表，頁首大字母）→ 時程 → 參考文獻。講稿＝演講者備忘稿，標了誰講、幾秒，共約 850 字（約 4～4.5 分鐘）。進度寫法：B 的刀／大劍攻擊、大招寫「下一步」，不寫「製作中」（不確定 B 開始了沒）
+  - 用到的圖：主角站立、跑步、衝刺、拉弓；B 的三把武器圖和打刀彈刀動畫 4 張（11-23 上傳成 artifact 的圖片）；D 的標題、走廊、Boss 戰截圖（11-10）
+  - 舊的 27 頁版（書面提案原文在備忘稿）在 version `1795431118-de58`，要找回某頁用 Artifact `files` 的 `{artifact, path, ver}` 從那版複製
+  - 待使用者：填姓名／學校／課程／老師（封面、分工頁的金色方括號）；群組確認 11/30 功能凍結（時程頁寫了）；誰講哪段、錄影
+  - 要改時用 Artifact `read` 讀回來（scratchpad 的檔案換對話就沒了）。本機沒有 Playwright、Edge 背景截圖也失敗，沒辦法預覽，排版要請使用者看
+- [ ] （11-23 提議，使用者說先做簡報）`Main` 測試用的暫時 Boss Prefab：紅色方塊＋C 的 `BossController`，放 `Player/Testing/`；Play 中拖進 `Main` 的 GameFlow → Boss Prefab（停止就還原，不改 D 的場景）。在走廊選打刀，就能測彈刀＋B 的彈刀動畫，靠反彈子彈打贏（Boss 300 血、反彈一發 22.5 → 14 發）
+- [ ] 群組問 C：二階段刀砍 `canBeParried = false`（`BossController.cs` 第 315～319 行），要不要讓它也能彈
 - 「腰間／手」武器掛點功能保持關閉，確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - 之後可做：學習時讓 Claude 帶讀 `PlayerController.cs`

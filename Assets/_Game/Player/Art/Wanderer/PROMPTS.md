@@ -176,6 +176,42 @@ Same square 1024x1024 canvas, same character scale, centred, the whole sword fit
 - 生出來有火花、發光 → 說：`Remove the sparks and glow. Only the character and the sword.`
 - 生出來刀變成別的樣子 → 說：`Draw the sword exactly like image 2.`
 
+## 步驟 8：打刀彈刀圖重生，斗篷改成自然下垂（2026-11-24，使用者同意 A 代改 B 的圖）
+
+> **為什麼要重生**：B 的 4 張彈刀圖（`Weapons/Resources/UchigatanaParry/`）裡，Ready、Slash、Sheathe 的斗篷整片往後橫飛（最寬約站立時的 2～3 倍），Finish 又垂下來。
+> 遊戲裡 0.045 秒 → 0.06 秒 → 0.18 秒就換一張，斗篷變成「一按就炸開、0.3 秒後瞬間掉回去」，中間沒有過渡；斗篷畫法（鋸齒邊、偏黃褐）也跟站立圖不同。
+> 斗篷是畫在圖裡的，程式沒辦法只動斗篷 → 換成斗篷跟站立圖一樣自然下垂的版本。姿勢、刀、刀光照 B 的設計。
+
+- **4 張在同一個 ChatGPT 對話裡依序生**（Ready → Slash → Sheathe → Finish），斗篷、臉才會一致。
+- 每張都上傳兩張：**`下載/參考圖_Wanderer_Idle.png`（角色）**＋**下表那張 B 的姿勢參考圖**（Claude 已從 B 的圖複製到「下載」，透明處的光暈、雜點清掉了）。
+- 依順序下載就好，不用改檔名：Claude 用下載時間分辨哪張是哪張。
+- 匯入時 Claude 要做：檢查透明、亮度、頭的大小 → 蓋掉 B 的 4 張圖（同檔名，保留 `.meta`）→ 重算 `UchigatanaParryFrameImporter.cs` 的 pivot／PPU → 疊圖模擬 → 看 `UchigatanaParryVisual.PoseWidthScale`（寬度 82%）還需不需要。
+
+每張貼這段，再把 `<POSE>` 換成下表的英文句子；**從第 2 張開始**，最後再加一句 `Keep the character and the cloak exactly the same as the previous image you drew.`
+
+```text
+Use the two attached images as references.
+The STANDING image (empty hands) is the character: draw the EXACT SAME female character (same hood, face and braid, same proportions, same costume, same colours, same brushwork and line quality, and the SAME HEAD SIZE on the canvas).
+The image WITH THE KATANA is ONLY a pose reference: copy its body pose, its katana, its scabbard and its white slash trail (if it has one). Do NOT copy its cloak, its braid or its art style.
+
+Pose: <POSE>
+
+THE CLOAK IS THE MOST IMPORTANT PART. It is the same long weathered cloak as in the standing image, and it hangs DOWN with gravity, draped close around her body, just like in the standing image. The quick motion only makes the lower hem swing a little behind her legs. The cloak must NOT billow, must NOT flare out wide behind her, and must NOT fly horizontally. Her braid also hangs down her back.
+
+Strict side view facing RIGHT. Landscape 1536x1024 canvas, the whole character and the whole katana fit inside with a margin. Genuinely transparent background (real alpha PNG), no ground, no shadow, no sparks, no glow, no motion lines except the white slash trail, no text, one character only.
+```
+
+| 順序 | 換掉 | 姿勢參考圖 | `<POSE>` |
+|---|---|---|---|
+| 1 | `Ready.png` | `參考圖_彈刀1_Ready.png` | `iai ready stance, the instant before drawing the sword: wide low stance, front knee bent, back leg stretched out behind, torso upright and leaning slightly forward. Her front hand grips the hilt of the katana at her hip, the blade still inside the scabbard, the scabbard pointing backward behind her hip.` |
+| 2 | `Slash.png` | `參考圖_彈刀2_Slash.png` | `the drawing cut: a very deep forward lunge, front knee deeply bent, back leg stretched far behind, torso leaning forward. Her front arm is fully extended straight ahead at shoulder height, holding the drawn katana pointing forward, with a thin white crescent slash trail along the blade. Her other hand rests on her hip, holding the empty scabbard at her waist.` |
+| 3 | `Sheathe.png` | `參考圖_彈刀3_Sheathe.png` | `right after the cut: still in a low, wide crouch with both knees bent, torso leaning forward. She holds the drawn katana in her front hand at waist height, the blade pointing forward and slightly up, about to slide it back into the scabbard at her hip; a short white trail at the tip of the blade.` |
+| 4 | `Finish.png` | `參考圖_彈刀4_Finish.png` | `the sword is back in its scabbard: standing upright and calm, feet slightly apart with the front foot forward. Her front hand rests on the hilt of the sheathed katana in front of her chest, the scabbard angled down behind her hip. The cloak hangs straight down.` |
+
+- 斗篷還是往後飄 → 說：`The cloak is still flying. Make it hang straight down with gravity like in the standing image, only the hem slightly behind her legs.`
+- 刀或刀鞘不見、變樣 → 說：`Draw the katana and the scabbard exactly like in the pose image.`
+- 有光暈、火花 → 說：`Remove the glow and sparks. Only the character, the katana and the white slash trail.`
+
 ## 常見問題
 
 - **背景不是透明的**（白底，或灰白格子直接畫在圖上）→ 回 ChatGPT 說：`Make the background genuinely transparent (real alpha channel). Do not paint a checkerboard.`
