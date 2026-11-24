@@ -2458,7 +2458,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameFlowController
   corridorTemplate: {fileID: 428518203}
   battleTemplate: {fileID: 587481190}
-  bossPrefab: {fileID: 0}
+  bossPrefab: {fileID: 6767598619706739896, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
   weaponSelectionPrefab: {fileID: 7972138611452751865, guid: 3755cc832a931fe48a9aea75fa2fa507, type: 3}
   simulationMode: 0
 --- !u!4 &848660757
@@ -3513,7 +3513,7 @@ Transform:
   m_GameObject: {fileID: 1147603721}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.5, y: -1.7, z: 0}
+  m_LocalPosition: {x: 6.5, y: -1.9, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
