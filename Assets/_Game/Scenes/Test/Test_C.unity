@@ -308,10 +308,17 @@ PrefabInstance:
       propertyPath: m_Name
       value: Boss
       objectReference: {fileID: 0}
+    - target: {fileID: 7709515730023570654, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
+      propertyPath: m_FlipX
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6767598619706739896, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1783575846}
   m_SourcePrefab: {fileID: 100100000, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
 --- !u!1 &1712709719
 GameObject:
@@ -421,6 +428,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1783575838 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6767598619706739896, guid: bfdc2c82fa538fc41a6ae720565a9415, type: 3}
+  m_PrefabInstance: {fileID: 1058809436}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1783575846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1783575838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b80a9eadb4f46964daf8c6c29bf4402c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossAnimationTest
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
