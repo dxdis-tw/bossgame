@@ -6,9 +6,10 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 {
     const float ReadyDuration = 0.045f;
     const float SlashDuration = 0.06f;
-    const float SheatheDuration = 0.18f;
+    const float SheatheDuration = 0.12f;
     const float FinishDuration = 3f;
     const float PoseWidthScale = 0.68f;
+    const float PoseHeightScale = 0.95f;
     const float ParryAdvanceDistance = .65f;
     const float ParryAdvanceDuration = .10f;
 
@@ -67,7 +68,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 
         var overlay = new GameObject("Uchigatana Parry Pose");
         overlay.transform.SetParent(visual.transform, false);
-        overlay.transform.localScale = new Vector3(PoseWidthScale, 1f, 1f);
+        overlay.transform.localScale = new Vector3(PoseWidthScale, PoseHeightScale, 1f);
         pose = overlay.AddComponent<SpriteRenderer>();
         pose.sharedMaterial = visual.sharedMaterial;
         pose.sortingLayerID = visual.sortingLayerID;

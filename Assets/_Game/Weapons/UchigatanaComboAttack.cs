@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>打刀五段連擊，沿用共用攻擊鍵、受傷介面與大招事件。</summary>
+/// <summary>打刀五段連擊與二連大斬擊，沿用受傷介面及大招條事件。</summary>
 [DefaultExecutionOrder(-50)]
 public sealed class UchigatanaComboAttack : MonoBehaviour
 {
@@ -12,10 +12,12 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         new[] { .040f, .035f, .035f, .045f, .040f, .040f, .045f, .040f },
         new[] { .050f, .045f, .040f, .050f, .050f, .055f, .055f, .050f },
         new[] { .065f, .075f, .045f, .060f, .065f, .070f, .075f, .070f },
-        new[] { .090f, .160f, .050f, .070f, .100f, .140f, .160f, .180f }
+        new[] { .090f, .160f, .050f, .070f, .100f, .140f, .160f, .180f },
+        new[] { .100f, .180f, .100f, .070f, .100f, .080f, .080f, .080f },
+        new[] { .080f, .100f, .060f, .080f, .120f, .180f, .180f, .200f }
     };
-    static readonly float[] DamageMultipliers = { 1f, 1f, 1.2f, 1.5f, 2f };
-    static readonly float[] Advance = { .15f, .15f, .10f, .05f, .65f };
+    static readonly float[] DamageMultipliers = { 1f, 1f, 1.2f, 1.5f, 2f, 3f, 4.5f };
+    static readonly float[] Advance = { .15f, .15f, .10f, .05f, .65f, .6f, .85f };
 
     [System.Serializable]
     public sealed class Settings
@@ -36,10 +38,18 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         [Min(0)] public float advanceScale = 1f;
         [Tooltip("可以受攻擊的物件圖層，仍會排除玩家自己")]
         public LayerMask targetLayers = ~0;
+        [Tooltip("大招施放按鍵，預設 R，沿用新版 Input System")]
+        public InputAction ultimateAction = new InputAction("UchigatanaUltimate", InputActionType.Button, "<Keyboard>/r");
+        [Tooltip("累積多少傷害後蓄滿大招")]
+        [Min(1f)] public float ultimateChargeRequired = 100f;
+        [Tooltip("大招的額外命中範圍倍率")]
+        [Min(1f)] public float ultimateRangeScale = 1.6f;
     }
 
     public Settings tuning = new Settings();
     public bool IsAttacking { get; private set; }
+    float ultimateCharge;
+    bool initialized;
 
     PlayerController player;
     PlayerParry parry;
@@ -52,8 +62,8 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     SpriteRenderer[] weaponRenderers;
     bool[] hiddenWeapon;
     bool hiddenOriginal, hiddenGhost;
-    Sprite[][] frames = new Sprite[5][];
-    Sprite[][] effects = new Sprite[5][];
+    Sprite[][] frames = new Sprite[7][];
+    Sprite[][] effects = new Sprite[7][];
     readonly List<Sprite> ownedSprites = new List<Sprite>();
     readonly HashSet<IDamageable> hitTargets = new HashSet<IDamageable>();
     readonly RaycastHit2D[] castHits = new RaycastHit2D[16];
@@ -91,6 +101,10 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         hiddenWeapon = new bool[weaponRenderers.Length];
         pose = CreateRenderer("Uchigatana Combo Pose", original.sortingOrder);
         effect = CreateRenderer("Uchigatana Combo Effect", original.sortingOrder + 2);
+        ultimateCharge = Mathf.Clamp(GameEvents.UltimateCharge.Current, 0f, ChargeMaximum);
+        initialized = true;
+        tuning.ultimateAction.Enable();
+        PublishCharge();
     }
 
     SpriteRenderer CreateRenderer(string label, int order)
@@ -109,7 +123,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
 
     bool LoadFrames()
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 7; i++)
         {
             string path = "UchigatanaCombo/attack_" + (i + 1).ToString("00");
             var texture = Resources.Load<Texture2D>(path);
@@ -150,7 +164,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             (dashAction?.WasPressedThisFrame() ?? false) ||
             (dash != null && dash.gamepadDashAction.WasPressedThisFrame()) ||
             (jumpAction?.WasPressedThisFrame() ?? false);
-        bool finalRecovery = stage == 4 && frame >= 5;
+        bool finalRecovery = (stage == 4 || stage == 6) && frame >= 5;
         if (IsAttacking && ((!finalRecovery && interrupt) || !player.IsGrounded ||
             (parry != null && parry.IsParrying) || (dash != null && dash.IsDashing)))
         {
@@ -158,7 +172,15 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             return;
         }
 
-        if (attackAction.WasPressedThisFrame())
+        bool canStart = !IsAttacking && player.CanMove && player.IsGrounded &&
+            !(parry != null && parry.IsParrying) && !(dash != null && dash.IsDashing);
+        if (canStart && tuning.ultimateAction.WasPressedThisFrame() && ultimateCharge >= ChargeMaximum)
+        {
+            BeginSequence(5);
+            ultimateCharge = 0f;
+            PublishCharge();
+        }
+        else if (attackAction.WasPressedThisFrame())
         {
             if (IsAttacking) queued = stage < 4;
             else if (player.CanMove && player.IsGrounded &&
@@ -174,7 +196,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             frame++;
             if (frame == 8)
             {
-                if (!queued || stage == 4)
+                if (stage != 5 && (!queued || stage >= 4))
                 {
                     StopAttack();
                     break;
@@ -188,7 +210,9 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         }
     }
 
-    void BeginAttack()
+    void BeginAttack() => BeginSequence(0);
+
+    void BeginSequence(int firstStage)
     {
         if (parryVisual != null) parryVisual.InterruptForAttack();
         hiddenOriginal = original.forceRenderingOff;
@@ -207,7 +231,8 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         ownsMovement = true;
         body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         facing = player.FacingDirection;
-        stage = frame = 0;
+        stage = firstStage;
+        frame = 0;
         elapsed = 0f;
         queued = false;
         hitTargets.Clear();
@@ -253,6 +278,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             new Vector2(tuning.hitboxOffset.x * facing, tuning.hitboxOffset.y);
         Vector2 size = new Vector2(Mathf.Max(.01f, tuning.hitboxSize.x),
             Mathf.Max(.01f, tuning.hitboxSize.y));
+        if (stage >= 5) size *= Mathf.Max(1f, tuning.ultimateRangeScale);
         foreach (var collider in Physics2D.OverlapBoxAll(center, size, 0f, tuning.targetLayers))
         {
             if (collider.transform.IsChildOf(player.transform)) continue;
@@ -269,9 +295,10 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (!IsAttacking) return;
         pose.color = original.color;
         pose.transform.localScale = new Vector3(tuning.visualScale.x, tuning.visualScale.y, 1f);
+        float ultimateEffectScale = stage >= 5 ? 1.35f : 1f;
         effect.transform.localScale = new Vector3(
-            tuning.visualScale.x * tuning.effectScale.x,
-            tuning.visualScale.y * tuning.effectScale.y, 1f);
+            tuning.visualScale.x * tuning.effectScale.x * ultimateEffectScale,
+            tuning.visualScale.y * tuning.effectScale.y * ultimateEffectScale, 1f);
     }
 
     void StopAttack()
@@ -291,7 +318,34 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         ownsMovement = false;
     }
 
-    void OnDisable() => StopAttack();
+    float ChargeMaximum => Mathf.Max(1f, tuning.ultimateChargeRequired);
+
+    void OnEnable()
+    {
+        GameEvents.PlayerDamageDealt += ChargeUltimate;
+        if (initialized)
+        {
+            tuning.ultimateAction.Enable();
+            PublishCharge();
+        }
+    }
+
+    void ChargeUltimate(float damage)
+    {
+        if (!initialized || !isActiveAndEnabled || (health != null && health.IsDead) ||
+            (IsAttacking && stage >= 5) || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+        ultimateCharge = Mathf.Clamp(ultimateCharge + Mathf.Max(0f, damage), 0f, ChargeMaximum);
+        PublishCharge();
+    }
+
+    void PublishCharge() => GameEvents.RaiseUltimateChargeChanged(ultimateCharge, ChargeMaximum);
+
+    void OnDisable()
+    {
+        GameEvents.PlayerDamageDealt -= ChargeUltimate;
+        if (initialized) tuning.ultimateAction.Disable();
+        StopAttack();
+    }
 
     static void ReleaseOwned(Object value)
     {
@@ -307,5 +361,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         foreach (var sprite in ownedSprites) if (sprite != null) ReleaseOwned(sprite);
     }
 }
+
+
 
 
