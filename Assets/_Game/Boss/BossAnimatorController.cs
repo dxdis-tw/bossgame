@@ -9,6 +9,7 @@ public class BossAnimatorController : MonoBehaviour
     public void PlayState(BossState state)
     {
         if (animator == null) animator = GetComponent<Animator>();
+        if (animator.runtimeAnimatorController == null) return;
         string clip = "Idle";
         switch (state)
         {
