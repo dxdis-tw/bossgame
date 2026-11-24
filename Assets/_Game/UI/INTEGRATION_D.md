@@ -14,7 +14,7 @@
 
 玩家沿用 A 的移動、跳躍、衝刺、彈刀與血量程式，操作見畫面下方。Test_D 的 UI 模擬模式受傷無敵時間為 0；C BOSS 模式與正式 Main 使用 0.6 秒。
 
-`Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。走廊沒有彈出視窗：三座武器台間距 6（x = -6、0、6），玩家從 x = -10 出發，右邊的 `ArenaGate`（x = 10.8）是競技場出口。尚未指定 Boss Prefab 時出口顯示 THE ARENA GATE IS SEALED、沒選武器時顯示 CHOOSE A WEAPON FIRST，玩家會被右邊的牆擋住；可以通過時出口光柱變亮，上方顯示 THE ARENA 和往右擺動的箭頭。走廊中想回標題，按 Esc 暫停再選 BACK TO TITLE。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
+`Main` 是正式整合場景：標題 → 選武器走廊 → 戰鬥 → 勝敗選單。同一場景內重建關卡，無須變更全隊的 Build Settings。走廊沒有彈出視窗：三座武器台間距 6（x = -6、0、6），玩家從 x = -10 出發，右邊的 `ArenaGate`（x = 10.8）是競技場出口。尚未指定 Boss Prefab 時出口顯示 THE ARENA GATE IS SEALED、沒選武器時顯示 CHOOSE A WEAPON FIRST，玩家會被右邊的牆擋住；可以通過時出口光柱變亮，上方顯示 THE ARENA 和往右擺動的箭頭。走廊中想回標題，按 Esc 暫停再選 BACK TO TITLE。11-24 起 Main 的 `GameFlow → Boss Prefab` 已接上 C 的 `Boss/Boss.prefab`：生成在 `BattleTemplate/BossSpawn`（6.5, -1.9），讓 Boss 腳底踩在地板上；C 的圖預設面向右，`GameFlowController` 生成後會依玩家位置設定 Flip X，讓 Boss 面向玩家。Test_D 仍維持空的 Boss Prefab（用 TEST TOOLS → C BOSS 測 C 的程式）。Test_D 可單獨驗證 D 的流程，但不代表 B 的武器或 C 的 Boss 已完成。
 
 ## 本次功能
 

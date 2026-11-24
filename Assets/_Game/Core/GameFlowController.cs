@@ -179,8 +179,18 @@ public sealed class GameFlowController : MonoBehaviour
     {
         ReplaceStage(battleTemplate);
         if (SelectedWeaponPrefab != null) Instantiate(SelectedWeaponPrefab, FindMount("WeaponMount"));
-        if (bossPrefab != null) Instantiate(bossPrefab, FindMount("BossSpawn"));
+        if (bossPrefab != null) FacePlayer(Instantiate(bossPrefab, FindMount("BossSpawn")));
         SetState(GameFlowState.Battle);
+    }
+
+    // C 的 Boss 圖預設面向右（他在 Test_C 是在場景裡勾 Flip X），但 Boss 站在場地右邊、子彈從左手邊射出，
+    // 所以生成後讓圖面向玩家。之後 C 在 Prefab 本身勾好 Flip X，這裡算出來的結果也一樣。
+    void FacePlayer(GameObject boss)
+    {
+        var sprite = boss.GetComponent<SpriteRenderer>();
+        var player = ActiveStage.GetComponentInChildren<PlayerController>();
+        if (sprite == null || player == null) return;
+        sprite.flipX = player.transform.position.x < boss.transform.position.x;
     }
 
     public void ReturnToTitle()

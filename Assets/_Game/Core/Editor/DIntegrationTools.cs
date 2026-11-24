@@ -282,7 +282,7 @@ public static class DIntegrationTools
 
         // 走廊的玩家從最左邊出發，讓三座武器台之間留出空間（2026-11-17 間距 4 → 6）。
         CreatePlayer(stage.transform, new Vector3(battle ? -7f : -10f, -1.5f, 0f), test);
-        Mount(stage.transform, "BossSpawn", new Vector3(6.5f, -1.7f, 0f));
+        Mount(stage.transform, "BossSpawn", new Vector3(6.5f, -1.9f, 0f));   // C 的 Boss 腳底在中心下方 0.8，-1.9 剛好站在地板（-2.7）上
         Mount(stage.transform, "WeaponSelectionSpawn", new Vector3(0f, -1.9f, 0f));
         if (!battle)
         {
