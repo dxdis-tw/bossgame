@@ -33,7 +33,9 @@ public sealed class DParryChainTest : MonoBehaviour
         new Case { name = "只按一下（後兩發本來就彈不到）", presses = new[] { -.06f }, expected = 1 },
     };
 
-    int parries;
+    int parries, hits;
+    float arrival;                   // 這一輪第 1 發預計打到玩家的時間（Time.time）
+    readonly List<string> timeline = new List<string>();
     Mouse mouse;
 
     public static void Run()
@@ -47,6 +49,7 @@ public sealed class DParryChainTest : MonoBehaviour
         bool oldRunInBackground = Application.runInBackground;
         Application.runInBackground = true;
         GameEvents.PlayerParried += CountParry;
+        GameEvents.PlayerHealthChanged += CountHit;
         mouse = InputSystem.AddDevice<Mouse>("DParryChainTestMouse");
         try
         {
@@ -68,12 +71,15 @@ public sealed class DParryChainTest : MonoBehaviour
             foreach (var test in Cases)
             {
                 yield return WaitUntilReady(parry, health);
-                parries = 0;
+                parries = hits = 0;
+                timeline.Clear();
+                lastHealth = health.CurrentHealth;
                 yield return Shoot(player, test.presses, travel);
                 yield return new WaitForSeconds(.4f);
                 bool ok = parries == test.expected;
                 if (ok) passed++;
-                Debug.Log(Tag + $"{(ok ? "✓" : "✗")} {test.name}：彈掉 {parries}/3（應該 {test.expected}）");
+                Debug.Log(Tag + $"{(ok ? "✓" : "✗")} {test.name}：彈掉 {parries}/3（應該 {test.expected}），被打到 {hits} 次" +
+                          "\n    時間（0 = 第 1 發該打到的時候）：" + string.Join("、", timeline));
             }
 
             // 亂按（沒有子彈）還是要揮空硬直，不然狂按就無敵了
@@ -92,13 +98,26 @@ public sealed class DParryChainTest : MonoBehaviour
         finally
         {
             GameEvents.PlayerParried -= CountParry;
+            GameEvents.PlayerHealthChanged -= CountHit;
             if (mouse != null) InputSystem.RemoveDevice(mouse);
             Application.runInBackground = oldRunInBackground;
             Destroy(gameObject);
         }
     }
 
-    void CountParry() => parries++;
+    float lastHealth;
+
+    void CountParry()
+    {
+        parries++;
+        timeline.Add($"彈到 {Time.time - arrival:+0.00;-0.00}");
+    }
+
+    void CountHit(float current, float max)
+    {
+        if (current < lastHealth) { hits++; timeline.Add($"被打 {Time.time - arrival:+0.00;-0.00}"); }
+        lastHealth = current;
+    }
 
     // 子彈從玩家右邊 SpawnDistance 的地方飛過來，算碰到玩家碰撞框要多久
     static float ArrivalTime(GameObject player)
@@ -131,9 +150,13 @@ public sealed class DParryChainTest : MonoBehaviour
 
         Vector2 origin = (Vector2)player.transform.position + Vector2.right * SpawnDistance;
         float start = Time.time - first;   // 有按鍵比第 1 發還早時，整個往後挪
+        arrival = start + travel;
+        var bullets = new List<BossBullet>();
+        var lastX = new List<float>();
         bool pressed = false;
         int next = 0;
-        while (next < events.Count || pressed)
+        float end = start + 3 * BulletGap + travel + .3f;
+        while (next < events.Count || pressed || Time.time < end)
         {
             if (pressed) { InputSystem.QueueStateEvent(mouse, new MouseState()); pressed = false; }
             float now = Time.time - start;
@@ -142,9 +165,22 @@ public sealed class DParryChainTest : MonoBehaviour
                 if (events[next].isPress)
                 {
                     if (!pressed) { InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right)); pressed = true; }
+                    timeline.Add($"按 {Time.time - arrival:+0.00;-0.00}");
                 }
-                else BossBullet.Spawn(origin, Vector2.left * BulletSpeed, 15f, true, null, null);
+                else
+                {
+                    bullets.Add(BossBullet.Spawn(origin, Vector2.left * BulletSpeed, 15f, true, null, null));
+                    lastX.Add(origin.x);
+                }
                 next++;
+            }
+            // 記錄子彈在哪裡消失（被擋住的話會在玩家前面就不見）
+            for (int i = 0; i < bullets.Count; i++)
+            {
+                if (bullets[i] != null) { lastX[i] = bullets[i].transform.position.x; continue; }
+                if (float.IsNaN(lastX[i])) continue;
+                timeline.Add($"第 {i + 1} 發消失 {Time.time - arrival:+0.00;-0.00}（離玩家 {lastX[i] - player.transform.position.x:0.0}）");
+                lastX[i] = float.NaN;
             }
             yield return null;
         }
