@@ -315,11 +315,14 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
                 ultimateStrike = nextStrike;
                 hitTargets.Clear();
                 StartAdvance(UltimateAdvance[ultimateStrike], 2f * UltimateFrameDuration);
+                SoundManager.PlayEffect(SoundManager.SwordHeavy);   // 大招每一刀（12-01 D 代加）
             }
         }
         else if (frame == 3)
         {
             StartAdvance(ComboAdvance[stage], CurrentFrameDuration);
+            // 揮刀聲：第 5 段用比較重的聲音（12-01 D 代加）
+            SoundManager.PlayEffect(stage == UltimateStage - 1 ? SoundManager.SwordHeavy : SoundManager.SwordSwing);
         }
         if (IsHitFrame) DealDamage();
     }

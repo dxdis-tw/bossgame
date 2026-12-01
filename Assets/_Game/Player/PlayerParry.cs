@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 彈刀：按下後開一個很短的「彈刀窗口」，窗口內被可彈刀的攻擊打到就不扣血。
 /// 沒彈到東西的話會有短暫硬直，避免玩家一直狂按。
+/// 彈到東西之後可以馬上再按，連射的子彈可以一發一發彈掉（12-01 D 改：以前要等這次窗口結束才能再按）。
 ///
 /// 按鍵：滑鼠右鍵、搖桿 LB（PS 手把的 L1）。可以在 Inspector 的 Parry Action 加其他按鍵。
 /// 拿弓時不能彈刀（AllowParry = false，由弓的 BowWeapon 設定）。
@@ -22,6 +23,14 @@ public class PlayerParry : MonoBehaviour
     [Tooltip("彈刀成功後到下次能彈刀的冷卻（秒），設 0 代表可以連續彈")]
     public float successCooldown = 0f;
 
+    [Header("連續彈刀（12-01 D 改）")]
+    [Tooltip("彈到東西之後可以馬上再按、重新開一個彈刀窗口（Boss 連射 3 發間隔只有 0.2 秒，要一發一發彈）。" +
+             "關掉 = 跟以前一樣，要等這次窗口結束才能再按")]
+    public bool chainAfterSuccess = true;
+    [Tooltip("窗口裡還沒彈到東西就先按了下一下：這幾秒內按的，彈到東西的那一刻自動接下一個窗口，" +
+             "提早了多久就多給多久（秒）。0 = 太早按的不算。只在窗口裡有用，揮空的硬直中按的一律不算")]
+    public float chainBuffer = 0.15f;
+
     [Header("測試用：彈刀時讓角色變色（正式版不用）")]
     [Tooltip("彈刀窗口開著時要變色的圖。空的 = 不變色。" +
              "12-01 拿掉：以前接了角色的圖、顏色是青色，角色的紅色被吃掉、看起來變綠；現在有 B 的彈刀動畫，不需要了")]
@@ -36,6 +45,12 @@ public class PlayerParry : MonoBehaviour
     public bool IsParrying { get; private set; }
 
     /// <summary>
+    /// 總共開過幾次彈刀窗口（每開一次 +1）。連續彈刀時 IsParrying 會一直是 true，
+    /// 要知道「又彈了一次」看這個數字有沒有變（B 的打刀彈刀動畫用）。
+    /// </summary>
+    public int ParryCount { get; private set; }
+
+    /// <summary>
     /// 能不能彈刀。拿弓時不能彈刀（弓的 BowWeapon 裝備時設 false，換掉時設回 true）。
     /// 跟 enabled 分開：D 的暫停會直接開關這個元件，用同一個開關會互相打架。
     /// </summary>
@@ -45,6 +60,8 @@ public class PlayerParry : MonoBehaviour
     PlayerDash dash;
     bool parriedSomething;
     float cooldownTimer;
+    float bufferedPressTime = -1f;   // 窗口裡提早按的時間（-1 = 沒有）
+    Coroutine parryRoutine;
     Color originalColor;
 
     void Awake()
@@ -71,20 +88,38 @@ public class PlayerParry : MonoBehaviour
 
         if (!parryAction.WasPressedThisFrame()) return;
         if (!AllowParry) return;  // 拿弓時不能彈刀
-        if (IsParrying || cooldownTimer > 0f || !controller.CanMove) return;
         if (dash != null && dash.IsDashing) return;
 
-        StartCoroutine(ParryRoutine());
+        // 窗口還開著時又按：彈到過東西 → 馬上開新窗口；還沒彈到 → 先記著，彈到的那一刻自動接
+        if (IsParryWindowActive && chainAfterSuccess && controller.CanMove)
+        {
+            if (parriedSomething) StartParry();
+            else bufferedPressTime = Time.time;
+            return;
+        }
+
+        if (IsParrying || cooldownTimer > 0f || !controller.CanMove) return;
+        StartParry();
     }
 
-    IEnumerator ParryRoutine()
+    /// <summary>開一個新的彈刀窗口（連續彈刀時會把還沒結束的那次直接換掉）。window 小於 0 = 用 parryWindow</summary>
+    void StartParry(float window = -1f)
+    {
+        // 只會在窗口裡換掉（硬直中不會），所以不用還原 CanMove
+        if (parryRoutine != null) StopCoroutine(parryRoutine);
+        bufferedPressTime = -1f;
+        ParryCount++;
+        parryRoutine = StartCoroutine(ParryRoutine(window < 0f ? parryWindow : window));
+    }
+
+    IEnumerator ParryRoutine(float window)
     {
         IsParrying = true;
         IsParryWindowActive = true;
         parriedSomething = false;
         if (spriteToFlash != null) spriteToFlash.color = parryColor;
 
-        yield return new WaitForSeconds(parryWindow);
+        yield return new WaitForSeconds(window);
 
         IsParryWindowActive = false;
         if (spriteToFlash != null) spriteToFlash.color = originalColor;
@@ -104,6 +139,8 @@ public class PlayerParry : MonoBehaviour
         }
 
         IsParrying = false;
+        bufferedPressTime = -1f;
+        parryRoutine = null;
     }
 
     /// <summary>
@@ -119,5 +156,11 @@ public class PlayerParry : MonoBehaviour
 
         // 通知其他系統（特效、音效、hitstop 由 D 處理）
         GameEvents.RaisePlayerParried();
+
+        // 窗口裡提早按了下一下（連按）→ 彈到的這一刻直接接下一個窗口。
+        // 提早了多久就多給多久：連射間隔 0.2 秒剛好等於窗口長度，只給 0.2 的話下一發會剛好卡在窗口結束那一格
+        float early = Time.time - bufferedPressTime;
+        if (chainAfterSuccess && IsParryWindowActive && bufferedPressTime >= 0f && early <= chainBuffer)
+            StartParry(parryWindow + early);
     }
 }

@@ -32,6 +32,8 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
     Phase phase;
     float elapsed;
     bool wasParrying;
+    int lastParryCount;   // A 的 PlayerParry.ParryCount：連續彈刀時 IsParrying 一直是 true，靠這個知道又彈了一次（12-01 D 加）
+    bool chainedParry;    // 這次是連續彈刀接的：重播揮刀，但不再往前踏
     bool visualWasHidden, ghostWasHidden;
     bool[] weaponWasHidden;
 
@@ -84,8 +86,10 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
             return;
         }
 
-        bool startedParry = parry.IsParrying && !wasParrying;
+        bool chained = parry.IsParrying && wasParrying && parry.ParryCount != lastParryCount;
+        bool startedParry = (parry.IsParrying && !wasParrying) || chained;
         wasParrying = parry.IsParrying;
+        lastParryCount = parry.ParryCount;
         if (!parry.AllowParry || (health != null && health.IsDead) ||
             (dash != null && dash.IsDashing))
         {
@@ -95,6 +99,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
 
         if (startedParry)
         {
+            chainedParry = chained;
             if (phase == Phase.Idle) HideOriginalRenderers();
             SetPhase(Phase.Ready, ready);
             return;
@@ -160,7 +165,7 @@ public sealed class UchigatanaParryVisual : MonoBehaviour
         if (next == Phase.Slash)
         {
             advanceFacing = player.FacingDirection;
-            advanceRemaining = ParryAdvanceDistance;
+            advanceRemaining = chainedParry ? 0f : ParryAdvanceDistance;
             advanceTime = ParryAdvanceDuration;
         }
     }

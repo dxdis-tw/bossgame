@@ -20,3 +20,7 @@
 | sfx_player_die.mp3 | 玩家死亡 | Cinematic Impact Boom 03 | Universfield | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-cinematic-impact-boom-03-294435/) | |
 | sfx_gate.mp3 | 走進走廊出口 | Whoosh Cinematic | DRAGON-STUDIO | [Pixabay](https://pixabay.com/sound-effects/search/whoosh%20cinematic/) | |
 | ui_click.ogg | 選單按鈕點擊 | Interface Sounds（click_002.ogg） | Kenney | [kenney.nl](https://kenney.nl/assets/interface-sounds) | CC0 |
+| sfx_sword_swing.wav | 打刀普攻第 1～4 刀（12-01 加） | Sword swing SFX | OxidVideos | [Pixabay](https://pixabay.com/sound-effects/sword-swing-sfx-407574/) | 裁 0.6 秒、尾巴淡出、轉單聲道 WAV |
+| sfx_sword_heavy.wav | 打刀第 5 刀、大招每一刀（12-01 加） | Heavy greatsword slash in the air (1) | Yodguard | [Pixabay](https://pixabay.com/sound-effects/heavy-greatsword-slash-in-the-air-1-450242/) | 裁 0.75 秒、尾巴淡出（大劍做好也可以用） |
+| sfx_bow_shoot.wav | 放箭（12-01 加） | Arrow Twang_01 | DJARTMUSIC | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-arrow-twang-01-306041/) | 去掉開頭 0.11 秒空白、裁 0.7 秒 |
+| sfx_bow_draw.wav | 開始拉弓（12-01 加） | Bow Loading | freesound_community | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-bow-loading-38752/) | 原檔很小聲，放大 16 dB |

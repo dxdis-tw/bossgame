@@ -23,6 +23,17 @@ public sealed class GameFlowController : MonoBehaviour
     [Tooltip("走進走廊右邊出口後，畫面轉黑多久才進入戰鬥（秒）")]
     public float gateTransitionTime = .35f;
 
+    [Header("勝利演出（Boss 倒下 → 播死亡動畫 → 才跳出勝利視窗）")]
+    [Tooltip("Boss 倒下後等多久才跳出勝利視窗（真實秒數，包含下面的慢動作）。0 = 立刻跳出。\n" +
+             "注意：C 的 Boss 死亡後約 1.5 秒（遊戲時間）會自己消失；消失時會直接跳出視窗，所以太長也不會更久")]
+    public float victoryDelay = 1.6f;
+    [Tooltip("Boss 倒下那一下的時間速度：1 = 不放慢，0.3 = 30% 速度，之後慢慢回到正常")]
+    [Range(.05f, 1f)] public float victorySlowMotionScale = .3f;
+    [Tooltip("慢動作花多久回到正常速度（真實秒數）")]
+    public float victorySlowMotionTime = .6f;
+    [Tooltip("Boss 倒下的演出之後，播主角的勝利舞（Art/Resources/Cutscenes/victory_dance.mp4，約 5.6 秒、有音樂，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
+    public bool playVictoryCutscene = true;
+
     public GameFlowState State { get; private set; } = GameFlowState.Title;
     public GameObject ActiveStage { get; private set; }
     public GameObject SelectedWeaponPrefab { get; private set; }
@@ -32,6 +43,12 @@ public sealed class GameFlowController : MonoBehaviour
     public CorridorArenaGate ArenaGate { get; private set; }
     /// <summary>玩家剛走進出口、畫面正在轉黑。</summary>
     public bool IsEnteringArena { get; private set; }
+    /// <summary>Boss 剛倒下、正在播死亡動畫，還沒跳出勝利視窗（State 仍是 Battle）。</summary>
+    public bool IsWinning { get; private set; }
+    /// <summary>正在播勝利 CG（IsWinning 也是 true）。</summary>
+    public bool IsPlayingVictoryCutscene { get; private set; }
+    /// <summary>這一場的 Boss（沒有 Boss Prefab 的測試場景是 null）。</summary>
+    public GameObject ActiveBoss => activeBoss;
     public event Action StateChanged;
 
     GameFlowState resumeState;
@@ -41,6 +58,8 @@ public sealed class GameFlowController : MonoBehaviour
     bool originalInputEnabled;
     float originalTimeScale;
     float runningTimeScale;
+    GameObject activeBoss;
+    VictoryCutscene activeCutscene;
     readonly List<MonoBehaviour> suspended = new List<MonoBehaviour>();
 
     void Awake()
@@ -63,6 +82,10 @@ public sealed class GameFlowController : MonoBehaviour
         if (sound == null) sound = new GameObject("Sound").AddComponent<SoundManager>();
         sound.transform.SetParent(transform, false);
         sound.Initialize(this);
+        // 打擊手感：頓幀、Boss 閃白、火花、傷害數字、手把震動、彈刀演出（12-01）
+        var feedback = GetComponent<HitFeedback>();
+        if (feedback == null) feedback = gameObject.AddComponent<HitFeedback>();
+        feedback.Initialize(this);
     }
 
     void OnEnable()
@@ -97,7 +120,9 @@ public sealed class GameFlowController : MonoBehaviour
         GameEvents.BossDied -= Win;
         pauseAction?.Disable();
         StopAllCoroutines();
+        StopCutscene();
         IsEnteringArena = false;
+        IsWinning = false;
         RestoreBehaviours();
         Time.timeScale = originalTimeScale;
         if (originalInputEnabled) playerMap?.Enable(); else playerMap?.Disable();
@@ -188,7 +213,8 @@ public sealed class GameFlowController : MonoBehaviour
     {
         ReplaceStage(battleTemplate);
         if (SelectedWeaponPrefab != null) Instantiate(SelectedWeaponPrefab, FindMount("WeaponMount"));
-        if (bossPrefab != null) FacePlayer(Instantiate(bossPrefab, FindMount("BossSpawn")));
+        activeBoss = bossPrefab != null ? Instantiate(bossPrefab, FindMount("BossSpawn")) : null;
+        if (activeBoss != null) FacePlayer(activeBoss);
         SetState(GameFlowState.Battle);
     }
 
@@ -205,7 +231,9 @@ public sealed class GameFlowController : MonoBehaviour
     public void ReturnToTitle()
     {
         StopAllCoroutines();
+        StopCutscene();
         IsEnteringArena = false;
+        IsWinning = false;
         ClearStage();
         SelectedWeaponPrefab = null;
         GameEvents.ResetSessionState();
@@ -214,21 +242,83 @@ public sealed class GameFlowController : MonoBehaviour
 
     public void TogglePause()
     {
-        if (IsEnteringArena) return;
+        if (IsEnteringArena || IsWinning) return;
         if (State == GameFlowState.Paused) SetState(resumeState);
         else if (State == GameFlowState.Battle || State == GameFlowState.Corridor)
         {
+            HitFeedback.CancelHitStop();   // 頓幀中按暫停：先還原時間速度，繼續時才不會卡住
             resumeState = State;
             runningTimeScale = Time.timeScale;
             SetState(GameFlowState.Paused);
         }
     }
 
-    void Win() { if (State == GameFlowState.Battle) SetState(GameFlowState.Victory); }
-    void Lose() { if (State == GameFlowState.Battle) SetState(GameFlowState.Defeat); }
+    void Win()
+    {
+        if (State != GameFlowState.Battle || IsWinning) return;
+        HitFeedback.CancelHitStop();
+        if (victoryDelay <= 0f) SetState(GameFlowState.Victory);
+        else StartCoroutine(VictoryRoutine());
+    }
+
+    // Boss 倒下後先讓死亡動畫播完（開頭放慢一下），再跳出勝利視窗。
+    // 這段時間 State 還是 Battle，但不能暫停、玩家死掉也不算輸，剩下的 Boss 子彈直接清掉。
+    IEnumerator VictoryRoutine()
+    {
+        IsWinning = true;
+        ClearBossProjectiles();
+        StateChanged?.Invoke();   // HUD 收起暫停鈕、音樂淡出
+        bool hadBoss = activeBoss != null;
+        float start = Time.unscaledTime;
+        while (true)
+        {
+            float elapsed = Time.unscaledTime - start;
+            if (elapsed >= victoryDelay) break;
+            if (State != GameFlowState.Battle) { IsWinning = false; yield break; }
+            // C 的 Boss 消失了就不用再等（不然畫面上會空一下）
+            if (hadBoss && activeBoss == null) break;
+            float t = victorySlowMotionTime > 0f ? Mathf.Clamp01(elapsed / victorySlowMotionTime) : 1f;
+            Time.timeScale = runningTimeScale * Mathf.Lerp(victorySlowMotionScale, 1f, t * t * (3f - 2f * t));
+            yield return null;
+        }
+
+        // 勝利舞（影片）：戰鬥整個停住（跟暫停一樣），影片播完或被跳過才跳出勝利視窗
+        var clip = playVictoryCutscene ? VictoryCutscene.LoadClip() : null;
+        if (clip != null)
+        {
+            SuspendStage();
+            Time.timeScale = 0f;
+            IsPlayingVictoryCutscene = true;
+            StateChanged?.Invoke();   // HUD、SoundManager 更新（影片自帶音樂）
+            bool finished = false;
+            var hud = FindAnyObjectByType<GameHud>();
+            activeCutscene = VictoryCutscene.Play(clip, hud != null ? hud.bodyFont : null, () => finished = true);
+            while (!finished) yield return null;
+            activeCutscene = null;
+            IsPlayingVictoryCutscene = false;
+        }
+        IsWinning = false;
+        SetState(GameFlowState.Victory);
+    }
+
+    void StopCutscene()
+    {
+        IsPlayingVictoryCutscene = false;
+        if (activeCutscene != null) Destroy(activeCutscene.gameObject);
+        activeCutscene = null;
+    }
+
+    void ClearBossProjectiles()
+    {
+        foreach (var bullet in FindObjectsByType<BossBullet>())
+            if (bullet != null) Destroy(bullet.gameObject);
+    }
+
+    void Lose() { if (State == GameFlowState.Battle && !IsWinning) SetState(GameFlowState.Defeat); }
 
     void SetState(GameFlowState next)
     {
+        HitFeedback.CancelHitStop();
         State = next;
         ApplyInputAndTime();
         StateChanged?.Invoke();
@@ -242,16 +332,18 @@ public sealed class GameFlowController : MonoBehaviour
             RestoreBehaviours();
             playerMap?.Enable();
         }
-        else
-        {
-            playerMap?.Disable();
-            // A 的彈刀有獨立 InputAction，因此同時暫停關卡內已啟用的行為元件。
-            if (ActiveStage != null && suspended.Count == 0)
-                foreach (var behaviour in ActiveStage.GetComponentsInChildren<MonoBehaviour>())
-                    if (behaviour.enabled) { suspended.Add(behaviour); behaviour.enabled = false; }
-        }
+        else SuspendStage();
         bool frozen = State == GameFlowState.Paused || State == GameFlowState.Victory || State == GameFlowState.Defeat;
         Time.timeScale = frozen ? 0f : runningTimeScale;
+    }
+
+    void SuspendStage()
+    {
+        playerMap?.Disable();
+        // A 的彈刀有獨立 InputAction，因此同時暫停關卡內已啟用的行為元件。
+        if (ActiveStage != null && suspended.Count == 0)
+            foreach (var behaviour in ActiveStage.GetComponentsInChildren<MonoBehaviour>())
+                if (behaviour.enabled) { suspended.Add(behaviour); behaviour.enabled = false; }
     }
 
     void RestoreBehaviours()

@@ -44,6 +44,9 @@ public static class CBossIntegrationTests
     static IEnumerator Verify(GameFlowController flow, DIntegrationSandbox sandbox)
     {
         yield return null;
+        flow.playVictoryCutscene = false;   // 勝利 CG 另外手動看；自動測試只等 Boss 倒下的演出
+        var feedback = flow.GetComponent<HitFeedback>();   // 頓幀會改時間速度、手把會震：自動測試關掉
+        if (feedback != null) { feedback.hitStop = false; feedback.rumble = false; }
         Check(UnityEngine.Object.FindAnyObjectByType<BossController>() == null, "C test initializer does not create Boss in Test_D title");
         //Check(UnityEngine.Object.FindAnyObjectByType<TestPlayerMock>() == null, "C test initializer does not create mock player in Test_D");
         sandbox.StartTeamBossPreview();
@@ -131,6 +134,8 @@ public static class CBossIntegrationTests
         }
         ClearBullets();
         boss.TakeDamage(new DamageInfo(1000f, health.gameObject));
+        Check(flow.IsWinning && !hud.ResultVisible, "C death plays the finish before D's victory menu");
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
         Check(flow.State == GameFlowState.Victory && hud.ResultVisible, "C death opens D's victory menu");
         var oldStage = flow.ActiveStage;
         flow.RetryBattle();
@@ -147,6 +152,7 @@ public static class CBossIntegrationTests
         phaseEvents = 0;
         GameEvents.BossPhaseChanged += onPhase;
         boss.TakeDamage(new DamageInfo(1000f, health.gameObject));
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
         Check(flow.State == GameFlowState.Victory && phaseEvents == 0, "One-hit kill does not enter phase two");
         GameEvents.BossPhaseChanged -= onPhase;
         flow.RetryBattle();

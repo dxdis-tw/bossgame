@@ -43,6 +43,9 @@ public static class DIntegrationSmokeTests
     static IEnumerator Verify(GameFlowController flow, DIntegrationSandbox sandbox)
     {
         yield return null;
+        flow.playVictoryCutscene = false;   // 勝利 CG 另外手動看；自動測試只等 Boss 倒下的演出
+        var feedback = flow.GetComponent<HitFeedback>();   // 頓幀會改時間速度、手把會震：自動測試關掉
+        if (feedback != null) { feedback.hitStop = false; feedback.rumble = false; }
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHud>();
         Check(hud != null, "HUD exists");
         Check(flow.State == GameFlowState.Title, "Starts at title");
@@ -193,7 +196,14 @@ public static class DIntegrationSmokeTests
 
         var oldStage = flow.ActiveStage;
         sandbox.Win();
-        Check(flow.State == GameFlowState.Victory && hud.ResultVisible, "Boss death shows victory");
+        Check(flow.State == GameFlowState.Battle && flow.IsWinning && !hud.ResultVisible,
+            "Boss death plays the finish before the result appears");
+        GameEvents.RaisePlayerDied();
+        Check(flow.IsWinning && flow.State == GameFlowState.Battle, "Player death during the finish cannot cause defeat");
+        flow.TogglePause();
+        Check(flow.State == GameFlowState.Battle, "The finish cannot be paused");
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
+        Check(flow.State == GameFlowState.Victory && hud.ResultVisible && !flow.IsWinning, "Boss death shows victory");
         Check(hud.CombatNoticeText == "", "Result clears temporary combat feedback");
         Check(Time.timeScale == 0f, "Victory freezes combat");
         GameEvents.RaisePlayerDied();

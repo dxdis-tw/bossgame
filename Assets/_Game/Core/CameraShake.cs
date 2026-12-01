@@ -6,6 +6,7 @@ using UnityEngine;
 ///
 /// 其他人想自己加震動（例如 B 的第五段落地、C 的大招）：
 ///   CameraShake.Shake(0.4f);   // 0～1，越大越晃；連續呼叫會疊加，最多到 1
+///   CameraShake.Punch(0.04f);  // 鏡頭往內推一下再彈回（0.04 = 拉近 4%），彈刀成功時用
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class CameraShake : MonoBehaviour
@@ -29,8 +30,8 @@ public sealed class CameraShake : MonoBehaviour
     [Range(0f, 1f)] public float parry = 0.45f;
     [Tooltip("玩家受傷")]
     [Range(0f, 1f)] public float playerHurt = 0.5f;
-    [Tooltip("打中 Boss：傷害很小時用 X，傷害達到「打中 Boss 滿震傷害」時用 Y")]
-    public Vector2 bossHit = new Vector2(0.2f, 0.35f);
+    [Tooltip("打中 Boss：傷害很小時用 X，傷害達到「打中 Boss 滿震傷害」時用 Y（12-01 調大：以前 0.2～0.35 幾乎看不出來）")]
+    public Vector2 bossHit = new Vector2(0.32f, 0.5f);
     [Tooltip("一次打掉這麼多血時，用「打中 Boss」的最大震動量")]
     public float bossHitFullDamage = 25f;
     [Tooltip("Boss 進入第二階段")]
@@ -40,7 +41,14 @@ public sealed class CameraShake : MonoBehaviour
     [Tooltip("玩家死亡")]
     [Range(0f, 1f)] public float playerDied = 0.55f;
 
+    [Header("鏡頭推近（Punch）")]
+    [Tooltip("推近後回到原本大小的速度（每秒）；越大彈回越快")]
+    public float punchRecoverySpeed = 6f;
+
     float trauma;
+    float punch;
+    float baseOrthoSize = -1f;
+    Camera cam;
     float seed;
     Vector3 appliedOffset;
     Quaternion appliedRoll = Quaternion.identity;
@@ -53,10 +61,18 @@ public sealed class CameraShake : MonoBehaviour
         if (instance != null) instance.AddTrauma(amount);
     }
 
+    /// <summary>鏡頭往內推一下再彈回（0.04 = 拉近 4%）。場景裡沒有 CameraShake 時什麼都不做。</summary>
+    public static void Punch(float amount)
+    {
+        if (instance != null) instance.punch = Mathf.Clamp(Mathf.Max(instance.punch, amount), 0f, .3f);
+    }
+
     /// <summary>立刻停止震動（換關卡、回標題時用）。</summary>
     public static void Stop()
     {
-        if (instance != null) instance.trauma = 0f;
+        if (instance == null) return;
+        instance.trauma = 0f;
+        instance.punch = 0f;
     }
 
     public void AddTrauma(float amount) => trauma = Mathf.Clamp01(trauma + Mathf.Max(0f, amount));
@@ -65,7 +81,11 @@ public sealed class CameraShake : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => instance = null;
 
-    void Awake() => seed = Random.value * 100f;
+    void Awake()
+    {
+        seed = Random.value * 100f;
+        cam = GetComponent<Camera>();
+    }
 
     void OnEnable()
     {
@@ -89,6 +109,8 @@ public sealed class CameraShake : MonoBehaviour
         GameEvents.PlayerDied -= OnPlayerDied;
         RemoveOffset();
         trauma = 0f;
+        punch = 0f;
+        RestoreZoom();
     }
 
     void OnParried() => AddTrauma(parry);
@@ -121,6 +143,7 @@ public sealed class CameraShake : MonoBehaviour
 
     void LateUpdate()
     {
+        UpdateZoom();
         // 先拿掉上一格加上去的偏移再重算，鏡頭就算被別的程式移動也不會越晃越歪。
         RemoveOffset();
         if (trauma <= 0f || Time.timeScale <= 0f) return;   // 暫停時不晃
@@ -136,6 +159,22 @@ public sealed class CameraShake : MonoBehaviour
     }
 
     float Noise(float channel, float t) => Mathf.PerlinNoise(seed + channel * 17.3f, t) * 2f - 1f;
+
+    // 推近用真實時間（頓幀、暫停時也會彈回來，不會卡在拉近的狀態）
+    void UpdateZoom()
+    {
+        if (cam == null || !cam.orthographic) return;
+        if (punch <= 0f) { RestoreZoom(); return; }
+        if (baseOrthoSize < 0f) baseOrthoSize = cam.orthographicSize;
+        cam.orthographicSize = baseOrthoSize * (1f - punch);
+        punch = Mathf.Max(0f, punch - punch * punchRecoverySpeed * Time.unscaledDeltaTime - .002f);
+    }
+
+    void RestoreZoom()
+    {
+        if (cam != null && baseOrthoSize > 0f) cam.orthographicSize = baseOrthoSize;
+        baseOrthoSize = -1f;
+    }
 
     void RemoveOffset()
     {
