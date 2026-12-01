@@ -117,7 +117,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 ### 測試工具（都在 `Player/`）
 - `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
-- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來；**按 B 叫出 C 的 Boss**（11-17 加：紅色方塊＋Kinematic Rigidbody2D＋BoxCollider2D＋C 的 `BossController`，做法跟 D 的 C BOSS 按鈕一樣；會關掉射擊台；左上角顯示 Boss 血量）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
+- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、按 R 重來；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
 - **11-17：`Player.prefab` 根物件加了 Tag「Player」**。C 的 `BossController` 用 `FindGameObjectWithTag("Player")` 找玩家；以前只有 D 在 Main／Test_D 的場景覆寫裡補 Tag，Test_A 沒有 → Boss 找不到玩家。
 - **測弓打真 Boss 用 Test_A 按 B**：`Main`、`Test_D` 有選武器但 `bossPrefab` 都是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
 - `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
@@ -165,40 +165,55 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Play 中出現 `NullReferenceException … GameHud.RefreshMeters (GameHud.cs:291)` | **Play 中 Claude 改了程式、Unity 中途重新編譯**（Editor.log 在錯誤前有 `Reloading assemblies`），D 的 HUD 在 Awake 建的東西不見了。不是遊戲 bug：停止 Play 再 Play 即可。建議使用者設 **Edit → Preferences → General → Script Changes While Playing → Recompile After Finished Playing**（個人設定，不影響隊友）。Claude 改程式前最好先請使用者停止 Play |
 | Shift + 空白鍵讓視窗放大縮小 | Unity 編輯器快捷鍵。全螢幕測試改用 Game 分頁的 **Play Maximized** |
 | Unity 出現 Unity Version Control 登入分頁 | 不要登入、不要建 workspace（我們用 GitHub），關掉分頁即可 |
+| 遊戲沒聲音（12-01 D 加了音樂音效之後） | **Windows 的預設輸出被 PS5 手把搶走**：DualSense 用 USB 接上時會變成「喇叭 (DualSense Wireless Controller)」並被設成預設，Unity 的聲音從手把的小喇叭出來；電腦的「Speakers (Realtek(R) Audio)」當時還被靜音（50%）。Unity 這邊都正常（Game 視窗沒靜音、`SoundManager` 音量是預設值、Main 有 AudioListener）。解法：工作列喇叭圖示 → 音量滑桿右邊的「>」→ 選 Realtek → 取消靜音。根治：設定 → 系統 → 音效 → 點 DualSense 那個輸出裝置 → 音訊「不允許」（手把按鍵不受影響）。查法：scratchpad 用 Core Audio COM 唯讀列出每個輸出裝置的音量／靜音和各程式的音量（Unity 的 session 顯示 playing 就代表有在播）。注意：`SoundManager` 只在有 `GameFlowController` 的場景（Main、Test_D）才會建立，**Test_A 本來就沒有音樂音效** |
+| Console 紅色驚嘆號：`Mismatched state in DefaultScenario, was Stopping but expected Idle`（`Debug:LogAssertion`） | **Unity 編輯器內建的 Play 模式狀態檢查**（堆疊是 `Unity.PlayMode.Editor.DefaultScenario.OnEnable`），不是我們的程式。發生在「Pull 隊友的新程式／Claude 改程式 → Unity 重新編譯、重新載入」的時候剛好停止 Play。不影響遊戲和 Build（12-01 查過：之後沒有任何例外、編譯錯誤）。按 Console 的 **Clear** 即可；如果 ▶ 按了沒反應才需要重開 Unity |
 | 隊友在 GitHub 網頁或雲端（Codex／Claude）新增檔案 | 不會有 `.meta`，而且網頁不能傳資料夾。請他們在自己電腦用 Unity 加入再用 GitHub Desktop 上傳 |
+| 改了程式裡的預設值（例：Boss 的 `jumpLockTime`），Play 時叫出來的 Boss 還是舊數字 | Unity 重新編譯時會把**記憶體裡載入中的物件**（包括 `Boss.prefab`）的欄位原樣保留，Prefab 檔裡沒寫的欄位就不會換成新預設值。不一定每次發生（看編譯當下 Prefab 有沒有載入）；12-01 第五輪使用者說「感覺跟之前一樣」很可能就是這個。查法：dll 時間晚於改檔、Prefab 沒寫那個欄位，但 Inspector 是舊值。**解法：把數值直接寫進 Prefab 檔**（PowerShell 插入一行；Unity 偵測到檔案改了會重新讀。Prefab 有寫的欄位以 Prefab 為準，之後改這個欄位要改 Prefab），或對 Prefab 按右鍵 → Reimport、或重開 Unity |
 
-## 隊友狀態（最後檢查：2026-11-23 18:36 的 Fetch，Claude 本機合併到 `6ea8a36`）
+## 隊友狀態（最後檢查：2026-12-01 16:07 的 Fetch；本機在 `ddf2738`，**B 的 `bb5609e` 還沒 Pull**）
+- **12-01 16:01 B `bb5609e`「大招」（還沒 Pull）**：打刀大招改成四連斬（`UchigatanaComboAttack.cs`、`Resources/UchigatanaCombo/ultimate_fx.png`／`ultimate_poses.png`、`Editor/UchigatanaComboValidation.cs`），另外在專案最外層加了 `Previews/UchigatanaFourSlash/`（預覽 GIF、時間表 JSON、README，Unity 不會讀）。**只動 B 的檔案，跟 A 本機還沒上傳的 4 個檔案沒有重疊**，可以直接 Pull
+- **12-01 D（在 `d/camera-shake` 分支做、合併進 main）**：`f490338` 鏡頭小震動 `Core/CameraShake.cs`（彈刀、受傷、打中 Boss、二階段、勝敗；GameFlow 開場自動掛到 Main Camera）；`e16d04e` 音樂音效 `Core/SoundManager.cs`；`b66e3e8` 15 個音檔在 `Audio/Resources/Sounds/`（來源 `Audio/SOURCES.md`，Pixabay、Kenney）。只動 D 的資料夾，跟 A 的 `d4adec7`（箭打不到 Boss 的修正、拖尾、彈刀不變綠）沒衝突，合併後編譯 0 錯誤。這次使用者 Fetch 後直接 Pull＋Push（沒先讓 Claude 看），結果沒問題
+- **12-01 C 的 Boss 由 A 代改**（C 同意）：`de4f4bb`（重切圖、新招式）→ `d4adec7`（修正箭打不到 Boss）。細節見待辦
 - **11-21 00:36 B `f1c2358`「彈反動畫優化」**：匯入程式的 PPU 改成跟 `.meta` 一致（Ready 668／Slash 492／Sheathe 550／Finish 546）→ **大小問題解決**；揮刀圖固定播 0.06 秒（不再等彈刀判定結束）；四張彈刀圖寬度縮成 82%（`PoseWidthScale`，高度不變，角色會變瘦）；A 代改的「R1 結束收刀站姿」有保留。11-23 使用者同意後，Claude 丟掉 A 本機那 4 個被 Unity 改掉的 `.meta`，再本機 fast-forward 合併（不用連網，因為已 Fetch），4 個 `.meta` 現在乾淨。**C、D 到 11-23 都沒有新 commit**（C 的 Boss Prefab 還沒進來）。
 - 11-17 16:11 之後到 11-20 只有 B 的一筆 `476ec76`。
 - **B 的彈刀動畫（`476ec76`，11-17 18:30「彈刀動作（暫時）」，只有打刀、大劍還沒有）**：`Weapons/UchigatanaParryVisual.cs`＋`Weapons/Resources/UchigatanaParry/` 4 張圖（Ready 0.045 秒 → Slash 到彈刀結束 → Sheathe 0.18 秒 → Finish：站著不動最多停 3 秒）＋`Editor/UchigatanaParryFrameImporter.cs`（每張圖手動設 PPU、pivot）。`Uchigatana.prefab` 的 `EquippedWeapon.useUchigatanaParryVisual` 打勾時才會加上去。做法：在 Visual 底下建疊加的 SpriteRenderer，播放時用 `forceRenderingOff` 藏起 Visual、Crossfade Ghost、漂浮武器，結束再還原。
   - **B 的程式用到 A 的東西（改名前要先跟 B 講）**：`PlayerAnimator.visual`、`PlayerController.IsGrounded`／`MoveInput`／`CanMove`（11-24 A 代改時加的）、`PlayerHealth.IsDead`、`PlayerParry.IsParrying`／`AllowParry`
   - **11-20 Claude 檢查**（**大小問題 11-21 B 已修好、11-23 已合併，以下留作紀錄**）：透明 OK、亮度 81.5～85.8 OK；**大小要看是哪個 PPU**：B 上傳的 `.meta` 是 Ready 680／Slash 550／Sheathe 550／Finish 550，**這組大小是對的**（Finish 約 1.48 單位 ≈ Idle 1.50）；但 B 的 `UchigatanaParryFrameImporter.cs` 寫死 870／700／700／800，**別人電腦的 Unity 匯入時會用程式的數字蓋掉 `.meta` → 圖變小**（Finish 只有 Idle 的 68%），只有 B 自己電腦是對的。A 電腦上這 4 個 `.meta` 已經被蓋成程式的數字：**不要上傳**，也不用還原（還原後 Unity 重新匯入又會被蓋）。**B 修好匯入程式後要 Pull 他的修正時**：Pull 和「對這 4 個 `.meta` 按右鍵 → Discard changes」（先問使用者）**兩件都做完再切回 Unity**（讓 Unity 先編譯 B 的新匯入程式、再用新數字重新匯入圖）。B 只上傳 `.cs` 的話 Pull 不會被擋，Pull 完再 Discard；B 連 `.meta` 也上傳的話 Pull 會被「本機有修改」擋住，就先 Discard 再 Pull。**不 Discard 的話這 4 個 `.meta` 會一直停在錯的數字**（改程式不會自動重新匯入）。其他隊友要注意的只有「不要把這 4 個 `.meta` 上傳」（會把錯的數字傳上去蓋掉 B 的）；11-20 使用者覺得 Pull 步驟不用寫給全隊。改匯入程式的數字不會讓 Unity 自動重新匯入，B 自己要對 `UchigatanaParry` 資料夾按右鍵 → Reimport 才看得到效果。11-20 已把詳細改法（檔案、行號 19／23／27／31、Reimport、確認 .meta 沒變）寫給使用者轉給 B11-20 請使用者告訴 B：把匯入程式的 PPU 改成跟 `.meta` 一樣，或刪掉匯入程式。（Claude 之前用程式的數字做疊圖 `下載/彈刀疊圖比較.png`、說「B 畫小了」，不準確）小問題：Finish 停住時被打不會閃紅（Visual 被藏起來）；彈刀中和收刀時角色還能移動（彈刀窗口不鎖移動），固定的弓步／蹲姿圖會「滑」過去；空中彈刀也是地上的弓步圖；Finish 原本只認滑鼠左鍵結束 → 11-20 A 代改成 Player/Attack（見「環境」）；只有打刀、大劍還沒有。11-20 整理給使用者轉給 B
-- **B**：11-17 上傳「武器選擇」（`9fe1eea`）：`EquippedWeapon` 改成**漂浮在玩家身後**（SmoothDamp 跟隨、上下浮動）；武器台改用各 Prefab 的 Visual 圖顯示；新工具 `Editor/SheathedWeaponSetup.cs`（只動 Uchigatana）＋`art/UchigatanaSheathed.png`。**仍然沒有攻擊／扣血程式**，是全隊最大的時程風險。**彈刀動畫 11-17 確定由他做**；攻擊是「角色拿刀揮砍」→ 需要角色攻擊姿勢圖，誰生還沒定（A 不主動接）。
-- **C**：Boss 程式跟 A 的彈刀相容（D 實測 28 項通過，反彈子彈打 Boss 22.5、子彈打玩家 15）；`BossController` 有一、二階段（含刀砍）、硬直、死亡。**還缺：Boss Prefab 放進團隊專案**（他有獨立專案，內含 Boss 動畫圖和 `BossPrefabBuilder.cs`）。
-- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成。11-17（雲端 Claude）：走廊改成**往右走進出口就開戰**（`Core/CorridorArenaGate.cs`），拿掉 BEFORE THE FIGHT 視窗；武器台、牆沒有摩擦力。等 C 的 Boss Prefab。
-- **場景限制**：`Main`、`Test_D` 都有選武器（`Test_D` 在 11-17 `4eddd67` 接上），但**兩個的 `bossPrefab` 都是空的**（11-20 確認）→ 目前沒辦法從頭到尾完整打一場。要看 B 的打刀彈刀動畫：開 `Main` → 走廊選打刀（F）→ 右鍵（D 的場景，離開按 Don't Save）。
+- **B**：11-17 武器選擇（武器**漂浮在玩家身後**）；11-24 **打刀攻擊** `Weapons/UchigatanaComboAttack.cs`（7 段連擊＋刀光、R 鍵大招、打中發 `PlayerDamageDealt` 累積大招）；12-01 大招改四連斬（`bb5609e`）。**大劍完全沒做**（攻擊、彈刀動畫、大招都沒有）。B 11-24 的「攤販修改」順手動了 C 的 31 個 Boss 圖 `.meta`，只是 Unity 自動加的 WebGL 設定，無害
+- **C**：11-24 交了 Boss Prefab（`Boss/Boss.prefab`、`Boss/Animations/` 5 段動畫、`Editor/BossPrefabBuilder.cs`）。**12-01 起由 A 代改**（C 同意），見待辦
+- **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成；11-17 走廊往右走進出口就開戰；11-24 Main 接上 C 的 Boss（`fc26e01`，BossSpawn y -1.9＝Boss 腳底在中心下方 0.8）；12-01 鏡頭震動、音樂音效
+- **場景**：`Main` **可以從標題完整打到勝敗**（11-24 起）。`Test_D` 的 TEST TOOLS → C BOSS 仍是 D 的橘色方塊＋C 的程式（沒動畫）。要看 B 的打刀彈刀動畫：開 `Main` → 走廊選打刀（F）→ 右鍵（D 的場景，離開按 Don't Save）
 - **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看。
 - **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-11-23 整理）
+> **下次對話從這裡開始**（2026-12-01 整理）
 >
-> **現況**：11-23 合併了 B 的「彈反動畫優化」（`6ea8a36`），`CLAUDE.md` 也上傳了（`aea9685`）。**11-24 使用者要求存一個「版本紀錄」→ Claude 在本機 commit 了 `PROMPTS.md`（步驟 8）＋`CLAUDE.md`，還沒 Push**（下次 Push 會一起上去，內容都是 A 的檔案，可以上傳）。A 排定的工作都完成並上傳了：跳躍、弓（第一版）、拉弓圖、衝刺圖、PS 手把支援（✕ 跳、○ 衝刺、L1 彈刀、R1 攻擊、△ 撿武器、十字鍵移動，見「環境」）。B 的彈刀圖大小問題 B 自己修好了。**全隊還沒辦法從頭打到尾**：B 的刀、大劍攻擊和 C 的 Boss Prefab 到 11-23 都還沒進來。
+> **現況**：
+> - **`Main` 已經可以從標題完整打到勝敗**。A 排定的都完成（跳躍、弓、拉弓／衝刺圖、PS 手把、12-01 箭拖尾）。B：打刀攻擊＋大招有了，**大劍完全沒做**。C 的 Boss 12-01 由 A 代改（C 同意）。D：12-01 加了鏡頭震動、音樂音效
+> - **本機還沒上傳**：改的 `Boss/BossController.cs`、`Boss/BossAnimatorController.cs`（二階段**跳砍＋近身快斬**；第三輪改了一閃的時機、近戰為主、跳砍換新動畫）、`Boss/Animations/Boss.controller`（加 `JumpSlam` 狀態）、`Boss/Boss.prefab`（加一行 `jumpLockTime: 0.1`）、`Player/Testing/TestAHelper.cs`（按 B 叫出正式 Boss、按 2 進二階段、按 3 馬上跳砍、按 I 無敵）、`CLAUDE.md`；新檔 `Boss/Sprites/Boss_JumpSlam_01～08.png`＋`.meta`、`Boss/Animations/Boss_JumpSlam.anim`＋`.meta`、`Boss/PROMPTS.md`（Unity 讀到後會產生 `.meta`，要一起上傳）、`Boss/Tools~/build_jumpslam.ps1`（`~` 結尾的資料夾 Unity 不讀、沒有 `.meta`）。命令列編譯 0 錯誤。**第三輪還沒在 Unity 試玩**
+> - GitHub 上有 B 的 `bb5609e`「大招」**還沒 Pull**（跟本機修改不重疊）
 >
 > **接手後先做**
-> 1. 說明要查什麼後看 `git status`：`CLAUDE.md` 還沒傳就列清單請使用者上傳（Commit → **先 Fetch**，有隊友新東西就先讓 Claude 看過再 Pull → Push）。順便確認 4 個 `Weapons/Resources/UchigatanaParry/*.png.meta` **沒有**再出現在修改清單：11-23 合併後要使用者點一下 Unity，讓它用 B 的新匯入程式重新匯入；如果又出現，就是 `UchigatanaParryFrameImporter.cs` 和 `.meta` 的 PPU 又對不上
-> 2. 請使用者按 **Fetch origin**（不要 Pull），用 `git log HEAD..origin/main --stat` 看隊友新進度：**B 的刀、大劍攻擊**和 **C 的 Boss Prefab** 是最需要追的兩件
-> 3. 問使用者：群組回覆了沒（弓的大招誰做、11/30 功能凍結）；B 彈刀動畫剩下的小問題（被打不閃紅、彈刀時移動會滑、空中也是弓步圖）有沒有跟 B 講（訊息草稿寫過，使用者有沒有傳不確定）
-> 4. 依結果決定：C 的 Boss 進了 Main → 在 Main 完整打一場調手感（鍵鼠和手把都要試）；B 還沒攻擊 → 跟使用者討論要不要幫生攻擊姿勢圖；都還沒動 → 可選的死亡圖，或更新提案簡報（見下方清單）
+> 1. 問使用者 Test_A 試玩結果（Play → **Q** 收弓 → **B** 叫出 Boss → **2** 進二階段，**3** 叫 Boss 馬上跳砍，**I** 無敵）：**看到黃光就按彈刀**（突進斬、近身快斬）彈得到嗎（太晚被砍 → `parryCueLead` 調大；太早揮空 → 調小）、**跳砍看到紅光就衝刺**躲得掉嗎、跳砍速度（第四輪改快）、近戰夠不夠多、跳砍新動畫（8 格）看起來對不對。要調就改 `BossController` 欄位
+> 2. 跳砍新圖 12-01 已匯入（原檔 `下載/兜帽劍士跳躍斬擊圖集.png`）；要重生某幾格照 `Boss/PROMPTS.md`「重生某幾格時」
+> 3. OK 後上傳：列檔案＋commit 訊息請使用者確認 → Commit → Fetch → **Pull**（B 的大招，會自動合併）→ Push。上傳後群組跟 C 講：二階段以近戰為主（新增跳砍、近身快斬）；突進斬、近身快斬出手前手上閃黃光（可以彈，看到就按）；跳砍閃紅光（不能彈，要衝刺躲開；8 格新動畫是 A 用 ChatGPT 生的，提示詞在 `Boss/PROMPTS.md`）；Boss 本體不要實作 `IParryable`
+> 4. Pull 後開 `Main` 拿打刀試 B 的新大招，確認跟 A 的東西（彈刀、移動、手把）沒衝突
+> 5. 問使用者群組結果：大劍要做還是砍（11/30 功能凍結的建議日已過）、弓的大招誰做、Boss 死亡動畫看不到（D 的勝利畫面立刻暫停時間）要不要請 D 改、B 彈刀動畫的小問題有沒有講
 >
-> **11-17～11-23 做了什麼**（細節見各節）：彈刀動畫一度說要收回給 A，同天改回給 B 定案；B 傳了打刀彈刀動畫 → Claude 查出他的匯入程式 PPU 跟 `.meta` 不一致 → 11-21 B 修好、11-23 合併；加 PS 手把支援，「L1 不能彈刀」查出是 Test_A 的角色拿著弓（不是 Steam，Steam 維持「已啟用」）；Test_A 加手把測試畫面和 △／Q 收弓；手把按鍵全權歸 A（`TEAM_RULES.md` 已寫）；經使用者同意代改 B 的走廊撿武器（□ → △）和收刀站姿（R1 可結束）；把書面提案 PDF 轉成 27 頁簡報。上傳過的 commit：`cba41d0`、`0116d24`、`ec3e152`、`5bf0294`、`7909e2a`
+> **12-01 做了什麼**（細節見各節和下方待辦）：比較全隊進度（B 缺大劍；C 的 Boss 只會站著射、圖切歪）→ 使用者請 A 幫 C（C 同意）→ 重切 Boss 圖、一階段加狙擊／連射／後跳、二階段刀砍改突進斬（`de4f4bb`）；拿掉彈刀時角色變綠的測試用青色、箭加拖尾、修「箭打不到 Boss」（Boss 本體不能實作 `IParryable`）（`d4adec7`）；查 Console 的 `DefaultScenario` 警告（Unity 內建、無害）、「沒聲音」（Windows 預設輸出被 PS5 手把搶走，見踩過的坑）；二階段加跳砍、近身快斬（本機，計畫檔 `~/.claude/plans/boss-concurrent-neumann-of-3db39886-e05f-4380-9c66-4f6926086a5c.md`）。手把加測試鍵做了又拿掉（使用者說不用）。上傳過：`de4f4bb`、`02967b7`、`d4adec7`。第二輪試玩後使用者回報 3 點（一閃要「看到就知道可以彈」、二階段近戰太少、跳砍像往前砍）→ 第三輪，見待辦「12-01 第二輪」
 >
 > **工具**（scratchpad 的換對話就沒了，存在專案裡的有這些，都在 `Player/Art/Wanderer/Tools~/`，存成 UTF-8 BOM，可以直接 `& 路徑 -參數` 執行）：
 > - `remove_white_bg.ps1 -InPath 原圖 -OutPath 輸出 -MinHole 10`：白底去背
 > - `measure_color.ps1 -Paths @(圖1, 圖2…)`：量角色的亮度、對比、飽和、平均 RGB（alpha > 200 的像素）
 > - `color_gain.ps1 -InPath 原圖 -OutPath 輸出 -GainR r -GainG g -GainB b`：每個通道乘倍率（調暗用，倍率 = 目標平均 ÷ 這張平均）
 > - `slash_glow.ps1 -Frame Slash|Sheathe -InPath 加光前的圖 -OutPath 輸出 -Distance 0.2`：打刀彈刀圖的刀光：從圖上拿掉 → 重做成白光＋柔光 → 沿著刀往外推 `-Distance` 單位，畫布往右加寬 256（加光前的圖在「下載」：`彈刀_Slash_加光前.png`、`彈刀_Sheathe_加光前.png`；刀光、刀身的位置和刀的角度是照 11-24 那兩張量的，換圖要重量；寬度不是 1536 會拒絕）
-> - 疊圖預覽、量手、量臉的腳本沒存（每次需求不同），照「新圖的檢查清單」重寫；注意 PowerShell 5.1 讀不帶 BOM 的中文腳本會壞，要用 `[ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 檔案))`；`Measure` 是內建別名，函式不要取這個名字；`[string]$Out` 參數會跟 `$out` 變數撞名（不分大小寫）
+> - 疊圖預覽、量手、量臉的腳本沒存（每次需求不同），照「新圖的檢查清單」重寫；注意 PowerShell 5.1 讀不帶 BOM 的中文腳本會壞，要用 `[ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 檔案))`；`Measure` 是內建別名，函式不要取這個名字；`[string]$Out` 參數會跟 `$out` 變數撞名（不分大小寫；12-01 又踩到：`$X` 跟迴圈的 `$x` 是同一個變數 → 無限迴圈）
+> - **不開 Unity 檢查編譯**（12-01）：Unity 產生的 `Assembly-CSharp.csproj` 逐一列檔案，新檔要等 Unity 重新產生才在清單裡 → 複製到 scratchpad，把 `Assets\`、`Library\`、`Packages\`、`Temp\` 開頭的相對路徑改成絕對路徑、補上清單裡缺的 `Assets/_Game/**/*.cs`（排除 `Editor` 資料夾）→ `dotnet build 複製的.csproj -o scratchpad`。不要直接在專案資料夾 build
+> - **擷取 Unity 視窗**：PowerShell 先呼叫 user32 的 `SetProcessDPIAware()` 再 `GetWindowRect`＋`PrintWindow`（不然螢幕縮放會讓視窗大小變小、只截到左上角）。只截一張，不要連續截
+> - **查 Windows 聲音**：C# Core Audio COM（`IMMDeviceEnumerator`、`IAudioEndpointVolume`、`IAudioSessionManager2`）唯讀列出預設輸出、各裝置音量／靜音、各程式的音量（只呼叫 Get 系列）
+> - **Boss 圖重切**：原圖 `Boss/Sprites/Boss_OriginalSheet.png`（透明）→ 遮掉 Shoot 標籤 → alpha ≥ 32 的 8 連通區塊，面積 ≥ 3000 的是一個人、小塊分給水平最近的人 → 依對齊規則貼進 320×200（細節見待辦「12-01 A 代改 C 的 Boss」）
+> - **Boss 跳砍切圖** `Boss/Tools~/build_jumpslam.ps1`（存在專案裡）：ChatGPT 生的 2 排 × 4 格圖 → 8 張 320×360（濾光暈、面積平均縮放、後腳／頭自動對齊）＋預覽圖。用法在 `Boss/PROMPTS.md`
 
 - [x] 上傳 `CLAUDE.md`（11-23 交接，`aea9685`）
 - [x] 確認 Unity 重新匯入後，4 個 `UchigatanaParry/*.png.meta` 沒有再出現在修改清單（11-24：`Editor.log` 有讀過這 4 張圖，`git status` 沒有這 4 個 `.meta`）
@@ -207,25 +222,44 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - [x] 上傳這次整理的 `CLAUDE.md`＋`Tools~/measure_color.ps1`、`color_gain.ps1`（`0dc5838`）
 - [x] 彈刀動畫：11-17 確定由 B 做（見美術表 Parry 那一行）
 - [x] `TEAM_RULES.md` 分工表寫上「彈刀動畫：B」「手把按鍵：A」，第 3 節加手把按鍵的例外和現在的配置（11-20 使用者同意）
-- [ ] **群組確認**（使用者還沒問）：(1) 弓的大招由誰做（B 統一做大招系統，還是各武器自己做）；(2) 11/30 功能凍結
-- [ ] **看 B 的進度**：刀、大劍攻擊還沒出來的話，考慮幫 B 生攻擊姿勢圖（工作量平衡：見 11-17 估算，A 約 35 小時、B 約 40、C 約 33、D 約 43）
-- [ ] 等 C 交 Boss Prefab、D 接進 Main 後：在 Main 完整打一場（彈刀手感、弓），需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
+- [ ] **群組確認**（使用者還沒回報）：(1) 弓的大招由誰做（B 的打刀大招已做好）；(2) **大劍要做還是砍**（11/30 功能凍結的建議日已過）；(3) Boss 死亡動畫看不到要不要請 D 改
+- [x] **B 的進度**（12-01）：打刀攻擊（11-24）、大招（12-01 `bb5609e`）有了；**大劍還沒做**
+- [ ] 在 Main 完整打一場調手感（C 的 Boss 11-24 已接進 Main；12-01 使用者打過、弓箭修好）：鍵鼠和手把都試，需要時調 `Player.prefab`／`Bow.prefab` 數值並更新 `TUNING.md`
 - [ ] （可選）死亡圖 Death（PROMPTS.md 要先寫 `<POSE>`；照「新圖的檢查清單」）
 - [ ] （可選）被打擊退（A 的移動）、受傷姿勢圖 Hurt；彈刀 hitstop 屬於 D 的打擊感，要先跟 D 講
 - [ ] （可選）全隊同意後，把 `.vscode/`、`*.slnx` 加進共用 `.gitignore`；在 TEAM_RULES 加上用 AI 雲端改程式的規則
-- [ ] **提案簡報：11/24 23:59 交件**（PDF 5%＋5 分鐘內的錄影 5%，上傳 eCourse2；APA 第 6 版只管引用格式）。Claude Slides artifact https://claude.ai/artifact/DQAU9ERcEzBxxDePftNQuy（「有連結的人都能看」，改了隊友立刻看到）
+- [x] **提案簡報：11/24 23:59 交件**（期限已過；交件、錄影有沒有完成沒確認）（PDF 5%＋5 分鐘內的錄影 5%，上傳 eCourse2；APA 第 6 版只管引用格式）。Claude Slides artifact https://claude.ai/artifact/DQAU9ERcEzBxxDePftNQuy（「有連結的人都能看」，改了隊友立刻看到）
   - **11-23 改成 5 分鐘版**（version 16，`1795432281-a6a4`）：13 頁＝封面、概要、分工 → **A／B／C／D 各 2 頁**（對照分工表，頁首大字母）→ 時程 → 參考文獻。講稿＝演講者備忘稿，標了誰講、幾秒，共約 850 字（約 4～4.5 分鐘）。進度寫法：B 的刀／大劍攻擊、大招寫「下一步」，不寫「製作中」（不確定 B 開始了沒）
   - 用到的圖：主角站立、跑步、衝刺、拉弓；B 的三把武器圖和打刀彈刀動畫 4 張（11-23 上傳成 artifact 的圖片）；D 的標題、走廊、Boss 戰截圖（11-10）
   - 舊的 27 頁版（書面提案原文在備忘稿）在 version `1795431118-de58`，要找回某頁用 Artifact `files` 的 `{artifact, path, ver}` 從那版複製
   - 待使用者：填姓名／學校／課程／老師（封面、分工頁的金色方括號）；群組確認 11/30 功能凍結（時程頁寫了）；誰講哪段、錄影
   - 要改時用 Artifact `read` 讀回來（scratchpad 的檔案換對話就沒了）。本機沒有 Playwright、Edge 背景截圖也失敗，沒辦法預覽，排版要請使用者看
   - **11-24 最後交的是全英文 Canva 版**（`Boss_Game_Development_Proposal_EN.pdf`，12 頁：封面、概要、分工、A×2、B×2、C×2、D×2、參考文獻，沒有時程頁）。Canva 分享連結是**編輯連結，Claude 讀不到（403）**，要內容請使用者下載 PDF 給 Claude。**全英文報告**；名字：A Yi-Ming Ko、B Che-Chia Yang、C Shu-Hsien Liao、D Tai-Ken Yu。使用者講第 1～5 頁，Claude 寫了約 150 字、1 分 10 秒的英文講稿（第 3 頁分工只帶過「後面各自介紹」，自我介紹移到第 4 頁開頭）。當時提醒過封面和分工頁的名字還留著方括號。交件／錄影是否完成沒確認
-- [ ] （11-23 提議，使用者說先做簡報）`Main` 測試用的暫時 Boss Prefab：紅色方塊＋C 的 `BossController`，放 `Player/Testing/`；Play 中拖進 `Main` 的 GameFlow → Boss Prefab（停止就還原，不改 D 的場景）。在走廊選打刀，就能測彈刀＋B 的彈刀動畫，靠反彈子彈打贏（Boss 300 血、反彈一發 22.5 → 14 發）
-- [ ] **12-01 A 代改 C 的 Boss（C 同意）**，使用者已在 Main 試打、回報沒問題；上傳後要在群組跟 C 講：
+- [x] （不需要了：C 的 Boss 11-24 進了 Main；Test_A 按 B 也會叫出正式 Boss）（11-23 提議）`Main` 測試用的暫時 Boss Prefab：紅色方塊＋C 的 `BossController`，放 `Player/Testing/`；Play 中拖進 `Main` 的 GameFlow → Boss Prefab（停止就還原，不改 D 的場景）。在走廊選打刀，就能測彈刀＋B 的彈刀動畫，靠反彈子彈打贏（Boss 300 血、反彈一發 22.5 → 14 發）
+- [ ] **12-01 第二輪：二階段加強近戰**（計畫 `~/.claude/plans/boss-concurrent-neumann-of-3db39886-e05f-4380-9c66-4f6926086a5c.md`；使用者選：只放二階段、刀砍全部可以彈、出手前**手上閃黃光**（參考絕區零：黃＝可彈、紅＝要躲，跟子彈顏色一致））。**第二輪試玩過一次 → 第三輪改完，第三輪還沒試玩、還沒上傳**：
+  - **跳砍數值定案（12-01，使用者 Play 中調過說「好多了，速度感有出來」）**：蹲 0.25、起跳 0.18、高 3、頭上跟著 0、頂點停 `jumpLockTime` **0.1**（使用者自己從 0 改成 0.1，其他都是第六輪的預設；程式預設值改成 0.1 後使用者的 Unity 還是顯示 0（記憶體裡的舊 Prefab，見踩過的坑）→ **0.1 也寫進 `Boss.prefab`**，以 Prefab 為準）、砸下 0.08、半徑 1.4、傷害 25、震動 0.5、收招 1（刀插地 0.45）、不能彈。頂點停 0.1 → 不算「空中不跟不停」，起跳時第 2→3→4 格、頂點第 4→5 格、砸下第 6 格；紅光在起跳那一刻（招式開始後 0.26 秒，閃在 `jumpHandOffset`）
+  - **第六輪（12-01）**：使用者說第五輪「感覺跟之前一樣」→ Claude 查過 Unity 確實用了新程式（dll 時間晚於改檔、dll 裡有新字串、Play 沒錯誤）→ 問了之後是「**空中還是像停了一下**」。原因：起跳曲線越接近頂點越慢（頂點速度 0）＋空中要補滿 0.35 秒的紅光時間會自動停住。改法：`hitTime` 改在**招式一開始**算（蹲＋跳＋跟＋停＋砸，至少 `parryCueLead`），空中不夠 0.35 秒時**紅光提早到蹲的時候閃**，閃在蹲姿的手 `jumpCrouchHandOffset` (-0.03, -0.28)；起跳曲線 `k*(1.3-0.3k)`（頂點還有一半速度）、砸下 `k*(0.4+0.6k)`（一開始就有速度）；`jumpLockTime` 0、`jumpRiseTime` 0.18；空中不跟不停時，起跳 85% 之後就換第 5 格（開始揮刀），一到頂點換第 6 格往下劈。整招 0.25＋0.18＋0.08 = 0.51 秒，紅光在起跳前 0.09 秒
+  - **第五輪（12-01）**：使用者「在上面不用追蹤，直接快速的往下打，速度感要出來」→ `jumpTrackTime` 0（不在頭上跟著；起跳時還是一路追到玩家位置）、起跳 0.25→0.2、頂點停 `jumpLockTime` 0.27→0.07、砸下 0.08 不變。**紅光改成起跳那一刻就閃**（`hitTime` 在起跳時就算好＝跳上去＋跟著＋停住＋砸下，至少 `parryCueLead` 0.35），紅光到砸到還是 0.35 秒。起跳時換格：前 30% 第 2 格、到 65% 第 3 格、之後第 4 格；頂點第 5 格、砸下第 6 格。蹲下到砸到 1.05→0.6 秒
+  - **第四輪（12-01，使用者看了新跳砍後）**：「跳起來落地速度再快點」「變成無法彈返的招式，變成閃紅光」→
+    - **跳砍改成不能彈**：新欄位 `jumpSlamCanBeParried` 預設 false → 手上閃**紅光**、地上框紅色，要衝刺躲開（衝刺無敵 0.2 秒，一閃後 0.15～0.35 秒按剛好；衝刺 3 格也能直接衝出半徑 1.4 的框）；按彈刀會揮空被砸到。推翻第二輪的「刀砍全部可以彈」。突進斬、近身快斬維持黃光可以彈（`slashCanBeParried`）。程式：顏色改成 `CueColor(parryable)`，`CreateGroundMark`／`UpdateGroundMark`／`ParryCueAt`／`HandFlash`／`SlashHitAt` 都多一個 `parryable` 參數，`OnSlashParried` 看現在是哪一招
+    - **整段變快**：蹲 0.35→0.25、起跳 0.4→0.25、頭上跟著 0.35→0.2、停住 0.3→0.27、砸下 0.12→0.08（停住＋砸下 = 0.35 = `parryCueLead`，停住的那一刻就閃光）。起手到砸到 1.52→1.05 秒，收招 1 秒不變
+  - **第三輪（12-01 使用者回報後）**：
+    - **一閃**：使用者要「一閃就知道這時候可以彈」。第二輪從閃光到砍到：突進斬 0.56、快斬 0.40、跳砍 0.42 秒，不一致，看到光就按常揮空（彈刀判定只有 0.2 秒）→ 三招都先決定砍到的時間 `hitTime`，一閃固定在那之前 `parryCueLead` **0.35 秒**（一閃後 0.15～0.35 秒按都算）。外觀：一出現就最大（1.6 倍 → 0.5 倍、0.25 秒）＋白色中心＋往外擴散的光環，sortingOrder 30（畫在玩家前面）；地上框不再閃爍，平常 alpha 0.3，一閃那一刻跟著亮一下
+    - **近戰為主**：主因是二階段硬直結束**固定放 5 發扇形彈**，而彈回去的子彈打中 Boss 會硬直 2 秒（`BossBullet`）→ 一直彈子彈時 Boss 就一直「硬直 → 射」→ 改成硬直完照比例選招（`ChooseNextAttack`）。比例見下方選招那行；遠程不連續出；二階段後跳落地接突進斬
+    - **跳砍**：使用者說「應該往下砍不是往前砍，可能要重生動畫」→ 暫時版：一路舉著刀（第 4 格）掉下來，落地那一刻才播第 5 格刀光＋地面衝擊波（`SlamShockwave`）。新圖的提示詞、匯入步驟在 `Boss/PROMPTS.md`（**8 格**：使用者說其他動作都是 8 格、跳砍也要多一點；每格在遊戲裡的時機寫在那份的表裡），參考圖 `下載/參考圖_Boss_動作表.png`（C 的原始動作表、白底）。**新圖 12-01 已匯入**（ChatGPT 第一次就成功）：`Boss_JumpSlam_01～08.png`（320×360、0.67 倍、地上的格後腳對齊、空中的格頭對齊）、`Boss_JumpSlam.anim`、`Boss.controller` 的 `JumpSlam` 狀態；程式改用 `HoldJumpFrame`，一閃在第 4 格的手 `jumpHandOffset` (0.45, 0.88)；落地第 7 格停 `jumpImpactHold` 0.45 秒再換第 8 格；地面衝擊波保留。細節見 `Boss/PROMPTS.md`「12-01 匯入結果」
+  - **跳砍 `JumpSlam`**（第三輪起用自己的 8 格動畫）：蹲（第 1 格）→ 跳到玩家頭上 3 格高（第 2 → 3 格）、空中跟著玩家（最快 7 格／秒，第 4 格刀舉過頭）→ 鎖定 0.3 秒（一閃）→ 第 5 格 → 0.12 秒砸下（第 6 格）→ 落地第 7 格、半徑 1.4、傷害 25、`CameraShake.Shake(0.5)`（D 的現成方法）→ 第 8 格，收招共 1 秒
+  - **近身快斬 `QuickSlash`**：玩家 2.5 格內，蓄力（第 3 格）0.4 秒 → 舉刀（第 4 格）→ 原地砍（前方 1.0、半徑 1.1、傷害 20）
+  - **突進斬**改預告：蓄力姿勢（第 3 格）＋黃色地上框＋手上閃光，不再全身閃紅；衝刺時從第 3 格播，衝到後 0.04 秒判定
+  - 手上閃光：程式畫的四角星光（`CreateFlashSprite`），位置 蓄力格拳頭 (0.35, 0.28)（突進斬、快斬）、跳砍第 4 格握刀的手 (0.45, 0.88)（12-01 在 scratchpad 放大量的）；顏色跟著 `slashCanBeParried`（黃／紅）
+  - `BossAnimatorController` 加 `HoldFrame`（停在某格：`animator.speed = 0`＋`Update(0)`）、`PlayFrom`；`PlayClip` 一律把 speed 設回 1
+  - 二階段選招改成權重（Inspector 可調；第三輪改成近戰為主）：很近＝近身快斬 60／跳砍 25／後跳 15（全部是近戰）；不近＝突進斬 40／跳砍 35／彈幕 8／5 發扇形 9／狙擊 8；不連續同一招、遠程不連續出。（第二輪是 55／25／20、30／30／14／13／13）舊的 `slashChance` 刪掉（Prefab 裡殘留的值 Unity 會忽略）
+  - `FindWall` 略過 `IDamageable`（Test_A 的靶子是實心碰撞框，會被當成牆）
+  - D 的自動測試時間不變（一階段第一招、進二階段後第一招都沒動）。`dotnet build` 0 錯誤
+- [x] **12-01 A 代改 C 的 Boss（C 同意）**：使用者在 Main 試打 OK，已上傳（`de4f4bb`，修正 `d4adec7`）。群組有沒有跟 C 講不確定（12-01 對話寫過訊息草稿）：
   - **圖重切**：C 的圖是照固定 192 格切的，每張混到隔壁的人、標籤文字，待機時人會左右滑；原圖 `Boss_OriginalSheet.png` 本身就是透明的（底下有 alpha 1～31 的淡霧，要濾掉）。scratchpad 用連通區塊找出 36 個人（待機/射擊/刀砍/死亡各 8、硬直 4），每張 320×200、腳底在中心下方 80 像素（D 的 BossSpawn -1.9 照這個算，**不用改 D 的場景**）。對齊：待機＝兩腳中間、射擊/刀砍/硬直＝後腳、死亡＝重心，每段第 1 張的頭對齊待機第 1 張。新增 `_08`（硬直 `_04`）5 張＋手寫的 `.meta`，5 個 `.anim` 改成用全部的圖。C 的 `BossSpriteImporter` 設的 pivot (0.5, 0.1) **其實沒生效**（沒設 alignment = Custom），實際 pivot 是圖片中心
-  - **`BossController` 重寫**（舊 API 都保留：`TransitionToState`、`TriggerStagger`、`TakeDamage`）：一階段加**狙擊**（紅線瞄準→停住閃爍→快大彈，可彈）、**連射**（3 發直線）；玩家 3 單位內會**後跳**；二階段刀砍改成**突進斬**（閃紅＋地上紅框預告→衝到玩家前 1.3→砍）；Boss 每招前面向玩家、發射點跟著翻面（`firePointOffset` 0.55, 0.3＝射擊圖手的位置）；子彈改掛在 Boss 的上一層（以前掛在 Boss 身上，Boss 一動子彈會跟著動）；射擊先播動畫 0.4 秒才出子彈。`slashCanBeParried` **預設開**（12-01 使用者說可以彈；彈開後 Boss 硬直 `slashParryStagger` 1.5 秒）。**刀砍的攻擊來源是子物件 `BossSlashAttack`（新檔，實作 `IParryable` → 呼叫 `BossController.OnSlashParried`）**。⚠️ 一開始讓 `BossController` 本體實作 `IParryable`，結果 A 的箭（碰到 `IParryable` 就當子彈穿過）**整個打不到 Boss**（使用者回報「弓箭沒傷害」，bug 跟著 `de4f4bb` 上傳過）→ 照 `Core/IParryable.cs` 的規則改成攻擊物件實作；`Arrow.cs` 也改成「`IParryable` 而且本身不是 `IDamageable`」才穿過。**Boss 本體不要實作 `IParryable`**D 的自動測試時間有對：開場 1.2 秒 3 發、進二階段 2.0 秒 5 發
+  - **`BossController` 重寫**（舊 API 都保留：`TransitionToState`、`TriggerStagger`、`TakeDamage`）：一階段加**狙擊**（紅線瞄準→停住閃爍→快大彈，可彈）、**連射**（3 發直線）；玩家 3 單位內會**後跳**；二階段刀砍改成**突進斬**（閃紅＋地上紅框預告→衝到玩家前 1.3→砍）；Boss 每招前面向玩家、發射點跟著翻面（`firePointOffset` 0.55, 0.3＝射擊圖手的位置）；子彈改掛在 Boss 的上一層（以前掛在 Boss 身上，Boss 一動子彈會跟著動）；射擊先播動畫 0.4 秒才出子彈。`slashCanBeParried` **預設開**（12-01 使用者說可以彈；彈開後 Boss 硬直 `slashParryStagger` 1.5 秒）。**刀砍的攻擊來源是子物件 `BossSlashAttack`（新檔，實作 `IParryable` → 呼叫 `BossController.OnSlashParried`）**。⚠️ 一開始讓 `BossController` 本體實作 `IParryable`，結果 A 的箭（碰到 `IParryable` 就當子彈穿過）**整個打不到 Boss**（使用者回報「弓箭沒傷害」，bug 跟著 `de4f4bb` 上傳過）→ 照 `Core/IParryable.cs` 的規則改成攻擊物件實作；`Arrow.cs` 也改成「`IParryable` 而且本身不是 `IDamageable`」才穿過。**Boss 本體不要實作 `IParryable`**。D 的自動測試時間有對：開場 1.2 秒 3 發、進二階段 2.0 秒 5 發
   - `BossAnimatorController` 加 `PlayClip(string)`；新的狀態 `SnipeAttack`、`BurstAttack`、`Backstep` 加在 enum 最後
-  - 命令列 `dotnet build Assembly-CSharp.csproj` 0 錯誤。**下一步**：使用者點 Unity 匯入 → Main 試打 → OK 再上傳，並在群組跟 C 講
+  - 命令列 `dotnet build` 0 錯誤，使用者 Main 試打 OK、已上傳
   - 給 D：Boss 死亡時 D 馬上切勝利畫面、時間暫停，所以看不到死亡動畫（要改是 D 的 GameFlow）
 - 「腰間／手」武器掛點功能保持關閉，確定沒用可刪（`PlayerAnimator` 那段＋`WandererSpriteSetup` 的 `WaistPixels`）
 - 之後可做：學習時讓 Claude 帶讀 `PlayerController.cs`
