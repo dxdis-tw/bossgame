@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>保留完整八格尺寸，播放程式會依固定格寬建立 Sprite。</summary>
+/// <summary>保留普攻與大招的原始圖集尺寸，播放程式會以 512 像素切格。</summary>
 public sealed class UchigatanaComboImporter : AssetPostprocessor
 {
     void OnPreprocessTexture()
