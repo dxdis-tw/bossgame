@@ -91,10 +91,12 @@ public class PlayerParry : MonoBehaviour
 
         if (!parriedSomething)
         {
-            // 揮空 → 硬直
+            // 揮空 → 硬直：不能移動、不能再彈，但可以轉向（12-01 使用者：彈刀時也要能轉向）
             controller.CanMove = false;
+            controller.CanTurnWhileLocked = true;
             yield return new WaitForSeconds(whiffStunDuration);
             controller.CanMove = true;
+            controller.CanTurnWhileLocked = false;
         }
         else
         {
