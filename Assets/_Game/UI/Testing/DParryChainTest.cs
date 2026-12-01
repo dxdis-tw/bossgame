@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 /// <summary>
 /// D 的試玩工具（12-01）：自動測「連續彈刀」。
-/// 在玩家右邊射 3 發可彈的黃色子彈（間隔 0.2 秒、速度 12，跟 Boss 的連射一樣），
+/// 在玩家旁邊（往沒有牆、武器台擋住的那一邊）射 3 發可彈的黃色子彈（間隔 0.2 秒、速度 12，跟 Boss 的連射一樣），
 /// 用虛擬滑鼠照幾種節奏按右鍵，Console 列出每種節奏彈掉幾發；最後確認亂按（沒子彈）還是會揮空硬直。
 /// 從選單 BossGame → D 試玩 → 自動測連續彈刀 執行（會先到走廊，走廊沒有 Boss 干擾、也沒拿武器）。
 /// 時間都用遊戲時間算，所以彈刀成功的頓幀不會讓節奏跑掉。
@@ -16,7 +16,8 @@ public sealed class DParryChainTest : MonoBehaviour
     const string Tag = "[連續彈刀測試] ";
     const float BulletSpeed = 12f;
     const float BulletGap = 0.2f;
-    const float SpawnDistance = 4f;
+    const float MaxSpawnDistance = 4f;
+    const float BulletHeight = .3f;   // 比玩家中心高一點，避開地上的武器台
 
     struct Case
     {
@@ -63,9 +64,15 @@ public sealed class DParryChainTest : MonoBehaviour
             if (parry == null || health == null || controller == null) { Debug.LogWarning(Tag + "找不到玩家"); yield break; }
             if (!parry.AllowParry) { Debug.LogWarning(Tag + "現在不能彈刀（拿著弓？）"); yield break; }
 
+            // 找沒有東西擋住的方向（子彈碰到不是 Trigger 的碰撞框就會消失）
+            float right = FreeDistance(player, Vector2.right), left = FreeDistance(player, Vector2.left);
+            side = right >= left ? Vector2.right : Vector2.left;
+            spawnDistance = Mathf.Min(MaxSpawnDistance, Mathf.Max(right, left) - .4f);
+            if (spawnDistance < 1.2f) { Debug.LogWarning(Tag + "玩家旁邊太擠，往走廊中間走一點再測"); yield break; }
             float travel = ArrivalTime(player);
             Debug.Log(Tag + $"彈刀窗口 {parry.parryWindow} 秒、揮空硬直 {parry.whiffStunDuration} 秒、" +
-                      $"連續彈刀 {(parry.chainAfterSuccess ? "開" : "關")}、提早按容許 {parry.chainBuffer} 秒；子彈飛到玩家約 {travel:0.00} 秒");
+                      $"連續彈刀 {(parry.chainAfterSuccess ? "開" : "關")}、提早按容許 {parry.chainBuffer} 秒；" +
+                      $"子彈從{(side.x > 0 ? "右" : "左")}邊 {spawnDistance:0.0} 的地方飛過來，約 {travel:0.00} 秒打到");
 
             int passed = 0;
             foreach (var test in Cases)
@@ -119,13 +126,29 @@ public sealed class DParryChainTest : MonoBehaviour
         lastHealth = current;
     }
 
-    // 子彈從玩家右邊 SpawnDistance 的地方飛過來，算碰到玩家碰撞框要多久
-    static float ArrivalTime(GameObject player)
+    Vector2 side = Vector2.right;   // 子彈從哪一邊飛過來
+    float spawnDistance = MaxSpawnDistance;
+
+    // 子彈從玩家旁邊 spawnDistance 的地方飛過來，算碰到玩家碰撞框要多久
+    float ArrivalTime(GameObject player)
     {
         var box = player.GetComponent<Collider2D>();
-        float playerEdge = box != null ? box.bounds.max.x - player.transform.position.x : .4f;
+        float playerEdge = box != null ? box.bounds.extents.x : .4f;
         const float bulletRadius = .12f;   // BossBullet 的圓形碰撞半徑
-        return Mathf.Max(.05f, (SpawnDistance - playerEdge - bulletRadius) / BulletSpeed);
+        return Mathf.Max(.05f, (spawnDistance - playerEdge - bulletRadius) / BulletSpeed);
+    }
+
+    // 從玩家往 dir 方向，到第一個會擋子彈的東西（不是 Trigger、不是玩家自己）有多遠
+    static float FreeDistance(GameObject player, Vector2 dir)
+    {
+        Vector2 from = (Vector2)player.transform.position + Vector2.up * BulletHeight;
+        float best = MaxSpawnDistance + .4f;
+        foreach (var hit in Physics2D.RaycastAll(from, dir, best))
+        {
+            if (hit.collider.isTrigger || hit.collider.transform.IsChildOf(player.transform)) continue;
+            best = Mathf.Min(best, hit.distance);
+        }
+        return best;
     }
 
     // 等上一輪的硬直、受傷無敵、子彈都結束
@@ -148,7 +171,7 @@ public sealed class DParryChainTest : MonoBehaviour
         foreach (var e in events) first = Mathf.Min(first, e.time);
         events.Sort((a, b) => a.time.CompareTo(b.time));
 
-        Vector2 origin = (Vector2)player.transform.position + Vector2.right * SpawnDistance;
+        Vector2 origin = (Vector2)player.transform.position + Vector2.up * BulletHeight + side * spawnDistance;
         float start = Time.time - first;   // 有按鍵比第 1 發還早時，整個往後挪
         arrival = start + travel;
         var bullets = new List<BossBullet>();
@@ -169,7 +192,7 @@ public sealed class DParryChainTest : MonoBehaviour
                 }
                 else
                 {
-                    bullets.Add(BossBullet.Spawn(origin, Vector2.left * BulletSpeed, 15f, true, null, null));
+                    bullets.Add(BossBullet.Spawn(origin, -side * BulletSpeed, 15f, true, null, null));
                     lastX.Add(origin.x);
                 }
                 next++;
@@ -179,7 +202,7 @@ public sealed class DParryChainTest : MonoBehaviour
             {
                 if (bullets[i] != null) { lastX[i] = bullets[i].transform.position.x; continue; }
                 if (float.IsNaN(lastX[i])) continue;
-                timeline.Add($"第 {i + 1} 發消失 {Time.time - arrival:+0.00;-0.00}（離玩家 {lastX[i] - player.transform.position.x:0.0}）");
+                timeline.Add($"第 {i + 1} 發消失 {Time.time - arrival:+0.00;-0.00}（離玩家 {Mathf.Abs(lastX[i] - player.transform.position.x):0.0}）");
                 lastX[i] = float.NaN;
             }
             yield return null;
