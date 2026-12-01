@@ -54,6 +54,15 @@ public sealed class GameFlowController : MonoBehaviour
         pauseAction.AddBinding("<Gamepad>/start");
         if (corridorTemplate != null) corridorTemplate.SetActive(false);
         if (battleTemplate != null) battleTemplate.SetActive(false);
+        // 鏡頭小震動：掛在 Main Camera 上，自己聽 GameEvents（彈刀、受傷、打中 Boss…）
+        var mainCamera = Camera.main;
+        if (mainCamera != null && mainCamera.GetComponent<CameraShake>() == null)
+            mainCamera.gameObject.AddComponent<CameraShake>();
+        // 背景音樂和共用音效：音檔放在 Audio/Resources/Sounds/，沒有檔案就不播
+        var sound = GetComponentInChildren<SoundManager>();
+        if (sound == null) sound = new GameObject("Sound").AddComponent<SoundManager>();
+        sound.transform.SetParent(transform, false);
+        sound.Initialize(this);
     }
 
     void OnEnable()
@@ -279,6 +288,7 @@ public sealed class GameFlowController : MonoBehaviour
 
     void ClearStage()
     {
+        CameraShake.Stop();
         suspended.Clear();
         ArenaGate = null;
         if (ActiveStage == null) return;
