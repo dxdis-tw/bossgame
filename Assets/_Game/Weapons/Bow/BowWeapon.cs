@@ -202,6 +202,7 @@ public class BowWeapon : MonoBehaviour
         EnsureNockedArrow();
         UpdateNockedArrow();  // 先放到位置再顯示，避免第一格出現在奇怪的地方
         if (nockedArrow != null) nockedArrow.enabled = true;
+        SoundManager.PlayEffect(SoundManager.BowDraw);   // 拉弓聲（D 的 SoundManager，12-01 D 代加）
     }
 
     void Release()
@@ -228,6 +229,7 @@ public class BowWeapon : MonoBehaviour
         StopCharging();
         cooldownTimer = cooldown;
         if (animator != null) animator.PlayShotRecoil();
+        SoundManager.PlayEffect(SoundManager.BowShoot, Mathf.Lerp(.7f, 1f, charge));   // 放箭聲：拉越滿越大聲（12-01 D 代加）
 
         // 拉弓姿勢再留一下下（放箭的動作），時間到再換回一般姿勢
         followThroughTimer = followThroughTime;

@@ -29,6 +29,11 @@ public sealed class SoundManager : MonoBehaviour
     public const string PlayerDie = "sfx_player_die";
     public const string GateWhoosh = "sfx_gate";
     public const string UiClick = "ui_click";
+    // 武器（A 的弓、B 的打刀程式裡呼叫 PlayEffect）
+    public const string BowDraw = "sfx_bow_draw";          // 開始拉弓
+    public const string BowShoot = "sfx_bow_shoot";        // 放箭
+    public const string SwordSwing = "sfx_sword_swing";    // 打刀普攻每一刀
+    public const string SwordHeavy = "sfx_sword_heavy";    // 打刀第 5 段、大招每一刀
 
     const string MusicVolumeKey = "BossGame.MusicVolume";
     const string SfxVolumeKey = "BossGame.SfxVolume";
@@ -57,6 +62,7 @@ public sealed class SoundManager : MonoBehaviour
         { Parry, 1f }, { PlayerHurt, .8f }, { BossHit, .6f }, { BossPhase2, 1f },
         { BossDie, 1f }, { PlayerDie, .9f }, { GateWhoosh, .7f }, { UiClick, .5f },
         { VictoryJingle, 1f }, { DefeatJingle, 1f },
+        { BowDraw, .45f }, { BowShoot, .8f }, { SwordSwing, .65f }, { SwordHeavy, .9f },
     };
 
     readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
@@ -86,6 +92,18 @@ public sealed class SoundManager : MonoBehaviour
     public static void Play(string clipName, float volume = 1f)
     {
         if (instance != null) instance.PlaySfx(clipName, volume, false);
+    }
+
+    /// <summary>
+    /// 播放上面列出的音效（例：SoundManager.PlayEffect(SoundManager.SwordSwing)）：
+    /// 用表裡每個聲音自己的大小，每次音高稍微不同，連續揮刀聽起來才不單調。
+    /// volumeScale 可以再乘一個倍率（例：拉越滿的箭越大聲）。場景裡沒有 SoundManager（例如 Test_A）時什麼都不做。
+    /// </summary>
+    public static void PlayEffect(string clipName, float volumeScale = 1f)
+    {
+        if (instance == null) return;
+        float volume = ClipVolume.TryGetValue(clipName, out var v) ? v : 1f;
+        instance.PlaySfx(clipName, volume * volumeScale, true);
     }
 
     /// <summary>選單按鈕的點擊聲（D 的 HUD 用）。</summary>
