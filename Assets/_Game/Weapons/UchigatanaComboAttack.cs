@@ -2,22 +2,35 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>打刀五段連擊與二連大斬擊，沿用受傷介面及大招條事件。</summary>
+/// <summary>打刀五段連擊與四連斬大招，沿用受傷介面及大招條事件。</summary>
 [DefaultExecutionOrder(-50)]
 public sealed class UchigatanaComboAttack : MonoBehaviour
 {
-    static readonly float[][] Durations =
+    const int UltimateStage = 5;
+    const int CellPixels = 512;
+    const int SheetColumns = 8;
+    const int UltimateSheetRows = 4;
+    const float UltimateFrameDuration = 1f / 40f;
+
+    static readonly float[][] ComboDurations =
     {
         new[] { .045f, .035f, .035f, .045f, .040f, .040f, .045f, .040f },
         new[] { .040f, .035f, .035f, .045f, .040f, .040f, .045f, .040f },
         new[] { .050f, .045f, .040f, .050f, .050f, .055f, .055f, .050f },
         new[] { .065f, .075f, .045f, .060f, .065f, .070f, .075f, .070f },
-        new[] { .090f, .160f, .050f, .070f, .100f, .140f, .160f, .180f },
-        new[] { .100f, .180f, .100f, .070f, .100f, .080f, .080f, .080f },
-        new[] { .080f, .100f, .060f, .080f, .120f, .180f, .180f, .200f }
+        new[] { .090f, .160f, .050f, .070f, .100f, .140f, .160f, .180f }
     };
-    static readonly float[] DamageMultipliers = { 1f, 1f, 1.2f, 1.5f, 2f, 3f, 4.5f };
-    static readonly float[] Advance = { .15f, .15f, .10f, .05f, .65f, .6f, .85f };
+    static readonly float[] ComboDamage = { 1f, 1f, 1.2f, 1.5f, 2f };
+    static readonly float[] ComboAdvance = { .15f, .15f, .10f, .05f, .65f };
+    static readonly int[] UltimatePoseCells =
+    {
+        0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+        23, 24, 25, 26, 27, 28, 29, 30, 31, 0, 0, 0
+    };
+    static readonly int[] UltimateHitFrames = { 5, 11, 17, 24 };
+    static readonly float[] UltimateDamage = { 1.5f, 1.5f, 2f, 2.5f };
+    static readonly float[] UltimateAdvance = { .25f, .30f, .35f, .55f };
 
     [System.Serializable]
     public sealed class Settings
@@ -28,7 +41,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         [Min(.1f)] public float playbackSpeed = 1f;
         [Tooltip("每格寬高倍率，1 為原始大小")]
         public Vector2 visualScale = Vector2.one;
-        [Tooltip("刀光的獨立寬高倍率，X 越大向前延伸越遠")]
+        [Tooltip("普攻刀光的獨立寬高倍率，X 越大向前延伸越遠")]
         public Vector2 effectScale = new Vector2(1.5f, 1.2f);
         [Tooltip("命中範圍的寬高，單位與場景相同")]
         public Vector2 hitboxSize = new Vector2(1.25f, 1.15f);
@@ -44,6 +57,10 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         [Min(1f)] public float ultimateChargeRequired = 100f;
         [Tooltip("大招的額外命中範圍倍率")]
         [Min(1f)] public float ultimateRangeScale = 1.6f;
+        [Tooltip("大招刀光的獨立寬高倍率")]
+        public Vector2 ultimateEffectScale = new Vector2(2.28f, 1.64f);
+        [Tooltip("大招刀光往出刀方向移出的距離")]
+        [Min(0f)] public float ultimateEffectForwardOffset = .32f;
     }
 
     public Settings tuning = new Settings();
@@ -62,15 +79,21 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     SpriteRenderer[] weaponRenderers;
     bool[] hiddenWeapon;
     bool hiddenOriginal, hiddenGhost;
-    Sprite[][] frames = new Sprite[7][];
-    Sprite[][] effects = new Sprite[7][];
+    readonly Sprite[][] frames = new Sprite[UltimateStage + 1][];
+    readonly Sprite[][] effects = new Sprite[UltimateStage + 1][];
     readonly List<Sprite> ownedSprites = new List<Sprite>();
     readonly HashSet<IDamageable> hitTargets = new HashSet<IDamageable>();
     readonly RaycastHit2D[] castHits = new RaycastHit2D[16];
-    int stage, frame, facing;
-    float elapsed;
+    int stage, frame, facing, ultimateStrike;
+    float elapsed, previousSpeedMultiplier, recoveryJumpBuffer, groundContactGraceUntil;
     bool queued, ownsMovement;
     float advanceRemaining, advanceTime;
+
+    bool IsUltimate => stage == UltimateStage;
+    float CurrentFrameDuration => IsUltimate ? UltimateFrameDuration : ComboDurations[stage][frame];
+    bool IsHitFrame => IsUltimate
+        ? ultimateStrike >= 0 && frame <= UltimateHitFrames[ultimateStrike] + 1
+        : frame == 3 || frame == 4;
 
     void Start()
     {
@@ -94,6 +117,8 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             enabled = false;
             return;
         }
+        if (frames[UltimateStage] == null)
+            Debug.LogWarning("打刀四連斬缺少角色或刀光圖集，目前無法施放大招。", this);
         original = animator.visual;
         var ghostTransform = original.transform.Find("Crossfade Ghost");
         if (ghostTransform != null) ghost = ghostTransform.GetComponent<SpriteRenderer>();
@@ -123,27 +148,37 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
 
     bool LoadFrames()
     {
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < UltimateStage; i++)
         {
             string path = "UchigatanaCombo/attack_" + (i + 1).ToString("00");
-            var texture = Resources.Load<Texture2D>(path);
-            var effectTexture = Resources.Load<Texture2D>(path + "_fx");
-            if (texture == null || effectTexture == null ||
-                texture.width != 4096 || texture.height != 512 ||
-                effectTexture.width != 4096 || effectTexture.height != 512) return false;
-            frames[i] = Slice(texture);
-            effects[i] = Slice(effectTexture);
+            frames[i] = LoadSheet(path, 1);
+            effects[i] = LoadSheet(path + "_fx", 1);
+            if (frames[i] == null || effects[i] == null) return false;
         }
+
+        var ultimatePoses = LoadSheet("UchigatanaCombo/ultimate_poses", UltimateSheetRows);
+        var ultimateEffects = LoadSheet("UchigatanaCombo/ultimate_fx", UltimateSheetRows);
+        if (ultimatePoses == null || ultimateEffects == null) return true;
+        frames[UltimateStage] = new Sprite[UltimatePoseCells.Length];
+        for (int i = 0; i < UltimatePoseCells.Length; i++)
+            frames[UltimateStage][i] = ultimatePoses[UltimatePoseCells[i]];
+        effects[UltimateStage] = ultimateEffects;
         return true;
     }
 
-    Sprite[] Slice(Texture2D texture)
+    Sprite[] LoadSheet(string path, int rows)
     {
-        var sprites = new Sprite[8];
+        var texture = Resources.Load<Texture2D>(path);
+        if (texture == null || texture.width != SheetColumns * CellPixels ||
+            texture.height != rows * CellPixels) return null;
+
+        var sprites = new Sprite[SheetColumns * rows];
         for (int i = 0; i < sprites.Length; i++)
         {
-            sprites[i] = Sprite.Create(texture, new Rect(i * 512, 0, 512, 512),
-                new Vector2(.5f, 42f / 512f), 280f, 0, SpriteMeshType.FullRect);
+            int x = i % SheetColumns * CellPixels;
+            int y = (rows - 1 - i / SheetColumns) * CellPixels;
+            sprites[i] = Sprite.Create(texture, new Rect(x, y, CellPixels, CellPixels),
+                new Vector2(.5f, 42f / CellPixels), 280f, 0, SpriteMeshType.FullRect);
             ownedSprites.Add(sprites[i]);
         }
         return sprites;
@@ -160,43 +195,51 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (!player.enabled || Time.timeScale <= 0f) return;
 
         // 先釋放移動鎖，讓既有彈反與閃避在同一幀接收原本的輸入。
-        bool interrupt = (parry != null && parry.enabled && parry.parryAction.WasPressedThisFrame()) ||
+        bool jumpPressed = jumpAction?.WasPressedThisFrame() ?? false;
+        bool interrupt = jumpPressed || (parry != null && parry.enabled && parry.parryAction.WasPressedThisFrame()) ||
             (dashAction?.WasPressedThisFrame() ?? false) ||
-            (dash != null && dash.gamepadDashAction.WasPressedThisFrame()) ||
-            (jumpAction?.WasPressedThisFrame() ?? false);
-        bool finalRecovery = (stage == 4 || stage == 6) && frame >= 5;
-        if (IsAttacking && ((!finalRecovery && interrupt) || !player.IsGrounded ||
+            (dash != null && dash.gamepadDashAction.WasPressedThisFrame());
+        bool finalRecovery = IsUltimate
+            ? frame > UltimateHitFrames[UltimateHitFrames.Length - 1] + 1
+            : stage == UltimateStage - 1 && frame >= 5;
+        bool lostGround = !player.IsGrounded && (IsUltimate || Time.time > groundContactGraceUntil);
+        if (IsAttacking && ((!finalRecovery && interrupt) || lostGround ||
             (parry != null && parry.IsParrying) || (dash != null && dash.IsDashing)))
         {
             StopAttack();
             return;
         }
+        if (IsAttacking && !IsUltimate && finalRecovery)
+        {
+            // 第五段收招仍擋下取消輸入，並等玩家的跳躍緩衝過期才解除這次鎖定。
+            recoveryJumpBuffer = jumpPressed ? player.jumpBufferTime : recoveryJumpBuffer - Time.deltaTime;
+            if (interrupt || recoveryJumpBuffer > 0f) LockMovement();
+            else ReleaseMovement();
+        }
 
         bool canStart = !IsAttacking && player.CanMove && player.IsGrounded &&
             !(parry != null && parry.IsParrying) && !(dash != null && dash.IsDashing);
-        if (canStart && tuning.ultimateAction.WasPressedThisFrame() && ultimateCharge >= ChargeMaximum)
+        bool startedUltimate = canStart && tuning.ultimateAction.WasPressedThisFrame() && TryBeginUltimate();
+        if (!startedUltimate && attackAction.WasPressedThisFrame())
         {
-            BeginSequence(5);
-            ultimateCharge = 0f;
-            PublishCharge();
-        }
-        else if (attackAction.WasPressedThisFrame())
-        {
-            if (IsAttacking) queued = stage < 4;
-            else if (player.CanMove && player.IsGrounded &&
-                !(parry != null && parry.IsParrying) && !(dash != null && dash.IsDashing))
-                BeginAttack();
+            if (IsAttacking) queued = stage < UltimateStage - 1;
+            else if (canStart && !interrupt) BeginAttack();
         }
 
+        if (IsUltimate) AdvancePlayback(Time.deltaTime);
+    }
+
+    void AdvancePlayback(float deltaTime)
+    {
         if (!IsAttacking) return;
-        elapsed += Time.deltaTime * Mathf.Max(.1f, tuning.playbackSpeed);
-        while (IsAttacking && elapsed >= Durations[stage][frame])
+        elapsed += deltaTime * Mathf.Max(.1f, tuning.playbackSpeed);
+        while (IsAttacking && elapsed >= CurrentFrameDuration)
         {
-            elapsed -= Durations[stage][frame];
+            elapsed -= CurrentFrameDuration;
             frame++;
-            if (frame == 8)
+            if (frame == frames[stage].Length)
             {
-                if (stage != 5 && (!queued || stage >= 4))
+                if (!queued || stage >= UltimateStage - 1)
                 {
                     StopAttack();
                     break;
@@ -211,6 +254,15 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     }
 
     void BeginAttack() => BeginSequence(0);
+
+    bool TryBeginUltimate()
+    {
+        if (frames[UltimateStage] == null || ultimateCharge < ChargeMaximum) return false;
+        BeginSequence(UltimateStage);
+        ultimateCharge = 0f;
+        PublishCharge();
+        return true;
+    }
 
     void BeginSequence(int firstStage)
     {
@@ -227,13 +279,21 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             hiddenWeapon[i] = weaponRenderers[i].forceRenderingOff;
             weaponRenderers[i].forceRenderingOff = true;
         }
-        player.CanMove = false;
-        ownsMovement = true;
+        stage = firstStage;
+        if (IsUltimate) LockMovement();
+        else
+        {
+            // 讓原本的方向輸入照常更新朝向，攻擊期間的位移仍由武器控制。
+            previousSpeedMultiplier = player.SpeedMultiplier;
+            player.SpeedMultiplier = 0f;
+        }
         body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         facing = player.FacingDirection;
-        stage = firstStage;
         frame = 0;
+        ultimateStrike = -1;
         elapsed = 0f;
+        recoveryJumpBuffer = 0f;
+        groundContactGraceUntil = float.NegativeInfinity;
         queued = false;
         hitTargets.Clear();
         IsAttacking = true;
@@ -243,14 +303,31 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     void EnterFrame()
     {
         pose.sprite = frames[stage][frame];
-        effect.sprite = effects[stage][frame];
-        pose.enabled = effect.enabled = true;
-        if (frame == 3)
+        effect.sprite = frame < effects[stage].Length ? effects[stage][frame] : null;
+        pose.enabled = true;
+        effect.enabled = effect.sprite != null;
+
+        if (IsUltimate)
         {
-            advanceRemaining = Advance[stage] * Mathf.Max(0f, tuning.advanceScale);
-            advanceTime = Durations[stage][frame] / Mathf.Max(.1f, tuning.playbackSpeed);
+            int nextStrike = ultimateStrike + 1;
+            if (nextStrike < UltimateHitFrames.Length && frame == UltimateHitFrames[nextStrike])
+            {
+                ultimateStrike = nextStrike;
+                hitTargets.Clear();
+                StartAdvance(UltimateAdvance[ultimateStrike], 2f * UltimateFrameDuration);
+            }
         }
-        if (frame == 3 || frame == 4) DealDamage();
+        else if (frame == 3)
+        {
+            StartAdvance(ComboAdvance[stage], CurrentFrameDuration);
+        }
+        if (IsHitFrame) DealDamage();
+    }
+
+    void StartAdvance(float distance, float duration)
+    {
+        advanceRemaining = distance * Mathf.Max(0f, tuning.advanceScale);
+        advanceTime = duration / Mathf.Max(.1f, tuning.playbackSpeed);
     }
 
     void FixedUpdate()
@@ -269,7 +346,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             advanceTime -= Time.fixedDeltaTime;
             if (step <= 0f || advanceTime <= 0f) advanceRemaining = 0f;
         }
-        if (frame == 3 || frame == 4) DealDamage();
+        if (IsHitFrame) DealDamage();
     }
 
     void DealDamage()
@@ -278,13 +355,14 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             new Vector2(tuning.hitboxOffset.x * facing, tuning.hitboxOffset.y);
         Vector2 size = new Vector2(Mathf.Max(.01f, tuning.hitboxSize.x),
             Mathf.Max(.01f, tuning.hitboxSize.y));
-        if (stage >= 5) size *= Mathf.Max(1f, tuning.ultimateRangeScale);
+        if (IsUltimate) size *= Mathf.Max(1f, tuning.ultimateRangeScale);
+        float multiplier = IsUltimate ? UltimateDamage[ultimateStrike] : ComboDamage[stage];
+        float damage = Mathf.Max(0f, tuning.damage) * multiplier;
         foreach (var collider in Physics2D.OverlapBoxAll(center, size, 0f, tuning.targetLayers))
         {
             if (collider.transform.IsChildOf(player.transform)) continue;
             var target = collider.GetComponentInParent<IDamageable>();
             if (target == null || target is PlayerHealth || !hitTargets.Add(target)) continue;
-            float damage = Mathf.Max(0f, tuning.damage) * DamageMultipliers[stage];
             target.TakeDamage(new DamageInfo(damage, player.gameObject));
             GameEvents.RaisePlayerDamageDealt(damage);
         }
@@ -292,13 +370,29 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!IsAttacking) return;
+        if (!IsAttacking || !player.enabled || Time.timeScale <= 0f) return;
+        if (!IsUltimate)
+        {
+            // 普攻在 PlayerController 更新方向後換格，讓本幀刀光與判定使用同一個朝向。
+            if (facing != player.FacingDirection)
+            {
+                facing = player.FacingDirection;
+                // 根物件翻面會重建 2D 碰撞接觸，等到物理與玩家各更新一次再判斷。
+                if (player.IsGrounded) groundContactGraceUntil = Time.time + 2f * Time.fixedDeltaTime;
+            }
+            AdvancePlayback(Time.deltaTime);
+            if (!IsAttacking) return;
+        }
         pose.color = original.color;
-        pose.transform.localScale = new Vector3(tuning.visualScale.x, tuning.visualScale.y, 1f);
-        float ultimateEffectScale = stage >= 5 ? 1.35f : 1f;
-        effect.transform.localScale = new Vector3(
-            tuning.visualScale.x * tuning.effectScale.x * ultimateEffectScale,
-            tuning.visualScale.y * tuning.effectScale.y * ultimateEffectScale, 1f);
+        var poseTransform = pose.transform;
+        var effectTransform = effect.transform;
+        poseTransform.localScale = new Vector3(tuning.visualScale.x, tuning.visualScale.y, 1f);
+        Vector2 effectScale = IsUltimate ? tuning.ultimateEffectScale : tuning.effectScale;
+        effectTransform.localScale = new Vector3(
+            tuning.visualScale.x * effectScale.x, tuning.visualScale.y * effectScale.y, 1f);
+        // 兩個圖層都掛在玩家根物件下，角色翻面時本地偏移也會翻面。
+        effectTransform.localPosition = poseTransform.localPosition +
+            Vector3.right * (IsUltimate ? tuning.ultimateEffectForwardOffset : 0f);
     }
 
     void StopAttack()
@@ -312,6 +406,20 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (ghost != null) ghost.forceRenderingOff = hiddenGhost;
         for (int i = 0; i < weaponRenderers.Length; i++)
             if (weaponRenderers[i] != null) weaponRenderers[i].forceRenderingOff = hiddenWeapon[i];
+        if (!IsUltimate && player != null && player.SpeedMultiplier == 0f)
+            player.SpeedMultiplier = previousSpeedMultiplier;
+        ReleaseMovement();
+    }
+
+    void LockMovement()
+    {
+        if (!player.CanMove) return;
+        player.CanMove = false;
+        ownsMovement = true;
+    }
+
+    void ReleaseMovement()
+    {
         if (ownsMovement && player != null && !(health != null && health.IsDead) &&
             !(dash != null && dash.IsDashing) && !(parry != null && parry.IsParrying))
             player.CanMove = true;
@@ -333,7 +441,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     void ChargeUltimate(float damage)
     {
         if (!initialized || !isActiveAndEnabled || (health != null && health.IsDead) ||
-            (IsAttacking && stage >= 5) || float.IsNaN(damage) || float.IsInfinity(damage)) return;
+            (IsAttacking && IsUltimate) || float.IsNaN(damage) || float.IsInfinity(damage)) return;
         ultimateCharge = Mathf.Clamp(ultimateCharge + Mathf.Max(0f, damage), 0f, ChargeMaximum);
         PublishCharge();
     }
