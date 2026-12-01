@@ -25,6 +25,7 @@
 - 暫停與結算會凍結時間、停用 Player action map，以及關卡內原本啟用的行為元件，包含 A 的獨立彈刀輸入。恢復時只重啟先前啟用的元件。
 - 重試重新建立關卡、玩家、武器與 Boss，清除上一場的死亡／子彈／血條／階段／大招狀態。先收到的勝敗結果為準。
 - 保留現有 GameEvents 的方法簽名；新增事件與快照供 UI 使用。
+- 鏡頭小震動（`Core/CameraShake.cs`，12-01）：`GameFlowController` 會自動掛到 Main Camera，聽 GameEvents 震動：彈刀成功、玩家受傷、打中 Boss（依傷害大小）、Boss 進二階段、Boss 死亡、玩家死亡。暫停時不晃，換關卡時停止。各事件震多大可以在 Play 中選 Main Camera 調（停止後會還原，要永久改請改程式裡的預設值）。其他人想自己加震動：`CameraShake.Shake(0.4f);`（0～1）。
 
 ## A：玩家
 
