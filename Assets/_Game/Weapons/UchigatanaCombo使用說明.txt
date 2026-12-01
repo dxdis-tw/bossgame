@@ -1,4 +1,4 @@
-打刀五段連擊使用與調整
+打刀五段連擊與四連斬大招
 在走廊裝備打刀後，按共用攻擊鍵起手。滑鼠左鍵、Enter、手把 R1 依專案的 Player/Attack 綁定使用。
 攻擊途中再按一次會預約下一段，最多連到第五段。不續按則該段收招後回待機。
 五段為橫斬、反手回斬、上挑、下劈、終結突刺，每段 8 格，第 4–5 格開啟判定，每個目標每段只受傷一次。
@@ -8,19 +8,25 @@
 暫停時沿用玩家元件停用與 Time.timeScale 的狀態，不消耗動畫時間。
 攻擊期間隱藏原角色圖與懸浮武器，角色影格與刀光分層顯示。傷害透過 IDamageable，並發出 GameEvents.RaisePlayerDamageDealt。
 
+大招
+裝備打刀、蓄力條滿格且角色在地面可移動時，按 R 施放。預設播放 0.9 秒，依序為橫斬、斜上挑、直下劈、斜向終結。
+每一斬各自判定，每個目標每斬只受傷一次。以預設 damage 計算，四斬依序為 18、18、24、30，打滿共 90。
+施放時清空蓄力，大招造成的傷害不會補回蓄力。終結斬的命中窗口結束後，保留約 0.25 秒收招硬直。
+大招刀光預設寬 1.22 倍、高 1.12 倍，向出刀方向移出 0.18 個 Unity 單位。大招判定大小沿用 ultimateRangeScale。
+
 Unity 調整位置
 Assets > _Game > Weapons > Prefabs > Uchigatana
 選取 Prefab 的 Equipped Weapon 元件，展開 Combo Settings。
 damage 為第一段傷害，playbackSpeed 為速度倍率。
 visualScale 的 X/Y 分別控制整套連擊的寬/高。
+effectScale 為普攻刀光的獨立寬高倍率。
+ultimateEffectScale 與 ultimateEffectForwardOffset 分別調整大招刀光大小與前移距離。
 hitboxSize 與 hitboxOffset 控制命中範圍。targetLayers 控制目標圖層。
 advanceScale 控制前進倍率，設 0 為原地。
 
-新素材位於 Weapons/Resources/UchigatanaCombo。
-請等 Unity 匯入完成後，在 BossGame > B Weapons > 驗證打刀五段連擊 執行檢查。
-驗證使用實際玩家與武器 Prefab，檢查 40 格影格、五段傷害、多碰撞框去重、停用與移動還原。
-本次批次 Unity 啟動因授權初始化失敗，尚未完成此選單驗證或 Play Mode 手感確認。
-本次新增程式已作獨立 C# 編譯檢查。素材本身仍有生成影格的布紋與刀長差異，沿用已交付初稿。
+大招圖集 ultimate_poses.png 和 ultimate_fx.png 位於 Weapons/Resources/UchigatanaCombo。
+請等 Unity 匯入完成後，在 BossGame > B Weapons > 驗證打刀連擊與大招 執行檢查。
+驗證使用實際玩家與武器 Prefab，檢查普攻五段、四連斬的影格與傷害、多碰撞框去重、蓄力消耗及收招還原。
 落地鏡頭震動尚未接入，需與負責鏡頭的整合方協調。
 
 修改範圍只有 Weapons（Bow 除外），使用原本的 Player/Attack，未修改共用按鍵與玩家程式。
