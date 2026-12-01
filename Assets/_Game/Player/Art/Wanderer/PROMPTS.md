@@ -212,6 +212,23 @@ Strict side view facing RIGHT. Landscape 1536x1024 canvas, the whole character a
 - 刀或刀鞘不見、變樣 → 說：`Draw the katana and the scabbard exactly like in the pose image.`
 - 有光暈、火花 → 說：`Remove the glow and sparks. Only the character, the katana and the white slash trail.`
 
+**2026-11-24 第一次就成功，已換進遊戲**（原檔：`霧影遊俠拔刀前勢.png` → Ready、`深沉前刺的斗篷劍士.png` → Slash、`低姿態拔刀女劍士.png` → Sheathe、`披風持刀的旅者側影.png` → Finish）
+- 4 張斗篷都自然下垂。透明（預覽看到的黑底＋光暈是透明處殘留的顏色，Unity 不顯示）
+- 臉（眼睛到下巴）：Ready 70、Slash 約 61、Sheathe 約 73、Finish 70 像素（站立圖 70）。Slash 為了塞進刀光被畫小約 1 成
+- **大小改成依臉換算**：PPU Ready 695／Slash 630／Sheathe 730／Finish 695 → 4 張臉一樣大（約站立圖的 1.19 倍，跟 B 舊圖的 1.1～1.2 倍差不多），Finish 身高約站立圖的 96%。B 舊圖是每張都縮放成跟站立圖一樣高（1.5 單位），連弓步、蹲下也一樣，所以蹲下時角色會被放大
+- 對齊點照 B 的規則（腰部中心、鞋底）：x = 912／762／866／805，鞋底 y = 1008／903／947／1016（從上往下的像素）
+- 亮度原本 87～92 → 調到站立＋跑步兩張的平均 RGB (97, 82.7, 67)，4 張都約 85（`Tools~/color_gain.ps1`）
+- 寬度不用再壓扁：`UchigatanaParryVisual.PoseWidthScale` 0.82 → 1
+- **同一天第二輪（使用者試完說「刀光再做亮一點、中間不要定格」）**：
+  - 刀光原本是不透明的米灰色細線，遊戲裡只剩 2～4 像素粗，看不出是光 → Slash、Sheathe 的刀光改成冷白色、加粗，外面加兩層冷白藍柔光
+  - 停留時間（`UchigatanaParryVisual`）：Sheathe 0.18 → 0.08 秒；揮空硬直中一律維持收刀姿勢
+- **最後使用者決定回到 B 原本的圖和程式**（git 還原），以上做法和工具留著，之後想再換新圖時照做
+- **同一天第三輪（使用者說「刀光離人遠一點」）**：刀光（和刀身的反光、光暈）貼著手和身體 →
+  - 刀光從圖上拿掉（刀身保留，刀身不再發光），重做成白光＋柔光，**沿著刀的方向往刀尖外推 0.2 單位**（Slash 刀往上翹 10 度、Sheathe 12 度），畫在角色和刀的後面。Slash 的刀尖原本畫成融進刀光裡，程式另外把刀尖收成尖的
+  - 全部用 `Tools~/slash_glow.ps1 -Frame Slash|Sheathe -InPath 加光前的圖 -OutPath 輸出 -Distance 0.2` 做（`-Distance` 是往外推幾單位，想再遠／近就改這個數字重跑）。**加光前的圖存在「下載」：`彈刀_Slash_加光前.png`、`彈刀_Sheathe_加光前.png`**（已經調過亮度）
+  - 推出去的光會超出原本的畫布 → 這兩張畫布往右加寬 256 像素成 **1792×1024**，`UchigatanaParryFrameImporter.cs` 的對齊點 x 改成 762／866 **÷ 1792**（PPU 不變）
+  - **重生 Slash 或 Sheathe 之後要重跑 `slash_glow.ps1`**（刀光、刀身的位置和刀的角度要重新量）
+
 ## 常見問題
 
 - **背景不是透明的**（白底，或灰白格子直接畫在圖上）→ 回 ChatGPT 說：`Make the background genuinely transparent (real alpha channel). Do not paint a checkerboard.`
