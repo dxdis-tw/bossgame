@@ -43,6 +43,7 @@ public static class DIntegrationSmokeTests
     static IEnumerator Verify(GameFlowController flow, DIntegrationSandbox sandbox)
     {
         yield return null;
+        flow.playVictoryCutscene = false;   // 勝利 CG 另外手動看；自動測試只等 Boss 倒下的演出
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHud>();
         Check(hud != null, "HUD exists");
         Check(flow.State == GameFlowState.Title, "Starts at title");
