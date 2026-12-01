@@ -16,6 +16,55 @@ public static class DPlaytestTools
 
     static bool Playing() => EditorApplication.isPlaying && Flow != null;
 
+    // 玩家不會死：被打到就補滿血（被打的紅閃、扣血的特效照常），Console 會記錄被打和彈刀成功，方便算有沒有彈掉
+    const string GodModePath = Root + "玩家不會死（開／關）";
+    static bool godMode;
+    static bool parryLogHooked;
+
+    [InitializeOnLoadMethod]
+    static void HookEditorUpdate()
+    {
+        EditorApplication.update += GodModeTick;
+        // GameEvents 每次進 Play 會清空事件，要重新掛
+        EditorApplication.playModeStateChanged += _ => parryLogHooked = false;
+    }
+
+    static void GodModeTick()
+    {
+        if (!godMode || !EditorApplication.isPlaying) return;
+        var player = Player;
+        var health = player != null ? player.GetComponent<PlayerHealth>() : null;
+        if (health == null || health.IsDead) return;
+        if (!parryLogHooked)
+        {
+            GameEvents.PlayerParried += LogParry;
+            parryLogHooked = true;
+        }
+        float lost = health.maxHealth - health.CurrentHealth;
+        if (lost <= 0f) return;
+        Debug.Log("[D 試玩] 玩家被打到 -" + lost + "（不會死：補滿）");
+        health.Heal(lost);
+    }
+
+    static void LogParry()
+    {
+        if (godMode) Debug.Log("[D 試玩] 彈刀成功");
+    }
+
+    [MenuItem(GodModePath, false, 60)]
+    static void ToggleGodMode()
+    {
+        godMode = !godMode;
+        Debug.Log("[D 試玩] 玩家不會死：" + (godMode ? "開" : "關"));
+    }
+
+    [MenuItem(GodModePath, true)]
+    static bool ValidateGodMode()
+    {
+        Menu.SetChecked(GodModePath, godMode);
+        return Playing();
+    }
+
     // 點 Unity 的選單時 Game 視窗會失去焦點、遊戲自動暫停（D 的暫停功能），先繼續再做事
     static void ResumeIfPaused()
     {
@@ -68,7 +117,24 @@ public static class DPlaytestTools
         boss.ForceAttack(BossState.Phase1Attack);
     }
 
-    [MenuItem(Root + "彈刀成功特效", false, 41)]
+    [MenuItem(Root + "讓 Boss 連射 3 發（全黃、測連續彈刀）", false, 41)]
+    static void BossBurst()
+    {
+        ResumeIfPaused();
+        var boss = Boss;
+        if (boss == null) { Debug.LogWarning("[D 試玩] 戰鬥中才有 Boss"); return; }
+        // 連射平常一半黃、一半紅（紅的不能彈）。這次 Play 中改成全黃，停止 Play 就恢復（不會改到 C 的 Prefab）
+        var so = new SerializedObject(boss);
+        var chance = so.FindProperty("burstParryChance");
+        if (chance != null)
+        {
+            chance.floatValue = 1f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        boss.ForceAttack(BossState.BurstAttack);
+    }
+
+    [MenuItem(Root + "彈刀成功特效", false, 42)]
     static void ParryEffect()
     {
         ResumeIfPaused();
@@ -76,7 +142,7 @@ public static class DPlaytestTools
         GameEvents.RaisePlayerParried();
     }
 
-    [MenuItem(Root + "玩家被打中 10 血", false, 42)]
+    [MenuItem(Root + "玩家被打中 10 血", false, 43)]
     static void HurtPlayer()
     {
         ResumeIfPaused();
@@ -92,6 +158,7 @@ public static class DPlaytestTools
     [MenuItem(Root + "Boss 扣 24 血（重擊）", true)]
     [MenuItem(Root + "Boss 直接打倒（看勝利演出、勝利舞）", true)]
     [MenuItem(Root + "讓 Boss 射扇形彈（看射擊動畫）", true)]
+    [MenuItem(Root + "讓 Boss 連射 3 發（全黃、測連續彈刀）", true)]
     [MenuItem(Root + "彈刀成功特效", true)]
     [MenuItem(Root + "玩家被打中 10 血", true)]
     static bool Validate() => Playing();

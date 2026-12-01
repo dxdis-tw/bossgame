@@ -31,6 +31,7 @@
 - 武器音效（12-01，使用者同意 D 代改 A、B 的檔案，各加一兩行）：A 的 `Weapons/Bow/BowWeapon.cs` 開始拉弓播 `sfx_bow_draw`、放箭播 `sfx_bow_shoot`（拉越滿越大聲）；B 的 `Weapons/UchigatanaComboAttack.cs` 普攻每一刀（第 4 格出刀那一下）播 `sfx_sword_swing`，第 5 刀和大招每一刀播 `sfx_sword_heavy`。都用 `SoundManager.PlayEffect(名稱)`：音量照 `SoundManager` 的表、每次音高稍微不同；場景裡沒有 SoundManager（例如 Test_A）時什麼都不做。之後大劍做好可以直接用 `SoundManager.PlayEffect(SoundManager.SwordHeavy)`。音檔來源記在 `Audio/SOURCES.md`。
 - 打擊手感（12-01，`Core/HitFeedback.cs`，GameFlow 開場自動加上，只聽 GameEvents）：**頓幀**（打中 Boss 停 0.035～0.07 秒、彈刀 0.09、玩家被打 0.06；暫停、換狀態、勝利時 GameFlow 會先呼叫 `HitFeedback.CancelHitStop()` 還原時間）、**Boss 被打閃白**（在 Boss 身上加一個白色剪影子物件 `Hit Flash (D)`，用 `Core/Resources/BossGameSpriteSilhouette.shader`，不改 Boss 的程式和材質）、**打中火花**＋打中點白光、**傷害數字**（重擊 ≥ 18 金色、比較大）、**手把震動**（最近 15 秒有用手把才震）、**彈刀成功演出**（全畫面閃白＋`CameraShake.Punch` 鏡頭往內推）。打中 Boss 的鏡頭震動調大成 0.32～0.5。每一項都能在 **GameFlow** 物件的 Hit Feedback 元件上單獨關掉、調數字。自動測試會關掉頓幀和手把震動。
 - Boss 射擊動畫（12-01，使用者要 D 修，C 的檔案）：`Boss/Sprites/Boss_Shoot_06～08.png` 原本畫了飛出去的子彈，真的子彈由程式在 0.4 秒射出，動畫停在第 8 張時畫上的子彈就「停在空中」→ 把第 6～8 張畫的子彈清掉（第 5 張保留當集氣），腳本 `Boss/Tools~/clean_shoot.py`。
+- 連續彈刀（12-01，使用者要 D 修，改 A 的 `Player/PlayerParry.cs`、B 的 `Weapons/UchigatanaParryVisual.cs`）：Boss 連射 3 發間隔 0.2 秒，跟彈刀窗口一樣長，以前要等這次窗口結束才能再按，第 2、3 發常常彈不掉。現在**彈到東西之後馬上可以再按**（開一個新的 0.2 秒窗口）；窗口裡還沒彈到就先按的，0.15 秒內彈到東西時自動接下一個窗口。**沒彈到還是會揮空硬直 0.3 秒**，亂按一樣會被罰。欄位 `Chain After Success`（取消勾 = 以前的做法）、`Chain Buffer`，寫在 A 的 `Player/TUNING.md`。A 的 `PlayerParry` 多一個 `ParryCount`（每開一次窗口 +1），B 的打刀彈刀動畫靠它在連續彈刀時每一下都重播揮刀（接續的那幾下不再往前踏）。試玩選單多了「讓 Boss 連射 3 發（全黃）」和「玩家不會死（開／關）」。
 
 ## A：玩家
 
