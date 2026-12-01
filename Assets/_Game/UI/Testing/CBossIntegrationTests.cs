@@ -131,6 +131,8 @@ public static class CBossIntegrationTests
         }
         ClearBullets();
         boss.TakeDamage(new DamageInfo(1000f, health.gameObject));
+        Check(flow.IsWinning && !hud.ResultVisible, "C death plays the finish before D's victory menu");
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
         Check(flow.State == GameFlowState.Victory && hud.ResultVisible, "C death opens D's victory menu");
         var oldStage = flow.ActiveStage;
         flow.RetryBattle();
@@ -147,6 +149,7 @@ public static class CBossIntegrationTests
         phaseEvents = 0;
         GameEvents.BossPhaseChanged += onPhase;
         boss.TakeDamage(new DamageInfo(1000f, health.gameObject));
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
         Check(flow.State == GameFlowState.Victory && phaseEvents == 0, "One-hit kill does not enter phase two");
         GameEvents.BossPhaseChanged -= onPhase;
         flow.RetryBattle();

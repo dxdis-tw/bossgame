@@ -358,12 +358,14 @@ public sealed class GameHud : MonoBehaviour
         pausePanel.SetActive(state == GameFlowState.Paused);
         resultPanel.SetActive(state == GameFlowState.Victory || state == GameFlowState.Defeat);
         hud.SetActive(state != GameFlowState.Title);
-        pauseButton.gameObject.SetActive(state == GameFlowState.Corridor || state == GameFlowState.Battle);
+        // Boss 剛倒下、勝利視窗還沒出來時（IsWinning）不能暫停，也收起測試工具
+        bool fighting = state == GameFlowState.Battle && !flow.IsWinning;
+        pauseButton.gameObject.SetActive(state == GameFlowState.Corridor || fighting);
         bool hasEncounter = state == GameFlowState.Battle || state == GameFlowState.Victory || state == GameFlowState.Defeat ||
             (state == GameFlowState.Paused && GameEvents.BossHealth.HasValue);
         bossHud.SetActive(hasEncounter);
-        if (testToggle != null) testToggle.gameObject.SetActive(state == GameFlowState.Battle);
-        if (testPanel != null) testPanel.SetActive(state == GameFlowState.Battle && showTestControls);
+        if (testToggle != null) testToggle.gameObject.SetActive(fighting);
+        if (testPanel != null) testPanel.SetActive(fighting && showTestControls);
         bool victory = state == GameFlowState.Victory;
         resultTitle.text = victory ? "DUEL WON" : "DEFEATED";
         resultTitle.color = victory ? Gold : Red;

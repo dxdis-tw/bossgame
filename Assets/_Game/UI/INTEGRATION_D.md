@@ -26,6 +26,7 @@
 - 重試重新建立關卡、玩家、武器與 Boss，清除上一場的死亡／子彈／血條／階段／大招狀態。先收到的勝敗結果為準。
 - 保留現有 GameEvents 的方法簽名；新增事件與快照供 UI 使用。
 - 鏡頭小震動（`Core/CameraShake.cs`，12-01）：`GameFlowController` 會自動掛到 Main Camera，聽 GameEvents 震動：彈刀成功、玩家受傷、打中 Boss（依傷害大小）、Boss 進二階段、Boss 死亡、玩家死亡。暫停時不晃，換關卡時停止。各事件震多大可以在 Play 中選 Main Camera 調（停止後會還原，要永久改請改程式裡的預設值）。其他人想自己加震動：`CameraShake.Shake(0.4f);`（0～1）。
+- 勝利演出（12-01）：Boss 倒下後不會馬上跳出 DUEL WON，先放慢一下（30% 速度，0.6 秒內回到正常），讓 C 的死亡動畫播完，約 1.6 秒後才跳出勝利視窗。這段時間不能暫停、玩家被打死也不算輸，剩下的 Boss 子彈會清掉，戰鬥音樂淡出。時間在 Main 的 **GameFlow** 物件上調：`Victory Delay`、`Victory Slow Motion Scale`、`Victory Slow Motion Time`（C 的 Boss 死亡約 1.5 秒後會自己消失，消失時就直接跳出視窗）。
 
 ## A：玩家
 

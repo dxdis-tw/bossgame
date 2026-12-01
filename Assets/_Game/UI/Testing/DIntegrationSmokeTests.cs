@@ -193,7 +193,14 @@ public static class DIntegrationSmokeTests
 
         var oldStage = flow.ActiveStage;
         sandbox.Win();
-        Check(flow.State == GameFlowState.Victory && hud.ResultVisible, "Boss death shows victory");
+        Check(flow.State == GameFlowState.Battle && flow.IsWinning && !hud.ResultVisible,
+            "Boss death plays the finish before the result appears");
+        GameEvents.RaisePlayerDied();
+        Check(flow.IsWinning && flow.State == GameFlowState.Battle, "Player death during the finish cannot cause defeat");
+        flow.TogglePause();
+        Check(flow.State == GameFlowState.Battle, "The finish cannot be paused");
+        yield return new WaitForSecondsRealtime(flow.victoryDelay + .2f);
+        Check(flow.State == GameFlowState.Victory && hud.ResultVisible && !flow.IsWinning, "Boss death shows victory");
         Check(hud.CombatNoticeText == "", "Result clears temporary combat feedback");
         Check(Time.timeScale == 0f, "Victory freezes combat");
         GameEvents.RaisePlayerDied();

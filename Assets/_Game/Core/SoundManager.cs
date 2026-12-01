@@ -171,7 +171,9 @@ public sealed class SoundManager : MonoBehaviour
                 PlayMusic(MenuMusic);
                 break;
             case GameFlowState.Battle:
-                PlayMusic(GameEvents.BossPhase >= 2 && Load(BattleMusicPhase2) != null ? BattleMusicPhase2 : BattleMusic);
+                // Boss 剛倒下（勝利視窗還沒出來）時先把戰鬥音樂淡掉，勝利音效才不會跟它疊在一起
+                if (flow.IsWinning) PlayMusic(null);
+                else PlayMusic(GameEvents.BossPhase >= 2 && Load(BattleMusicPhase2) != null ? BattleMusicPhase2 : BattleMusic);
                 break;
             case GameFlowState.Victory:
                 PlayMusic(null);
