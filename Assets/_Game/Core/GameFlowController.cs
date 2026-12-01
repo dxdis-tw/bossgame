@@ -58,6 +58,11 @@ public sealed class GameFlowController : MonoBehaviour
         var mainCamera = Camera.main;
         if (mainCamera != null && mainCamera.GetComponent<CameraShake>() == null)
             mainCamera.gameObject.AddComponent<CameraShake>();
+        // 背景音樂和共用音效：音檔放在 Audio/Resources/Sounds/，沒有檔案就不播
+        var sound = GetComponentInChildren<SoundManager>();
+        if (sound == null) sound = new GameObject("Sound").AddComponent<SoundManager>();
+        sound.transform.SetParent(transform, false);
+        sound.Initialize(this);
     }
 
     void OnEnable()
