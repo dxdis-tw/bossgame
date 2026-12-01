@@ -22,8 +22,10 @@ public enum BossState
 /// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
 /// 二階段：扇形彈、狙擊、彈幕、突進斬。
 /// 所有移動都在協程裡做，StopAllCoroutines() 會讓 Boss 停在原地（D 的自動測試會用到）。
+/// 注意：Boss 本體不要實作 IParryable（A 的箭會把有 IParryable 的東西當子彈穿過），
+/// 刀砍的彈刀由子物件 BossSlashAttack 處理。
 /// </summary>
-public class BossController : MonoBehaviour, IDamageable, IParryable
+public class BossController : MonoBehaviour, IDamageable
 {
     [Header("Stats & Phases")]
     [SerializeField] private float maxHealth = 300f;
@@ -131,6 +133,7 @@ public class BossController : MonoBehaviour, IDamageable, IParryable
     private float nextBackstepTime;
     private readonly List<GameObject> telegraphs = new List<GameObject>();
     private bool started;           // Start 跑完、groundY 設好之後才是 true
+    private BossSlashAttack slashSource;  // 刀砍的攻擊來源（被彈刀時由它通知 Boss）
     private static Sprite lineSprite;    // pivot 在左邊（瞄準線）
     private static Sprite centerSprite;  // pivot 在中心（地上紅框）
 
@@ -398,9 +401,22 @@ public class BossController : MonoBehaviour, IDamageable, IParryable
             if (col.transform != player && !col.transform.IsChildOf(player)) continue;
             IDamageable target = player.GetComponent<IDamageable>();
             if (target == null) target = player.GetComponentInChildren<IDamageable>();
-            if (target != null) target.TakeDamage(new DamageInfo(slashDamage, gameObject, slashCanBeParried));
+            if (target != null) target.TakeDamage(new DamageInfo(slashDamage, SlashSource().gameObject, slashCanBeParried));
             break;  // 玩家有好幾個碰撞框時也只打一次
         }
+    }
+
+    /// <summary>刀砍的攻擊來源（子物件，第一次砍的時候才建立）。照 Core/IParryable.cs 的規則，IParryable 放在攻擊物件上</summary>
+    private BossSlashAttack SlashSource()
+    {
+        if (slashSource == null)
+        {
+            GameObject go = new GameObject("Slash Attack（刀砍的攻擊來源）");
+            go.transform.SetParent(transform, false);
+            slashSource = go.AddComponent<BossSlashAttack>();
+            slashSource.Owner = this;
+        }
+        return slashSource;
     }
 
     private IEnumerator UltimateAttackRoutine()
@@ -483,8 +499,8 @@ public class BossController : MonoBehaviour, IDamageable, IParryable
         }
     }
 
-    /// <summary>刀砍被彈刀時（slashCanBeParried 打勾才會發生）。</summary>
-    public void OnParried(GameObject parrier)
+    /// <summary>刀砍被彈刀時，由 BossSlashAttack 呼叫（slashCanBeParried 打勾才會發生）。</summary>
+    public void OnSlashParried()
     {
         if (!slashCanBeParried || currentState != BossState.Phase2SlashAttack) return;
         TriggerStagger(slashParryStagger);

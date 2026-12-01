@@ -5,8 +5,9 @@ using UnityEngine;
 ///   - 往左或右水平射出，受一點重力往下掉（gravity），箭頭跟著飛行方向轉；箭越慢掉得越明顯
 ///   - 打到會受傷的東西（IDamageable，例如 C 的 Boss）→ 扣血，並發出 GameEvents.RaisePlayerDamageDealt 累積大招
 ///     （Boss 的 TakeDamage 不會自己發這個事件，所以由箭發）
-///   - 不會打到玩家自己；跟子彈（實作 IParryable 的東西）、別的箭互相穿過
+///   - 不會打到玩家自己；跟子彈（實作 IParryable、本身不會受傷的東西）、別的箭互相穿過
 ///   - 撞到地板、牆壁會插在上面，過一下再消失
+///   - 可以加拖尾（AddTrail，12-01 加：箭太小不好看清楚飛去哪）
 /// </summary>
 public class Arrow : MonoBehaviour
 {
@@ -21,6 +22,7 @@ public class Arrow : MonoBehaviour
     Rigidbody2D rb;
     Collider2D col;
     bool finished;
+    TrailRenderer trail;
 
     /// <summary>
     /// 射出一支箭。
@@ -81,6 +83,56 @@ public class Arrow : MonoBehaviour
     }
 
     /// <summary>
+    /// 在箭尾加一條會淡掉的光（BowWeapon 放箭時呼叫）。
+    /// </summary>
+    /// <param name="color">顏色（alpha = 最亮的地方有多不透明）</param>
+    /// <param name="time">拖尾留幾秒。實際長度 = 箭速 × 秒數</param>
+    /// <param name="width">靠近箭的那一端有多寬（單位），越後面越細</param>
+    public void AddTrail(Color color, float time, float width)
+    {
+        if (time <= 0f || width <= 0f || trail != null) return;
+        var sr = GetComponent<SpriteRenderer>();
+
+        // 拖尾放在箭尾：圖的箭頭朝上，所以箭尾在本地座標的下方
+        var go = new GameObject("Arrow Trail（拖尾）");
+        go.transform.SetParent(transform, false);
+        float halfLength = sr != null && sr.sprite != null ? sr.sprite.bounds.extents.y : 0.5f;
+        go.transform.localPosition = new Vector3(0f, -halfLength * 0.8f, 0f);
+
+        trail = go.AddComponent<TrailRenderer>();
+        trail.time = time;
+        trail.minVertexDistance = 0.05f;
+        trail.widthMultiplier = width;
+        trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);  // 靠近箭最寬，越後面越細
+        var gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(color, 0f), new GradientColorKey(color, 1f) },
+            new[] { new GradientAlphaKey(color.a, 0f), new GradientAlphaKey(0f, 1f) });  // 越後面越透明
+        trail.colorGradient = gradient;
+        trail.numCapVertices = 2;
+        trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        trail.receiveShadows = false;
+        if (sr != null)
+        {
+            // 跟箭用同一個材質（URP 2D 的 Sprite 材質，出 Build 時一定會被包進去）
+            trail.sharedMaterial = sr.sharedMaterial;
+            trail.sortingLayerID = sr.sortingLayerID;
+            trail.sortingOrder = sr.sortingOrder - 1;  // 畫在箭後面
+        }
+        trail.Clear();  // 從現在的位置開始畫，不要從原點拉一條線過來
+    }
+
+    /// <summary>箭消失時，拖尾留在原地慢慢淡掉（不然打中 Boss 的瞬間拖尾會整條不見）</summary>
+    void LeaveTrailBehind()
+    {
+        if (trail == null) return;
+        trail.emitting = false;
+        trail.transform.SetParent(null, true);
+        Destroy(trail.gameObject, trail.time + 0.1f);
+        trail = null;
+    }
+
+    /// <summary>
     /// 重力：箭是 Kinematic（不受 Unity 的重力），所以自己每一格往下加速，
     /// 再把箭頭轉向飛行方向（圖的箭頭朝上，所以角度要減 90）
     /// </summary>
@@ -102,8 +154,10 @@ public class Arrow : MonoBehaviour
         // 不打射箭的人自己
         if (owner != null && (hit == owner || hit.transform.IsChildOf(owner.transform))) return;
 
-        // 子彈（可以彈刀的東西都有 IParryable）、別的箭：互相穿過
-        if (hit.GetComponent<IParryable>() != null || hit.GetComponent<Arrow>() != null) return;
+        // 子彈（可以彈刀、本身不會受傷的東西，例如 C 的 BossBullet）、別的箭：互相穿過。
+        // 不能只看「有沒有 IParryable」：12-01 Boss 本體一度實作 IParryable（刀砍可以彈），箭就整個穿過 Boss、打不到
+        bool isBullet = hit.GetComponent<IParryable>() != null && hit.GetComponent<IDamageable>() == null;
+        if (isBullet || hit.GetComponent<Arrow>() != null) return;
 
         var target = other.GetComponentInParent<IDamageable>();
         if (target != null)
@@ -112,6 +166,7 @@ public class Arrow : MonoBehaviour
             target.TakeDamage(new DamageInfo(damage, gameObject, false));
             GameEvents.RaisePlayerDamageDealt(damage);  // 給大招條累積
             finished = true;
+            LeaveTrailBehind();
             Destroy(gameObject);
             return;
         }
@@ -125,6 +180,7 @@ public class Arrow : MonoBehaviour
         finished = true;
         rb.linearVelocity = Vector2.zero;
         col.enabled = false;
+        if (trail != null) trail.emitting = false;  // 插住了：不再畫新的，舊的自己淡掉
         Destroy(gameObject, StuckLifetime);
     }
 }

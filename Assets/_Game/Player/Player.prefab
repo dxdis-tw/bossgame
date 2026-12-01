@@ -315,8 +315,8 @@ MonoBehaviour:
   parryWindow: 0.2
   whiffStunDuration: 0.3
   successCooldown: 0
-  spriteToFlash: {fileID: 6919824672183687716}
-  parryColor: {r: 0, g: 1, b: 1, a: 1}
+  spriteToFlash: {fileID: 0}
+  parryColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!114 &781113089736319893
 MonoBehaviour:
   m_ObjectHideFlags: 0
