@@ -787,6 +787,7 @@ public sealed class GameHud : MonoBehaviour
         colors.pressedColor = primary ? new Color32(171, 137, 80, 255) : new Color32(13, 22, 25, 255);
         colors.disabledColor = new Color32(55, 61, 58, 190);
         colors.fadeDuration = .15f; button.colors = colors;
+        button.onClick.AddListener(SoundManager.PlayClick);   // 選單點擊聲（沒有音檔就不播）
         button.onClick.AddListener(action);
         Border(rect, size, new Color(Gold.r, Gold.g, Gold.b, primary ? .7f : .3f));
         var outline = Rect(rect, "Focus Frame", Vector2.zero, size + new Vector2(10, 10));
