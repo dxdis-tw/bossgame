@@ -16,6 +16,13 @@ public static class DPlaytestTools
 
     static bool Playing() => EditorApplication.isPlaying && Flow != null;
 
+    // 點 Unity 的選單時 Game 視窗會失去焦點、遊戲自動暫停（D 的暫停功能），先繼續再做事
+    static void ResumeIfPaused()
+    {
+        var flow = Flow;
+        if (flow != null && flow.State == GameFlowState.Paused) flow.TogglePause();
+    }
+
     [MenuItem(Root + "拿打刀直接進戰鬥", false, 1)]
     static void EnterWithUchigatana() => EnterBattle("Assets/_Game/Weapons/Prefabs/Uchigatana.prefab");
 
@@ -45,6 +52,7 @@ public static class DPlaytestTools
 
     static void HitBoss(float damage)
     {
+        ResumeIfPaused();
         var boss = Boss;
         if (boss == null) { Debug.LogWarning("[D 試玩] 戰鬥中才有 Boss"); return; }
         boss.TakeDamage(new DamageInfo(damage, Player));
@@ -54,6 +62,7 @@ public static class DPlaytestTools
     [MenuItem(Root + "讓 Boss 射扇形彈（看射擊動畫）", false, 40)]
     static void BossShoot()
     {
+        ResumeIfPaused();
         var boss = Boss;
         if (boss == null) { Debug.LogWarning("[D 試玩] 戰鬥中才有 Boss"); return; }
         boss.ForceAttack(BossState.Phase1Attack);
@@ -62,6 +71,7 @@ public static class DPlaytestTools
     [MenuItem(Root + "彈刀成功特效", false, 41)]
     static void ParryEffect()
     {
+        ResumeIfPaused();
         if (Flow.State != GameFlowState.Battle) { Debug.LogWarning("[D 試玩] 戰鬥中才有效果"); return; }
         GameEvents.RaisePlayerParried();
     }
@@ -69,6 +79,7 @@ public static class DPlaytestTools
     [MenuItem(Root + "玩家被打中 10 血", false, 42)]
     static void HurtPlayer()
     {
+        ResumeIfPaused();
         var player = Player;
         var health = player != null ? player.GetComponent<PlayerHealth>() : null;
         if (health == null) { Debug.LogWarning("[D 試玩] 找不到玩家"); return; }
