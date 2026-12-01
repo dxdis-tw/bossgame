@@ -15,6 +15,12 @@ public sealed class GameHud : MonoBehaviour
     public Font displayFont;
     [Tooltip("按鈕與數值字型；未指定時使用內建字型")]
     public Font bodyFont;
+    [Header("Opening menu")]
+    public Font titleLettering;
+    public Font titleOptionFont;
+    public Texture2D titleSword;
+    public Texture2D titleFlame;
+    [Header("Combat")]
     [Tooltip("透明的黑鐵劍與月桂徽記；用於血條及勝敗介面")]
     public Texture2D duelSeal;
     [Tooltip("顯示於 Boss 血條及登場提示的名稱")]
@@ -439,18 +445,54 @@ public sealed class GameHud : MonoBehaviour
             aspect.aspectRatio = (float)backdrop.width / backdrop.height;
             aspect.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         }
-        Gradient(title, "Left Shade", new Color(0.025f, .045f, .055f, .72f), Color.clear, true);
-        Gradient(title, "Footer Shade", Color.clear, new Color(.025f, .045f, .055f, .9f), false);
-        Label(title, "Edition", "B O S S G A M E   /   A R E N A   I", 18, Muted, new Vector2(-410, 365), new Vector2(580, 32));
-        Box(title, "Edition Rule", Gold, new Vector2(-666, 319), new Vector2(68, 2));
-        Label(title, "Eyebrow", "T H E   A R E N A   A W A I T S", 19, Gold, new Vector2(-410, 265), new Vector2(580, 36));
-        Heading(title, "Heading", "BOSS\nGAME", 108, Paper, new Vector2(-410, 120), new Vector2(600, 350));
-        Label(title, "Description", "Read the attack. Master the parry.\nTurn defense into your next opening.", 25, Muted, new Vector2(-410, -72), new Vector2(580, 76));
-        startButton = MakeButton(title, "Start", "ENTER THE CORRIDOR", new Vector2(-480, -205), new Vector2(440, 66), flow.StartRun, true);
-        MakeButton(title, "Quit", "QUIT GAME", new Vector2(-480, -287), new Vector2(440, 54), Application.Quit);
-        Label(title, "Arena Caption", "I   /   THE THRESHOLD", 18, Paper, new Vector2(535, -286), new Vector2(330, 35), TextAnchor.MiddleRight);
-        Box(title, "Footer Rule", new Color(Gold.r, Gold.g, Gold.b, .3f), new Vector2(0, -350), new Vector2(1400, 1));
-        Controls(title, -391);
+        Gradient(title, "Left Shade", new Color32(13, 22, 22, 108), Color.clear, true);
+
+        var column = Rect(title, "Menu", Vector2.zero, Vector2.zero);
+        column.anchorMin = column.anchorMax = new Vector2(.083f, .5f);
+        // Legacy UI Text does not apply OpenType small-cap features.
+        var heading = Label(column, "Heading", "B<size=93>OSS</size> G<size=93>AME</size>", 121, new Color32(242, 231, 205, 255),
+            new Vector2(347, 117), new Vector2(700, 214));
+        heading.font = titleLettering != null ? titleLettering : displayFont;
+        TitlePrint(column, "Sword", titleSword, new Vector2(161, 30), 322f);
+
+        startButton = TitleOption(column, "Start", "Enter the corridor", -68f, flow.StartRun);
+        var quit = TitleOption(column, "Quit", "Quit game", -138f, Application.Quit);
+        var nav = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = quit, selectOnDown = quit };
+        startButton.navigation = nav;
+        nav.selectOnUp = nav.selectOnDown = startButton;
+        quit.navigation = nav;
+    }
+
+    RawImage TitlePrint(Transform parent, string name, Texture2D texture, Vector2 position, float width)
+    {
+        if (texture == null) return null;
+        var size = new Vector2(width, width * texture.height / texture.width);
+        var image = Rect(parent, name, position, size).gameObject.AddComponent<RawImage>();
+        image.texture = texture;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    Button TitleOption(Transform parent, string name, string value, float y, UnityAction action)
+    {
+        var row = Box(parent, name, Color.clear, new Vector2(150, y), new Vector2(370, 64));
+        row.GetComponent<Image>().raycastTarget = true;
+        var label = Label(row, "Label", value, 38, Color.white, new Vector2(17, 0), new Vector2(334, 64));
+        label.font = titleOptionFont != null ? titleOptionFont : font;
+        var flame = TitlePrint(row, "Selection Flame", titleFlame, new Vector2(-174, 0), 17f);
+        var button = row.gameObject.AddComponent<TitleMenuButton>();
+        button.selectionMark = flame;
+        if (flame != null) flame.enabled = false;
+        button.targetGraphic = label;
+        var colors = button.colors;
+        colors.normalColor = new Color32(202, 193, 173, 255);
+        colors.highlightedColor = colors.selectedColor = new Color32(255, 239, 201, 255);
+        colors.pressedColor = new Color32(218, 164, 83, 255);
+        colors.fadeDuration = .12f;
+        button.colors = colors;
+        button.onClick.AddListener(SoundManager.PlayClick);
+        button.onClick.AddListener(action);
+        return button;
     }
 
     void BuildHud()
@@ -593,20 +635,6 @@ public sealed class GameHud : MonoBehaviour
         testToggle = MakeButton(hud.transform, "TestTools", "TEST TOOLS", new Vector2(635, 315), new Vector2(218, 34), () => {
             showTestControls = !showTestControls; Refresh();
         });
-    }
-
-    void Controls(Transform parent, float y)
-    {
-        string[] keys = { "A / D", "SPACE", "SHIFT", "RMB" };
-        string[] labels = { "MOVE", "JUMP", "DASH", "PARRY" };
-        for (int i = 0; i < keys.Length; i++)
-        {
-            float x = -650 + i * 255;
-            var key = Box(parent, keys[i] + " Key", new Color(.22f, .28f, .28f, .45f), new Vector2(x, y), new Vector2(88, 32));
-            Label(key, "Key", keys[i], 17, Paper, Vector2.zero, new Vector2(88, 32), TextAnchor.MiddleCenter);
-            Label(parent, keys[i] + " Hint", labels[i], 17, Muted, new Vector2(x + 114, y), new Vector2(115, 32));
-        }
-        Label(parent, "Footer", "READ. REACT. OVERCOME.", 16, Gold, new Vector2(500, y), new Vector2(400, 32), TextAnchor.MiddleRight);
     }
 
     GameObject FullPanel(string name, Color color, bool blocksRaycasts = true)

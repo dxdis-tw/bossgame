@@ -400,6 +400,12 @@ public static class DIntegrationTools
                 hud.backdrop = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleArt);
             if (hud.displayFont == null) hud.displayFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Bellefair-Regular.ttf");
             if (hud.bodyFont == null) hud.bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Rajdhani-Medium.ttf");
+            hud.titleLettering = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/SpectralSC-Medium.ttf");
+            hud.titleOptionFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Spectral-Regular.ttf");
+            hud.titleSword = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/UI/Art/Title/PrinterSword.png");
+            hud.titleFlame = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/UI/Art/Title/BrazierFlame.png");
+            if (hud.titleLettering == null || hud.titleOptionFont == null || hud.titleSword == null || hud.titleFlame == null)
+                throw new InvalidOperationException("Opening menu artwork or fonts missing.");
             if (hud.backdrop == null || hud.displayFont == null || hud.bodyFont == null)
                 throw new InvalidOperationException("HUD artwork or fonts missing.");
             PrefabUtility.SaveAsPrefabAsset(root, HudPrefab);

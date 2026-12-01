@@ -48,5 +48,9 @@ MonoBehaviour:
   backdrop: {fileID: 2800000, guid: 498faf30f610fa8478ca61544694c28d, type: 3}
   displayFont: {fileID: 12800000, guid: 038ea306e94ec3f47a5ee39286be45bb, type: 3}
   bodyFont: {fileID: 12800000, guid: 6fca4245129b0fe4da4c3ff6ca6a93a7, type: 3}
+  titleSword: {fileID: 2800000, guid: 1b1a21de8dab4b22982c211016056448, type: 3}
+  titleFlame: {fileID: 2800000, guid: acbe3bddc05d4b32bfe3e43f3e9178ec, type: 3}
+  titleLettering: {fileID: 12800000, guid: 2fe8ffdb5fd94104a82a18e815c51dfc, type: 3}
+  titleOptionFont: {fileID: 12800000, guid: 47ae6603ae4d4cf8a17f203967818811, type: 3}
   duelSeal: {fileID: 2800000, guid: 8ab67ba2f9c253d4b9ecadb5869af192, type: 3}
   bossDisplayName: THE ADVERSARY
