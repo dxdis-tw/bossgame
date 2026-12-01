@@ -331,6 +331,9 @@ if __name__ == '__main__':
         p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                               '-r', str(FPS), '-i', '-', '-i', music, '-map', '0:v', '-map', '1:a',
                               '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p',
+                              # Unity（Windows Media Foundation）：baseline 沒有 B 幀，時間戳不會被警告；標明 BT.709 色彩才不會偏色
+                              '-profile:v', 'baseline', '-level', '4.1',
+                              '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                               '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
         for i in range(int(DUR * FPS)):
             p.stdin.write(frame(i / FPS).tobytes())
