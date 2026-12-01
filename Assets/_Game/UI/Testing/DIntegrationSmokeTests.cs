@@ -44,6 +44,8 @@ public static class DIntegrationSmokeTests
     {
         yield return null;
         flow.playVictoryCutscene = false;   // 勝利 CG 另外手動看；自動測試只等 Boss 倒下的演出
+        var feedback = flow.GetComponent<HitFeedback>();   // 頓幀會改時間速度、手把會震：自動測試關掉
+        if (feedback != null) { feedback.hitStop = false; feedback.rumble = false; }
         var hud = UnityEngine.Object.FindAnyObjectByType<GameHud>();
         Check(hud != null, "HUD exists");
         Check(flow.State == GameFlowState.Title, "Starts at title");

@@ -47,6 +47,8 @@ public sealed class GameFlowController : MonoBehaviour
     public bool IsWinning { get; private set; }
     /// <summary>正在播勝利 CG（IsWinning 也是 true）。</summary>
     public bool IsPlayingVictoryCutscene { get; private set; }
+    /// <summary>這一場的 Boss（沒有 Boss Prefab 的測試場景是 null）。</summary>
+    public GameObject ActiveBoss => activeBoss;
     public event Action StateChanged;
 
     GameFlowState resumeState;
@@ -80,6 +82,10 @@ public sealed class GameFlowController : MonoBehaviour
         if (sound == null) sound = new GameObject("Sound").AddComponent<SoundManager>();
         sound.transform.SetParent(transform, false);
         sound.Initialize(this);
+        // 打擊手感：頓幀、Boss 閃白、火花、傷害數字、手把震動、彈刀演出（12-01）
+        var feedback = GetComponent<HitFeedback>();
+        if (feedback == null) feedback = gameObject.AddComponent<HitFeedback>();
+        feedback.Initialize(this);
     }
 
     void OnEnable()
@@ -240,6 +246,7 @@ public sealed class GameFlowController : MonoBehaviour
         if (State == GameFlowState.Paused) SetState(resumeState);
         else if (State == GameFlowState.Battle || State == GameFlowState.Corridor)
         {
+            HitFeedback.CancelHitStop();   // 頓幀中按暫停：先還原時間速度，繼續時才不會卡住
             resumeState = State;
             runningTimeScale = Time.timeScale;
             SetState(GameFlowState.Paused);
@@ -249,6 +256,7 @@ public sealed class GameFlowController : MonoBehaviour
     void Win()
     {
         if (State != GameFlowState.Battle || IsWinning) return;
+        HitFeedback.CancelHitStop();
         if (victoryDelay <= 0f) SetState(GameFlowState.Victory);
         else StartCoroutine(VictoryRoutine());
     }
@@ -310,6 +318,7 @@ public sealed class GameFlowController : MonoBehaviour
 
     void SetState(GameFlowState next)
     {
+        HitFeedback.CancelHitStop();
         State = next;
         ApplyInputAndTime();
         StateChanged?.Invoke();

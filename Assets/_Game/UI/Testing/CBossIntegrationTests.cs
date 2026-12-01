@@ -45,6 +45,8 @@ public static class CBossIntegrationTests
     {
         yield return null;
         flow.playVictoryCutscene = false;   // 勝利 CG 另外手動看；自動測試只等 Boss 倒下的演出
+        var feedback = flow.GetComponent<HitFeedback>();   // 頓幀會改時間速度、手把會震：自動測試關掉
+        if (feedback != null) { feedback.hitStop = false; feedback.rumble = false; }
         Check(UnityEngine.Object.FindAnyObjectByType<BossController>() == null, "C test initializer does not create Boss in Test_D title");
         //Check(UnityEngine.Object.FindAnyObjectByType<TestPlayerMock>() == null, "C test initializer does not create mock player in Test_D");
         sandbox.StartTeamBossPreview();
