@@ -24,8 +24,11 @@ public static class UchigatanaComboValidation
             var mount = player.transform.Find("WeaponMount");
             Require(mount != null, "玩家缺少 WeaponMount");
             var weapon = UnityEngine.Object.Instantiate(weaponPrefab, mount);
+            var equipped = weapon.GetComponent<EquippedWeapon>();
+            Require(equipped != null, "打刀缺少 EquippedWeapon");
+            if (!Application.isPlaying) Invoke(equipped, "Awake");
             combo = weapon.GetComponent<UchigatanaComboAttack>();
-            if (combo == null) combo = weapon.AddComponent<UchigatanaComboAttack>();
+            Require(combo != null, "實際裝備流程未建立打刀連擊元件");
             if (!Application.isPlaying) Invoke(combo, "OnEnable");
             Invoke(combo, "Start");
             var frames = (Sprite[][])Field(combo, "frames").GetValue(combo);
@@ -87,6 +90,8 @@ public static class UchigatanaComboValidation
     static void ValidateUltimate(UchigatanaComboAttack combo, UchigatanaComboValidationTarget target,
         SpriteRenderer visual, bool originalHidden)
     {
+        Require(combo.tuning.ultimateEffectScale.x > combo.tuning.effectScale.x &&
+            combo.tuning.ultimateEffectScale.y > combo.tuning.effectScale.y, "打刀 Prefab 的大招刀光倍率應大於普攻");
         var poses = ((Sprite[][])Field(combo, "frames").GetValue(combo))[5];
         var effects = ((Sprite[][])Field(combo, "effects").GetValue(combo))[5];
         Require(poses != null && poses.Length == 36 && effects != null && effects.Length == 32, "大招缺少影格");

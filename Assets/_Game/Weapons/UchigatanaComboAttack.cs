@@ -58,9 +58,9 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         [Tooltip("大招的額外命中範圍倍率")]
         [Min(1f)] public float ultimateRangeScale = 1.6f;
         [Tooltip("大招刀光的獨立寬高倍率")]
-        public Vector2 ultimateEffectScale = new Vector2(1.22f, 1.12f);
+        public Vector2 ultimateEffectScale = new Vector2(2.28f, 1.64f);
         [Tooltip("大招刀光往出刀方向移出的距離")]
-        [Min(0f)] public float ultimateEffectForwardOffset = .18f;
+        [Min(0f)] public float ultimateEffectForwardOffset = .32f;
     }
 
     public Settings tuning = new Settings();
@@ -85,7 +85,7 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
     readonly HashSet<IDamageable> hitTargets = new HashSet<IDamageable>();
     readonly RaycastHit2D[] castHits = new RaycastHit2D[16];
     int stage, frame, facing, ultimateStrike;
-    float elapsed;
+    float elapsed, previousSpeedMultiplier, recoveryJumpBuffer, groundContactGraceUntil;
     bool queued, ownsMovement;
     float advanceRemaining, advanceTime;
 
@@ -195,18 +195,26 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (!player.enabled || Time.timeScale <= 0f) return;
 
         // 先釋放移動鎖，讓既有彈反與閃避在同一幀接收原本的輸入。
-        bool interrupt = (parry != null && parry.enabled && parry.parryAction.WasPressedThisFrame()) ||
+        bool jumpPressed = jumpAction?.WasPressedThisFrame() ?? false;
+        bool interrupt = jumpPressed || (parry != null && parry.enabled && parry.parryAction.WasPressedThisFrame()) ||
             (dashAction?.WasPressedThisFrame() ?? false) ||
-            (dash != null && dash.gamepadDashAction.WasPressedThisFrame()) ||
-            (jumpAction?.WasPressedThisFrame() ?? false);
+            (dash != null && dash.gamepadDashAction.WasPressedThisFrame());
         bool finalRecovery = IsUltimate
             ? frame > UltimateHitFrames[UltimateHitFrames.Length - 1] + 1
             : stage == UltimateStage - 1 && frame >= 5;
-        if (IsAttacking && ((!finalRecovery && interrupt) || !player.IsGrounded ||
+        bool lostGround = !player.IsGrounded && (IsUltimate || Time.time > groundContactGraceUntil);
+        if (IsAttacking && ((!finalRecovery && interrupt) || lostGround ||
             (parry != null && parry.IsParrying) || (dash != null && dash.IsDashing)))
         {
             StopAttack();
             return;
+        }
+        if (IsAttacking && !IsUltimate && finalRecovery)
+        {
+            // 第五段收招仍擋下取消輸入，並等玩家的跳躍緩衝過期才解除這次鎖定。
+            recoveryJumpBuffer = jumpPressed ? player.jumpBufferTime : recoveryJumpBuffer - Time.deltaTime;
+            if (interrupt || recoveryJumpBuffer > 0f) LockMovement();
+            else ReleaseMovement();
         }
 
         bool canStart = !IsAttacking && player.CanMove && player.IsGrounded &&
@@ -215,10 +223,10 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (!startedUltimate && attackAction.WasPressedThisFrame())
         {
             if (IsAttacking) queued = stage < UltimateStage - 1;
-            else if (canStart) BeginAttack();
+            else if (canStart && !interrupt) BeginAttack();
         }
 
-        AdvancePlayback(Time.deltaTime);
+        if (IsUltimate) AdvancePlayback(Time.deltaTime);
     }
 
     void AdvancePlayback(float deltaTime)
@@ -271,14 +279,21 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             hiddenWeapon[i] = weaponRenderers[i].forceRenderingOff;
             weaponRenderers[i].forceRenderingOff = true;
         }
-        player.CanMove = false;
-        ownsMovement = true;
+        stage = firstStage;
+        if (IsUltimate) LockMovement();
+        else
+        {
+            // 讓原本的方向輸入照常更新朝向，攻擊期間的位移仍由武器控制。
+            previousSpeedMultiplier = player.SpeedMultiplier;
+            player.SpeedMultiplier = 0f;
+        }
         body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
         facing = player.FacingDirection;
-        stage = firstStage;
         frame = 0;
         ultimateStrike = -1;
         elapsed = 0f;
+        recoveryJumpBuffer = 0f;
+        groundContactGraceUntil = float.NegativeInfinity;
         queued = false;
         hitTargets.Clear();
         IsAttacking = true;
@@ -355,7 +370,19 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!IsAttacking) return;
+        if (!IsAttacking || !player.enabled || Time.timeScale <= 0f) return;
+        if (!IsUltimate)
+        {
+            // 普攻在 PlayerController 更新方向後換格，讓本幀刀光與判定使用同一個朝向。
+            if (facing != player.FacingDirection)
+            {
+                facing = player.FacingDirection;
+                // 根物件翻面會重建 2D 碰撞接觸，等到物理與玩家各更新一次再判斷。
+                if (player.IsGrounded) groundContactGraceUntil = Time.time + 2f * Time.fixedDeltaTime;
+            }
+            AdvancePlayback(Time.deltaTime);
+            if (!IsAttacking) return;
+        }
         pose.color = original.color;
         var poseTransform = pose.transform;
         var effectTransform = effect.transform;
@@ -379,6 +406,20 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
         if (ghost != null) ghost.forceRenderingOff = hiddenGhost;
         for (int i = 0; i < weaponRenderers.Length; i++)
             if (weaponRenderers[i] != null) weaponRenderers[i].forceRenderingOff = hiddenWeapon[i];
+        if (!IsUltimate && player != null && player.SpeedMultiplier == 0f)
+            player.SpeedMultiplier = previousSpeedMultiplier;
+        ReleaseMovement();
+    }
+
+    void LockMovement()
+    {
+        if (!player.CanMove) return;
+        player.CanMove = false;
+        ownsMovement = true;
+    }
+
+    void ReleaseMovement()
+    {
         if (ownsMovement && player != null && !(health != null && health.IsDead) &&
             !(dash != null && dash.IsDashing) && !(parry != null && parry.IsParrying))
             player.CanMove = true;

@@ -138,9 +138,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquippedWeapon
   displayName: UCHIGATANA
-  useUchigatanaParryVisual: 1
   distanceBehind: 0.85
   hoverHeight: 0.15
   followTime: 0.12
   bobAmplitude: 0.08
   bobFrequency: 1.2
+  useUchigatanaParryVisual: 1
+  comboSettings:
+    damage: 12
+    playbackSpeed: 1
+    visualScale: {x: 1, y: 1}
+    effectScale: {x: 1.5, y: 1.2}
+    hitboxSize: {x: 1.25, y: 1.15}
+    hitboxOffset: {x: 0.65, y: 0.05}
+    advanceScale: 1
+    targetLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    ultimateAction:
+      m_Name: UchigatanaUltimate
+      m_Type: 1
+      m_ExpectedControlType:
+      m_Id: d7732e2a-0d39-4df7-a860-258dbbcd7c50
+      m_Processors:
+      m_Interactions:
+      m_SingletonActionBindings:
+      - m_Name:
+        m_Id: 459090d7-2ea3-4147-bd58-0a5950cc45a6
+        m_Path: <Keyboard>/r
+        m_Interactions:
+        m_Processors:
+        m_Groups:
+        m_Action: UchigatanaUltimate
+        m_Flags: 0
+      m_Flags: 0
+      m_Priority: 0
+    ultimateChargeRequired: 100
+    ultimateRangeScale: 1.6
+    ultimateEffectScale: {x: 2.28, y: 1.64}
+    ultimateEffectForwardOffset: 0.32
