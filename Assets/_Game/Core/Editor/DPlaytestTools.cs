@@ -134,6 +134,16 @@ public static class DPlaytestTools
         boss.ForceAttack(BossState.BurstAttack);
     }
 
+    [MenuItem(Root + "自動測連續彈刀（在走廊、看 Console）", false, 61)]
+    static void TestParryChain()
+    {
+        ResumeIfPaused();
+        var flow = Flow;
+        if (flow.State == GameFlowState.Title) flow.StartRun();
+        if (flow.State != GameFlowState.Corridor) { Debug.LogWarning("[D 試玩] 要在標題或走廊才能測（戰鬥中 Boss 會干擾）"); return; }
+        DParryChainTest.Run();
+    }
+
     [MenuItem(Root + "彈刀成功特效", false, 42)]
     static void ParryEffect()
     {
@@ -161,5 +171,6 @@ public static class DPlaytestTools
     [MenuItem(Root + "讓 Boss 連射 3 發（全黃、測連續彈刀）", true)]
     [MenuItem(Root + "彈刀成功特效", true)]
     [MenuItem(Root + "玩家被打中 10 血", true)]
+    [MenuItem(Root + "自動測連續彈刀（在走廊、看 Console）", true)]
     static bool Validate() => Playing();
 }

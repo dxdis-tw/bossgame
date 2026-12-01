@@ -27,8 +27,8 @@ public class PlayerParry : MonoBehaviour
     [Tooltip("彈到東西之後可以馬上再按、重新開一個彈刀窗口（Boss 連射 3 發間隔只有 0.2 秒，要一發一發彈）。" +
              "關掉 = 跟以前一樣，要等這次窗口結束才能再按")]
     public bool chainAfterSuccess = true;
-    [Tooltip("窗口裡還沒彈到東西就先按了下一下：這幾秒內按的，彈到東西的那一刻自動接下一個窗口（秒）。" +
-             "0 = 太早按的不算。只在窗口裡有用，揮空的硬直中按的一律不算")]
+    [Tooltip("窗口裡還沒彈到東西就先按了下一下：這幾秒內按的，彈到東西的那一刻自動接下一個窗口，" +
+             "提早了多久就多給多久（秒）。0 = 太早按的不算。只在窗口裡有用，揮空的硬直中按的一律不算")]
     public float chainBuffer = 0.15f;
 
     [Header("測試用：彈刀時讓角色變色（正式版不用）")]
@@ -102,24 +102,24 @@ public class PlayerParry : MonoBehaviour
         StartParry();
     }
 
-    /// <summary>開一個新的彈刀窗口（連續彈刀時會把還沒結束的那次直接換掉）</summary>
-    void StartParry()
+    /// <summary>開一個新的彈刀窗口（連續彈刀時會把還沒結束的那次直接換掉）。window 小於 0 = 用 parryWindow</summary>
+    void StartParry(float window = -1f)
     {
         // 只會在窗口裡換掉（硬直中不會），所以不用還原 CanMove
         if (parryRoutine != null) StopCoroutine(parryRoutine);
         bufferedPressTime = -1f;
         ParryCount++;
-        parryRoutine = StartCoroutine(ParryRoutine());
+        parryRoutine = StartCoroutine(ParryRoutine(window < 0f ? parryWindow : window));
     }
 
-    IEnumerator ParryRoutine()
+    IEnumerator ParryRoutine(float window)
     {
         IsParrying = true;
         IsParryWindowActive = true;
         parriedSomething = false;
         if (spriteToFlash != null) spriteToFlash.color = parryColor;
 
-        yield return new WaitForSeconds(parryWindow);
+        yield return new WaitForSeconds(window);
 
         IsParryWindowActive = false;
         if (spriteToFlash != null) spriteToFlash.color = originalColor;
@@ -157,9 +157,10 @@ public class PlayerParry : MonoBehaviour
         // 通知其他系統（特效、音效、hitstop 由 D 處理）
         GameEvents.RaisePlayerParried();
 
-        // 窗口裡提早按了下一下（連按）→ 彈到的這一刻直接接下一個窗口
-        if (chainAfterSuccess && IsParryWindowActive && bufferedPressTime >= 0f &&
-            Time.time - bufferedPressTime <= chainBuffer)
-            StartParry();
+        // 窗口裡提早按了下一下（連按）→ 彈到的這一刻直接接下一個窗口。
+        // 提早了多久就多給多久：連射間隔 0.2 秒剛好等於窗口長度，只給 0.2 的話下一發會剛好卡在窗口結束那一格
+        float early = Time.time - bufferedPressTime;
+        if (chainAfterSuccess && IsParryWindowActive && bufferedPressTime >= 0f && early <= chainBuffer)
+            StartParry(parryWindow + early);
     }
 }
