@@ -53,6 +53,12 @@ public class PlayerController : MonoBehaviour
     /// <summary>目前是否能移動（衝刺、硬直時會被關掉）</summary>
     public bool CanMove { get; set; } = true;
 
+    /// <summary>
+    /// CanMove 是 false 時還能不能轉向。彈刀揮空的硬直中由 PlayerParry 打開：不能移動，但可以轉身面向敵人
+    /// （12-01 使用者：彈刀時也要能轉向）。衝刺、B 的攻擊不會打開，維持原本的方向
+    /// </summary>
+    public bool CanTurnWhileLocked { get; set; }
+
     /// <summary>目前左右輸入（-1 ~ 1）</summary>
     public float MoveInput { get; private set; }
 
@@ -117,11 +123,13 @@ public class PlayerController : MonoBehaviour
         else
             jumpBufferTimer -= Time.deltaTime;
 
-        if (!CanMove) return;
+        if (!CanMove)
+        {
+            if (CanTurnWhileLocked) UpdateFacing();  // 彈刀揮空的硬直中：不能動，但可以轉身
+            return;
+        }
 
-        // 轉向
-        if (MoveInput > 0.01f) FacingDirection = 1;
-        else if (MoveInput < -0.01f) FacingDirection = -1;
+        UpdateFacing();
 
         // 跳躍
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
@@ -140,8 +148,14 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * jumpCutMultiplier);
             jumpWasCut = true;
         }
+    }
 
-        // 用縮放翻轉角色圖片（換成真的圖之後就會看出面向）
+    /// <summary>依左右輸入轉向，並用根物件的縮放翻轉角色</summary>
+    void UpdateFacing()
+    {
+        if (MoveInput > 0.01f) FacingDirection = 1;
+        else if (MoveInput < -0.01f) FacingDirection = -1;
+
         Vector3 scale = transform.localScale;
         scale.x = Mathf.Abs(scale.x) * FacingDirection;
         transform.localScale = scale;
