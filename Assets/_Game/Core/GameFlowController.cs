@@ -31,7 +31,7 @@ public sealed class GameFlowController : MonoBehaviour
     [Range(.05f, 1f)] public float victorySlowMotionScale = .3f;
     [Tooltip("慢動作花多久回到正常速度（真實秒數）")]
     public float victorySlowMotionTime = .6f;
-    [Tooltip("Boss 倒下的演出之後，播主角的勝利舞（Art/Resources/Cutscenes/victory_dance.mp4，10 秒、有音樂，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
+    [Tooltip("Boss 倒下的演出之後，播主角的勝利舞（Art/Resources/Cutscenes/victory_dance.mp4，約 5.6 秒、有音樂，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
     public bool playVictoryCutscene = true;
 
     public GameFlowState State { get; private set; } = GameFlowState.Title;

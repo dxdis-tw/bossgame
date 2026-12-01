@@ -7,7 +7,7 @@ using UnityEngine.Video;
 /// <summary>
 /// 勝利舞：Boss 倒下後全螢幕播放主角跳舞的影片（含音樂），播完（或玩家按任意鍵跳過）才呼叫 onFinished。
 /// 影片放在 Art/Resources/Cutscenes/victory_dance.mp4；沒有這個檔案時 GameFlowController 直接跳出勝利視窗。
-/// 影片是程式做的：Art/Cutscenes~/victory_dance.py（畫面）＋ dance_music.py（配樂）。
+/// 影片是使用者用 AI 影片工具生的（12-01），D 用 Art/Cutscenes~/prepare_ai_video.sh 裁成 16:9、調音量、轉成 Unity 友善的編碼。
 /// 由 D 的 GameFlowController 在 Boss 倒下的演出之後呼叫，不用放進場景。
 /// </summary>
 public sealed class VictoryCutscene : MonoBehaviour
