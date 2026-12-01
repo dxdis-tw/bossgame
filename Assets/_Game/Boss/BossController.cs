@@ -24,7 +24,9 @@ public enum BossState
 /// <summary>
 /// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
 /// 二階段以近戰為主（突進斬、近身快斬、跳砍），遠程（扇形彈、狙擊、彈幕）為輔、不會連續出。
+/// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（狙擊例外：紅線指哪裡就射哪裡）。
 /// 刀砍出手前手上「一閃」：看到就按彈刀，剛好彈到（三招都是一閃後 parryCueLead 秒砍到）。
+/// 受擊（硬直）動畫只在被彈開時播；刀砍沒被彈開時，收招停在「刀還伸在前面」那一格。
 /// 黃色 = 可以彈（突進斬、近身快斬，跟黃色子彈一樣）；紅色 = 不能彈、要用衝刺躲開（跳砍，12-01 使用者改的）。
 /// 所有移動都在協程裡做，StopAllCoroutines() 會讓 Boss 停在原地（D 的自動測試會用到）。
 /// 注意：Boss 本體不要實作 IParryable（A 的箭會把有 IParryable 的東西當子彈穿過），
@@ -57,6 +59,11 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] private Vector2 firePointOffset = new Vector2(0.55f, 0.3f);
     [Tooltip("射擊動畫開始後多久射出子彈（動畫裡手伸出去、紅光出現的時間）。也是給玩家看的預告")]
     [SerializeField] private float shootWindup = 0.4f;
+    [Tooltip("扇形彈、連射、彈幕要不要瞄準玩家。\n" +
+             "關（預設）= 出招前轉向玩家，之後整招都往面向的方向水平射，不追玩家：玩家跳起來、繞到背後就打不到（12-01 使用者：轉到哪裡就射哪裡）。\n" +
+             "開 = 每一波（連射是每一發）都重新瞄準玩家現在的位置（以前的做法）。\n" +
+             "狙擊不受影響（紅線指哪裡就射哪裡）")]
+    [SerializeField] private bool aimBulletsAtPlayer = false;
 
     [Header("Snipe 狙擊（一階段第 2 招）")]
     [Tooltip("紅色瞄準線跟著玩家移動的秒數")]
@@ -204,6 +211,8 @@ public class BossController : MonoBehaviour, IDamageable
     // C 的刀砍動畫（Boss_Slash，每格 1/12 秒）各格的用途：突進斬、近身快斬用
     private const int SlashWindupFrame = 3;  // 蓄力，拳頭在前
     private const int SlashRaisedFrame = 4;  // 刀舉過頭
+    private const int SlashFollowThroughFrame = 7;  // 砍完、刀還伸在前面：沒被彈開時收招停在這格（第 8 格彎腰縮成一團，很像受擊硬直，不用）
+    private const float SlashFrameTime = 1f / 12f;
 
     // 跳砍動畫（Boss_JumpSlam，12-01 用 ChatGPT 生的 8 格，見 Boss/PROMPTS.md）各格的用途
     private const int JumpCrouchFrame = 1;    // 蹲低準備跳
@@ -421,7 +430,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     // ───────────── 遠程招式 ─────────────
 
-    /// <summary>扇形彈（一階段 3 發、二階段 5 發）。</summary>
+    /// <summary>扇形彈（一階段 3 發、二階段 5 發）。出招前轉向玩家，之後往面向的方向射（見 BulletAim）。</summary>
     private IEnumerator SpreadRoutine(int count, float spread, float parryChance, float recovery)
     {
         FacePlayer();
@@ -486,14 +495,14 @@ public class BossController : MonoBehaviour, IDamageable
         TransitionToState(BossState.Idle);
     }
 
-    /// <summary>連射：朝玩家連續射出幾發直線子彈，每發重新瞄準。</summary>
+    /// <summary>連射：出招前轉向玩家，之後往面向的方向連續射出幾發直線子彈（不追玩家，見 BulletAim）。</summary>
     private IEnumerator BurstRoutine()
     {
         FacePlayer();
         yield return new WaitForSeconds(shootWindup);
         for (int i = 0; i < burstCount; i++)
         {
-            Fire(AimAtPlayer() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
+            Fire(BulletAim() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
             if (i < burstCount - 1) yield return new WaitForSeconds(burstInterval);
         }
         yield return new WaitForSeconds(burstRecovery);
@@ -520,6 +529,7 @@ public class BossController : MonoBehaviour, IDamageable
         else StartAttack(Random.value < 0.5f ? BossState.SnipeAttack : BossState.BurstAttack);
     }
 
+    /// <summary>彈幕：3 波 5 發扇形。出招前轉向玩家，3 波都往同一個方向射，中間不會轉身追玩家（見 BulletAim）。</summary>
     private IEnumerator UltimateAttackRoutine()
     {
         FacePlayer();
@@ -538,7 +548,7 @@ public class BossController : MonoBehaviour, IDamageable
     // 三招刀砍的時間表都是：先決定「什麼時候砍到」（hitTime），一閃固定在那之前 parryCueLead 秒，
     // 所以「看到一閃就按彈刀」三招都對得上。
 
-    /// <summary>突進斬：蓄力姿勢＋地上框 → 手上一閃 → 衝到玩家面前 → 揮刀。</summary>
+    /// <summary>突進斬：蓄力姿勢＋地上框 → 手上一閃 → 衝到玩家面前 → 揮刀 → 收招（停在刀還伸在前面那格，見 SlashRecovery）。</summary>
     private IEnumerator DashSlashRoutine()
     {
         FacePlayer();
@@ -563,6 +573,7 @@ public class BossController : MonoBehaviour, IDamageable
             yield return null;
         }
 
+        float swingStart = Time.time;
         PlaySlashFrom(SlashWindupFrame);  // 衝刺時：第 3、4 格 → 衝到時大約是第 5 格（刀光）
         yield return MoveOverTime(from, to, slashDashDuration, 0f);
         while (Time.time < hitTime)
@@ -572,29 +583,48 @@ public class BossController : MonoBehaviour, IDamageable
         }
         CleanupTelegraphs();
         SlashHitAt(new Vector2(targetX + facing * slashReach, groundY), slashHitRadius, slashDamage, slashCanBeParried);
+        if (currentState != BossState.Phase2SlashAttack) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return new WaitForSeconds(slashRecovery);
+        yield return SlashRecovery(swingStart, SlashWindupFrame, slashRecovery);
         TransitionToState(BossState.Idle);
     }
 
-    /// <summary>近身快斬：蓄力姿勢 → 手上一閃 → 舉刀、原地砍一刀（不衝刺）。</summary>
+    /// <summary>近身快斬：蓄力姿勢 → 手上一閃 → 舉刀、原地砍一刀（不衝刺）→ 收招（停在刀還伸在前面那格，見 SlashRecovery）。</summary>
     private IEnumerator QuickSlashRoutine()
     {
         FacePlayer();
         HoldSlashFrame(SlashWindupFrame);
-        const float swingToHit = 1f / 12f + 0.02f;  // 第 4 格（刀舉過頭）播完、第 5 格（刀光）剛出現時砍到
+        const float swingToHit = SlashFrameTime + 0.02f;  // 第 4 格（刀舉過頭）播完、第 5 格（刀光）剛出現時砍到
         float hitTime = Time.time + Mathf.Max(quickSlashTelegraph + swingToHit, parryCueLead);
         StartCoroutine(ParryCueAt(hitTime - parryCueLead, windupHandOffset, slashCanBeParried));
         while (Time.time < hitTime - swingToHit) yield return null;
 
+        float swingStart = Time.time;
         PlaySlashFrom(SlashRaisedFrame);
         while (Time.time < hitTime) yield return null;
         Vector2 here = new Vector2(transform.position.x, groundY);
         SlashHitAt(here + Vector2.right * (facing * quickSlashReach), quickSlashRadius, quickSlashDamage, slashCanBeParried);
+        if (currentState != BossState.QuickSlash) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return new WaitForSeconds(quickSlashRecovery);
+        yield return SlashRecovery(swingStart, SlashRaisedFrame, quickSlashRecovery);
         CleanupTelegraphs();
         TransitionToState(BossState.Idle);
+    }
+
+    /// <summary>
+    /// 突進斬、近身快斬沒被彈開時的收招：刀砍動畫播到第 7 格（砍完、刀還伸在前面）就停在那格，recovery 秒後結束。
+    /// 不播第 8 格：那格彎腰縮成一團，跟受擊硬直的圖很像，看起來像 Boss 被打到
+    /// （12-01 使用者：沒彈反成功就不要用受擊動畫）。被彈開時才播硬直（受擊）動畫，見 OnSlashParried。
+    /// swingStart = 呼叫 PlaySlashFrom(fromFrame) 的時間。
+    /// </summary>
+    private IEnumerator SlashRecovery(float swingStart, int fromFrame, float recovery)
+    {
+        float end = Time.time + recovery;
+        // PlayFrom 從 fromFrame 的正中間開始播、每格 1/12 秒 → 第 7 格在 (6.5 − fromFrame) 格的時間之後出現
+        float holdAt = swingStart + (SlashFollowThroughFrame - 0.5f - fromFrame) * SlashFrameTime;
+        while (Time.time < holdAt && Time.time < end) yield return null;
+        HoldSlashFrame(SlashFollowThroughFrame);
+        while (Time.time < end) yield return null;
     }
 
     /// <summary>
@@ -758,7 +788,7 @@ public class BossController : MonoBehaviour, IDamageable
     private void ShootSpreadBullets(int bulletsPerShot, float spreadAngle, float parryableChance)
     {
         if (firePoint == null) return;
-        Vector2 aim = AimAtPlayer();
+        Vector2 aim = BulletAim();
 
         for (int i = 0; i < bulletsPerShot; i++)
         {
@@ -776,6 +806,13 @@ public class BossController : MonoBehaviour, IDamageable
         // 子彈掛在 Boss 的上一層（D 的關卡裡），不要掛在 Boss 身上，否則 Boss 移動時子彈會跟著動
         return BossBullet.Spawn(firePoint.position, velocity, damage, parryable, gameObject, this, transform.parent);
     }
+
+    /// <summary>
+    /// 扇形彈、連射、彈幕的方向（扇形以這個方向為中心張開）。
+    /// 預設往面向的方向水平射、不追玩家；面向只在出招一開始 FacePlayer() 轉一次，整招中間不會再轉。
+    /// aimBulletsAtPlayer 打勾才改回瞄準玩家。
+    /// </summary>
+    private Vector2 BulletAim() => aimBulletsAtPlayer ? AimAtPlayer() : new Vector2(facing, 0f);
 
     private Vector2 AimAtPlayer()
     {

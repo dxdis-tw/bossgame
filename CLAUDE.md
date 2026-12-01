@@ -194,10 +194,11 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > **現況**：
 > - **`Main` 可以從標題完整打到勝敗**。A 排定的都完成（跳躍、弓、拉弓／衝刺圖、PS 手把、箭拖尾）。B：打刀攻擊＋大招（12-01 又加「大招plus」）有了，**大劍完全沒做**。C 的 Boss 12-01 由 A 代改（C 同意），現況見下方待辦「12-01 Boss 二階段近戰」。D：12-01 加了鏡頭震動、音樂音效
 > - **12-01 21:37 已上傳 `bda0119`**（Boss 二階段近戰、一閃提示、跳砍 8 格新圖＋紅光要躲；TestAHelper 按 3 跳砍、按 I 無敵）＋合併 `2bc409e`（Pull 了 B 的 `bb5609e`／`4ceffe6`、C 的 `4e2a501`（BossBullet）／`66a3039`（Main.unity）；Claude 先模擬合併後編譯 0 錯誤才 Pull）
-> - **交接時一起上傳**（commit「彈刀揮空的硬直中可以轉向；交接整理 CLAUDE.md」）：`Player/PlayerController.cs`、`Player/PlayerParry.cs`（彈刀揮空的 0.3 秒硬直中不能動但可以轉向：`PlayerController.CanTurnWhileLocked`；12-01 使用者「在彈刀時應該也要可以轉向」）、`CLAUDE.md`。**接手時先 `git status`：這 3 個還在修改清單裡 = 沒傳成功**。轉向這個改動命令列編譯 0 錯誤，**還沒在 Unity 試**
+> - **12-01 21:56 已上傳 `de25b04`**（「彈刀揮空的硬直中可以轉向；交接整理 CLAUDE.md」）：`Player/PlayerController.cs`、`Player/PlayerParry.cs`（彈刀揮空的 0.3 秒硬直中不能動但可以轉向：`PlayerController.CanTurnWhileLocked`；12-01 使用者「在彈刀時應該也要可以轉向」）、`CLAUDE.md`。轉向這個改動**還沒在 Unity 試**
+> - **本機還沒上傳**（12-01 深夜）：`Boss/BossController.cs`（第七輪：彈幕不追玩家、突進斬／近身快斬收招不像受擊，見待辦「12-01 Boss 二階段近戰」）、`CLAUDE.md`。命令列編譯 0 錯誤，還沒在 Unity 試
 >
 > **接手後先做**
-> 1. 問使用者試「彈刀揮空的硬直中轉向」（Test_A：Q 收弓 → 右鍵／L1 對空揮 → 馬上按反方向，要能轉身但不會走）
+> 1. 問使用者試「彈刀揮空的硬直中轉向」（Test_A：Q 收弓 → 右鍵／L1 對空揮 → 馬上按反方向，要能轉身但不會走）和 Boss 第七輪（Test_A 按 B → 2 進二階段：子彈往 Boss 面向的方向水平射、繞到背後就打不到；突進斬／近身快斬沒彈開時收招停在刀伸在前面那格）。Boss 的 OK 就上傳 `BossController.cs`＋`CLAUDE.md`
 > 2. 問使用者：突進斬、近身快斬的**黃光彈刀時機**（一閃後 0.15～0.35 秒按）、二階段**近戰比例**，這兩點 12-01 改完後使用者還沒回報（只回報了跳砍）。要調照待辦「12-01 Boss 二階段近戰」的欄位；**改了的數值要寫進 `Boss.prefab`**（見踩過的坑）
 > 3. **C 的新 `BossBullet.cs`（`4e2a501`）**：彈回去打中 Boss 只扣原本傷害（一般 15、狙擊 20；以前 ×1.5 = 22.5／30），也不再讓 Boss 硬直 2 秒 → Boss 300 血要彈 20 發（以前 14 發）；D 的自動測試「彈回去扣 22.5」會失敗。問使用者：群組訊息（12-01 Claude 寫的草稿：Boss 改了什麼＋問 C 是不是故意的）有沒有貼、C 怎麼回。是 C 的檔案，C 說是漏掉的、或同意了才改回
 > 4. 開 `Main` 拿打刀打一場：B 的新大招、C 的新子彈、A 的彈刀／移動／手把有沒有衝突（12-01 Pull 之後還沒在 Main 打過）
@@ -249,6 +250,10 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
   - **近身快斬**：蓄力 0.4 秒 → 舉刀（第 4 格）→ 原地砍（前方 1.0、半徑 1.1、傷害 20）
   - **跳砍**（自己的 8 格動畫 `Boss_JumpSlam`，ChatGPT 生、見 `Boss/PROMPTS.md`；切圖工具 `Boss/Tools~/build_jumpslam.ps1`）。**定案數值**（使用者 Play 中調過，說「速度感有出來」）：蹲 0.25（第 1 格，地上紅框跟著玩家）→ 起跳 0.18（第 2→3→4 格，一路追到玩家位置，曲線不會減速到 0）→ 頂點停 0.1（第 4→5 格；**`jumpLockTime` 0.1 寫在 `Boss.prefab`**）→ 砸下 0.08（第 6 格，直的刀光，一開始就有速度）→ 落地：半徑 1.4、傷害 25、`CameraShake.Shake(0.5)`、地面衝擊波 → 刀插地（第 7 格）0.45 → 起身（第 8 格），收招共 1 秒。空中不追蹤（`jumpTrackTime` 0）。紅光在起跳那一刻（招式開始後 0.26 秒）
   - **經過**（每輪使用者說的話）：第二輪試玩「一閃要看到就知道可以彈、近戰太少、跳砍像往前砍」→ 第三輪；「格數多一點」→ 跳砍 8 格；「跳起來落地再快點、變成不能彈的紅光」→ 第四輪；「在上面不用追蹤，直接快速往下打」→ 第五輪；「感覺跟之前一樣」（其實是 Unity 記憶體裡的舊 Prefab，見踩過的坑）→ 問了是「空中還是像停了一下」→ 第六輪（紅光可提早到蹲的時候、起跳不減速、砸下一開始就有速度）→ 使用者自己把頂點停留從 0 調成 0.1 定案
+  - **第七輪（12-01 深夜，本機、還沒試、還沒上傳）**：使用者「彈幕不要自動追擊，轉到哪裡就射哪裡」「遠處快速斬（＝突進斬）與近戰快斬沒彈反成功就不要用受擊動畫」→
+    - **彈幕**：扇形彈（3／5 發）、連射、彈幕（3 波）以前每一波（連射每一發）都重新瞄準玩家，Boss 面向左、子彈還是會往繞到背後的玩家飛。改成出招前 `FacePlayer()` 轉一次，整招都往面向的方向**水平**射（`BulletAim`）。新欄位 `aimBulletsAtPlayer` 預設關，勾起來恢復舊做法。**狙擊不變**（紅線指哪裡就射哪裡）。水平彈的高度 = Boss 中心 +0.3 ≈ 地面上 1.1，站著的玩家（碰撞框高 1.2）頭會被打到
+    - **受擊動畫**：查過程式，Boss 只有彈刀成功（`OnSlashParried`）才會進硬直，`Boss.controller` 也沒有自動切換的連線；但刀砍動畫第 8 格（Slash_08，彎腰縮成一團）跟硬直圖（Stagger_02／04）很像，收招時會停在那格（突進斬約 0.7 秒、近身快斬約 0.4 秒）→ 改成收招停在**第 7 格**（刀還伸在前面，`SlashRecovery`），不播第 8 格。砍完馬上檢查 `currentState`，被彈開（已經進硬直）就不做收招。跳砍沒動
+    - 如果使用者說的「受擊動畫」其實是出招前的蓄力姿勢（Slash_03，人往後仰、拳頭在前，停 0.6／0.4 秒），再改那裡
   - 程式重點：`BossAnimatorController.HoldFrame`／`PlayFrom`／`PlayClip`；`Boss.controller` 加了 `JumpSlam` 狀態（`&1102005`）；`BossController.ForceAttack`（測試用，Test_A 按 3）；顏色 `CueColor(parryable)`，`CreateGroundMark`／`UpdateGroundMark`／`ParryCueAt`／`HandFlash`／`SlashHitAt` 都有 `parryable` 參數，`OnSlashParried` 看現在是哪一招；`FindWall` 略過 `IDamageable`（Test_A 的靶子是實心碰撞框）
   - D 的自動測試時間不變（開場 1.2 秒 3 發、進二階段 2.0 秒 5 發）
 - [x] **12-01 A 代改 C 的 Boss（C 同意）**：使用者在 Main 試打 OK，已上傳（`de4f4bb`，修正 `d4adec7`）。群組有沒有跟 C 講不確定（12-01 對話寫過訊息草稿）：
