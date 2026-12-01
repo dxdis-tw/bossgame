@@ -5,13 +5,14 @@ using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
-/// 勝利 CG：全螢幕播放影片，播完（或玩家按任意鍵跳過）才呼叫 onFinished。
-/// 影片放在 Art/Resources/Cutscenes/victory_cg.mp4；沒有這個檔案時 GameFlowController 直接跳出勝利視窗。
+/// 勝利舞：Boss 倒下後全螢幕播放主角跳舞的影片（含音樂），播完（或玩家按任意鍵跳過）才呼叫 onFinished。
+/// 影片放在 Art/Resources/Cutscenes/victory_dance.mp4；沒有這個檔案時 GameFlowController 直接跳出勝利視窗。
+/// 影片是程式做的：Art/Cutscenes~/victory_dance.py（畫面）＋ dance_music.py（配樂）。
 /// 由 D 的 GameFlowController 在 Boss 倒下的演出之後呼叫，不用放進場景。
 /// </summary>
 public sealed class VictoryCutscene : MonoBehaviour
 {
-    public const string ResourcePath = "Cutscenes/victory_cg";
+    public const string ResourcePath = "Cutscenes/victory_dance";
     const float SkipAfter = .4f;            // 剛開始的這段時間不接受跳過，避免打倒 Boss 的那一下順便按掉
 
     VideoPlayer player;
@@ -79,8 +80,15 @@ public sealed class VictoryCutscene : MonoBehaviour
         player.isLooping = false;
         player.renderMode = VideoRenderMode.RenderTexture;
         player.targetTexture = texture;
-        player.audioOutputMode = VideoAudioOutputMode.None;   // 音樂由 SoundManager 播
-        player.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;  // 播放時遊戲時間是暫停的
+        // 影片自帶跳舞音樂（舞步跟拍子對齊）；音量跟玩家的音樂音量設定
+        player.audioOutputMode = VideoAudioOutputMode.Direct;
+        if (clip.audioTrackCount > 0)
+        {
+            player.controlledAudioTrackCount = 1;
+            player.EnableAudioTrack(0, true);
+            player.SetDirectAudioVolume(0, SoundManager.Exists ? SoundManager.MusicVolume : 1f);
+        }
+        player.timeUpdateMode = VideoTimeUpdateMode.DSPTime;    // 跟著音效時鐘走（遊戲時間暫停也照播、音畫不會跑掉）
         player.skipOnDrop = true;
         player.loopPointReached += _ => Finish();
         player.errorReceived += (_, message) => { Debug.LogWarning("[VictoryCutscene] 影片播放失敗：" + message); Finish(); };

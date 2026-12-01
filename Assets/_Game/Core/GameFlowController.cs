@@ -31,7 +31,7 @@ public sealed class GameFlowController : MonoBehaviour
     [Range(.05f, 1f)] public float victorySlowMotionScale = .3f;
     [Tooltip("慢動作花多久回到正常速度（真實秒數）")]
     public float victorySlowMotionTime = .6f;
-    [Tooltip("Boss 倒下的演出之後，播勝利 CG（Art/Resources/Cutscenes/victory_cg.mp4，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
+    [Tooltip("Boss 倒下的演出之後，播主角的勝利舞（Art/Resources/Cutscenes/victory_dance.mp4，10 秒、有音樂，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
     public bool playVictoryCutscene = true;
 
     public GameFlowState State { get; private set; } = GameFlowState.Title;
@@ -274,14 +274,14 @@ public sealed class GameFlowController : MonoBehaviour
             yield return null;
         }
 
-        // 勝利 CG：戰鬥整個停住（跟暫停一樣），影片播完或被跳過才跳出勝利視窗
+        // 勝利舞（影片）：戰鬥整個停住（跟暫停一樣），影片播完或被跳過才跳出勝利視窗
         var clip = playVictoryCutscene ? VictoryCutscene.LoadClip() : null;
         if (clip != null)
         {
             SuspendStage();
             Time.timeScale = 0f;
             IsPlayingVictoryCutscene = true;
-            StateChanged?.Invoke();   // SoundManager 換成 CG 的音樂
+            StateChanged?.Invoke();   // HUD、SoundManager 更新（影片自帶音樂）
             bool finished = false;
             var hud = FindAnyObjectByType<GameHud>();
             activeCutscene = VictoryCutscene.Play(clip, hud != null ? hud.bodyFont : null, () => finished = true);

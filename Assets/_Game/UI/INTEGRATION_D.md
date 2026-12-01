@@ -27,7 +27,7 @@
 - 保留現有 GameEvents 的方法簽名；新增事件與快照供 UI 使用。
 - 鏡頭小震動（`Core/CameraShake.cs`，12-01）：`GameFlowController` 會自動掛到 Main Camera，聽 GameEvents 震動：彈刀成功、玩家受傷、打中 Boss（依傷害大小）、Boss 進二階段、Boss 死亡、玩家死亡。暫停時不晃，換關卡時停止。各事件震多大可以在 Play 中選 Main Camera 調（停止後會還原，要永久改請改程式裡的預設值）。其他人想自己加震動：`CameraShake.Shake(0.4f);`（0～1）。
 - 勝利演出（12-01）：Boss 倒下後不會馬上跳出 DUEL WON，先放慢一下（30% 速度，0.6 秒內回到正常），讓 C 的死亡動畫播完，約 1.6 秒後才跳出勝利視窗。這段時間不能暫停、玩家被打死也不算輸，剩下的 Boss 子彈會清掉，戰鬥音樂淡出。時間在 Main 的 **GameFlow** 物件上調：`Victory Delay`、`Victory Slow Motion Scale`、`Victory Slow Motion Time`（C 的 Boss 死亡約 1.5 秒後會自己消失，消失時就直接跳出視窗）。
-- 勝利 CG（12-01，A 提議）：Boss 倒下的演出之後，全螢幕播 10 秒影片「主角走出競技場」（`Art/Resources/Cutscenes/victory_cg.mp4`，由 `UI/VictoryCutscene.cs` 播放），播完或按任意鍵（滑鼠、手把也可以）跳過才跳出勝利視窗。播放時戰鬥整個停住，背景音樂換成 The Wanderer。不想播時把 **GameFlow** 的 `Play Victory Cutscene` 取消勾選，或刪掉影片檔。影片是用現有的主角圖、D 的手繪背景和 C 的 Boss 圖做的，產生影片的腳本在 `Art/Cutscenes~/victory_cg.py`（`~` 結尾的資料夾 Unity 不會匯入）。自動測試會關掉 CG。
+- 勝利舞（12-01，A 提議要 CG、使用者決定做「主角跳舞」）：Boss 倒下的演出之後，全螢幕播 10 秒的勝利舞影片（`Art/Resources/Cutscenes/victory_dance.mp4`，由 `UI/VictoryCutscene.cs` 播放），播完或按任意鍵（滑鼠、手把也可以）跳過才跳出勝利視窗。舞步：律動 → 左右踏步 → 跳、蹲、轉圈跳 → 原地跑步舞 → 滑步 → 大跳轉兩圈、亮相噴彩帶。影片自帶 120 BPM 的跳舞音樂（程式合成，沒有版權問題），音量跟玩家的音樂音量；播放時戰鬥整個停住、背景音樂淡掉。不想播時把 **GameFlow** 的 `Play Victory Cutscene` 取消勾選，或刪掉影片檔。影片用 A 的主角姿勢圖、D 的手繪背景、C 的 Boss 死亡圖做成；產生影片的腳本在 `Art/Cutscenes~/`（`victory_dance.py` 畫面、`dance_music.py` 配樂；`~` 結尾的資料夾 Unity 不會匯入）。自動測試會關掉勝利舞。
 
 ## A：玩家
 
