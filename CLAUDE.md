@@ -66,7 +66,7 @@
 ## 玩家（A）
 ### 程式
 - `PlayerController`：移動、跳躍、coyote time、jump buffer、`FacingDirection`（1 右／-1 左，翻轉根物件 localScale.x）。左右鍵同按時**後按的優先**。遊戲中自動關閉輸入法（`disableImeWhilePlaying`）。真的起跳時發出 `Jumped` 事件（動畫用）。往下掉時重力 × `fallGravityMultiplier`；**頂點懸停**（11-11 加）：真的起跳（`airborneFromJump`）、沒短跳（`!jumpWasCut`）、`|vy| < jumpHangSpeedThreshold` 時重力 × `jumpHangGravityMultiplier`，優先於下落加重。都用加速度做，**不改 `gravityScale`**，因為 `PlayerDash` 會存／設 0／還原重力。
-- `PlayerDash`（Left Shift／L3 = 共用的 Sprint action，加上自己的 `gamepadDashAction` ○；無敵幀）、`PlayerParry`（滑鼠右鍵＋搖桿 L1，彈刀窗口、揮空硬直）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
+- `PlayerDash`（Left Shift／L3 = 共用的 Sprint action，加上自己的 `gamepadDashAction` ○；無敵幀）、`PlayerParry`（滑鼠右鍵＋搖桿 L1，彈刀窗口、揮空硬直；**12-01 拿掉測試用的青色變色**：`Player.prefab` 的 `spriteToFlash` 清空、`parryColor` 改白。以前彈刀時角色乘上青色 → 紅色被吃掉看起來變綠；拿打刀時 B 的彈刀動畫會藏起原圖，只有動畫比彈刀窗口早結束時才露出來，所以使用者說「有時候」變綠）、`PlayerHealth`（衝刺無敵 → 彈刀 → 受傷無敵 → 扣血，死亡停用操作）。
 - `PlayerAnimator`：依狀態換圖＋程式動作，**不用 Animator**，動子物件 `Visual`；遊戲執行時也把 `WeaponMount` 移到目前這張圖的手上（見下方「武器跟著手」）。
   - 跳躍 5 段（參考九日／空洞騎士／死亡細胞，**按下立刻離地、不先蹲**）：Takeoff（收到 `Jumped` 後 0.1 秒）→ Jump（上升）→ Apex（|vy| < `apexSpeed`）→ Fall → Land（著地後 0.12 秒）
   - **11-11 使用者覺得換圖感太明顯**（一秒換 6 次圖；蹬地、落地各只 0.1 秒像閃一下；每張 AI 圖的斗篷、辮子方向都不同）→ 加了 `useTakeoffSprite`／`useApexSprite`／`useFallSprite`／`useLandSprite`，**預設都關＝整個空中只用新版 Jump 一張圖**（使用者試過上升 → 下落兩張還是怪，決定只用一張），其他靠拉伸、前傾、落地壓扁。圖都還在，勾起來就恢復。對齊沒問題（scratchpad 疊圖檢查過）
@@ -132,6 +132,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
   - **拿弓不能彈刀**：`PlayerParry.AllowParry`（不用 `enabled`，因為 D 的暫停會開關它），`BowWeapon.OnEnable` 設 false、`OnDisable` 設回 true
   - 拉弓中衝刺、硬直、死亡會取消；剛按下時滑鼠在 UI 上不會開始拉
 - 箭打到 `IDamageable` → `TakeDamage`＋`GameEvents.RaisePlayerDamageDealt`（Boss 自己不發，大招靠這個累積）；穿過子彈（`IParryable`）和別的箭；撞地插住 1 秒；最多飛 3 秒
+- **12-01 箭加拖尾**（使用者說箭不明顯）：`Arrow.AddTrail`（TrailRenderer 掛在箭尾的子物件，材質用箭的 SpriteRenderer 的 sharedMaterial，出 Build 一定有；命中時拖尾脫離箭、留在原地淡掉）；`BowWeapon` 的「箭的拖尾」欄位：淡藍白（**刻意避開 Boss 子彈的紅、黃**），拉越滿越長、越粗、越亮（時間 0.08→0.12、寬 0.05→0.12、亮度 ×0.6→1）。`TUNING.md` 已更新
 - `Bow.prefab`：B 的 `EquippedWeapon` **保留但取消勾選**（不會漂浮，但走廊還讀得到 displayName「BOW」）；原本的 Visual 弓圖關掉（B 的武器台展示仍會用它的 sprite）
 - 數值表在 `Player/TUNING.md` 的「Bow Weapon」一節
 - 還沒做：弓的大招（等群組決定大招系統誰做）
@@ -222,7 +223,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - [ ] （11-23 提議，使用者說先做簡報）`Main` 測試用的暫時 Boss Prefab：紅色方塊＋C 的 `BossController`，放 `Player/Testing/`；Play 中拖進 `Main` 的 GameFlow → Boss Prefab（停止就還原，不改 D 的場景）。在走廊選打刀，就能測彈刀＋B 的彈刀動畫，靠反彈子彈打贏（Boss 300 血、反彈一發 22.5 → 14 發）
 - [ ] **12-01 A 代改 C 的 Boss（C 同意）**，使用者已在 Main 試打、回報沒問題；上傳後要在群組跟 C 講：
   - **圖重切**：C 的圖是照固定 192 格切的，每張混到隔壁的人、標籤文字，待機時人會左右滑；原圖 `Boss_OriginalSheet.png` 本身就是透明的（底下有 alpha 1～31 的淡霧，要濾掉）。scratchpad 用連通區塊找出 36 個人（待機/射擊/刀砍/死亡各 8、硬直 4），每張 320×200、腳底在中心下方 80 像素（D 的 BossSpawn -1.9 照這個算，**不用改 D 的場景**）。對齊：待機＝兩腳中間、射擊/刀砍/硬直＝後腳、死亡＝重心，每段第 1 張的頭對齊待機第 1 張。新增 `_08`（硬直 `_04`）5 張＋手寫的 `.meta`，5 個 `.anim` 改成用全部的圖。C 的 `BossSpriteImporter` 設的 pivot (0.5, 0.1) **其實沒生效**（沒設 alignment = Custom），實際 pivot 是圖片中心
-  - **`BossController` 重寫**（舊 API 都保留：`TransitionToState`、`TriggerStagger`、`TakeDamage`）：一階段加**狙擊**（紅線瞄準→停住閃爍→快大彈，可彈）、**連射**（3 發直線）；玩家 3 單位內會**後跳**；二階段刀砍改成**突進斬**（閃紅＋地上紅框預告→衝到玩家前 1.3→砍）；Boss 每招前面向玩家、發射點跟著翻面（`firePointOffset` 0.55, 0.3＝射擊圖手的位置）；子彈改掛在 Boss 的上一層（以前掛在 Boss 身上，Boss 一動子彈會跟著動）；射擊先播動畫 0.4 秒才出子彈。實作 `IParryable`，`slashCanBeParried` **預設開**（12-01 使用者說可以彈；彈開後 Boss 硬直 `slashParryStagger` 1.5 秒）。D 的自動測試時間有對：開場 1.2 秒 3 發、進二階段 2.0 秒 5 發
+  - **`BossController` 重寫**（舊 API 都保留：`TransitionToState`、`TriggerStagger`、`TakeDamage`）：一階段加**狙擊**（紅線瞄準→停住閃爍→快大彈，可彈）、**連射**（3 發直線）；玩家 3 單位內會**後跳**；二階段刀砍改成**突進斬**（閃紅＋地上紅框預告→衝到玩家前 1.3→砍）；Boss 每招前面向玩家、發射點跟著翻面（`firePointOffset` 0.55, 0.3＝射擊圖手的位置）；子彈改掛在 Boss 的上一層（以前掛在 Boss 身上，Boss 一動子彈會跟著動）；射擊先播動畫 0.4 秒才出子彈。`slashCanBeParried` **預設開**（12-01 使用者說可以彈；彈開後 Boss 硬直 `slashParryStagger` 1.5 秒）。**刀砍的攻擊來源是子物件 `BossSlashAttack`（新檔，實作 `IParryable` → 呼叫 `BossController.OnSlashParried`）**。⚠️ 一開始讓 `BossController` 本體實作 `IParryable`，結果 A 的箭（碰到 `IParryable` 就當子彈穿過）**整個打不到 Boss**（使用者回報「弓箭沒傷害」，bug 跟著 `de4f4bb` 上傳過）→ 照 `Core/IParryable.cs` 的規則改成攻擊物件實作；`Arrow.cs` 也改成「`IParryable` 而且本身不是 `IDamageable`」才穿過。**Boss 本體不要實作 `IParryable`**D 的自動測試時間有對：開場 1.2 秒 3 發、進二階段 2.0 秒 5 發
   - `BossAnimatorController` 加 `PlayClip(string)`；新的狀態 `SnipeAttack`、`BurstAttack`、`Backstep` 加在 enum 最後
   - 命令列 `dotnet build Assembly-CSharp.csproj` 0 錯誤。**下一步**：使用者點 Unity 匯入 → Main 試打 → OK 再上傳，並在群組跟 C 講
   - 給 D：Boss 死亡時 D 馬上切勝利畫面、時間暫停，所以看不到死亡動畫（要改是 D 的 GameFlow）

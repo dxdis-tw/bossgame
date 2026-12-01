@@ -48,6 +48,23 @@ public class BowWeapon : MonoBehaviour
              "（11-17 使用者決定先用 0）")]
     [Min(0f)] public float arrowGravity = 0f;
 
+    [Header("箭的拖尾（12-01 加）")]
+    [Tooltip("箭後面拖一條會淡掉的光，比較看得清楚箭飛去哪")]
+    public bool arrowTrail = true;
+    [Tooltip("拖尾的顏色。刻意避開 Boss 子彈的紅色和黃色（黃色代表可以彈），免得玩家搞混。" +
+             "alpha = 拉滿弓時最亮的地方有多不透明")]
+    public Color trailColor = new Color(0.8f, 0.92f, 1f, 0.9f);
+    [Tooltip("沒蓄力的拖尾留幾秒。實際長度 = 箭速 × 秒數（16 × 0.08 ≈ 1.3 單位）")]
+    [Min(0f)] public float minTrailTime = 0.08f;
+    [Tooltip("拉滿弓的拖尾留幾秒（30 × 0.12 ≈ 3.6 單位）")]
+    [Min(0f)] public float maxTrailTime = 0.12f;
+    [Tooltip("沒蓄力的拖尾寬度（單位）")]
+    [Min(0f)] public float minTrailWidth = 0.05f;
+    [Tooltip("拉滿弓的拖尾寬度（單位）")]
+    [Min(0f)] public float maxTrailWidth = 0.12f;
+    [Tooltip("沒蓄力時拖尾的亮度是拉滿的幾倍（0.6 = 比較淡），讓人一眼看出有沒有拉滿")]
+    [Range(0f, 1f)] public float minTrailAlpha = 0.6f;
+
     [Header("節奏")]
     [Tooltip("射完後要等幾秒才能再拉弓。按住攻擊鍵的話，冷卻一結束就會自動開始拉")]
     public float cooldown = 0.25f;
@@ -195,10 +212,18 @@ public class BowWeapon : MonoBehaviour
         // 箭從「搭在弦上的箭」現在的位置飛出去，看起來才連得起來
         Vector3 center = nockedArrow != null ? nockedArrow.transform.position : NockWorldPosition() + Vector3.right * (direction * arrowLength * 0.5f);
         int order = nockedArrow != null ? nockedArrow.sortingOrder : 11;
-        Arrow.Spawn(arrowSprite, center, direction,
+        Arrow arrow = Arrow.Spawn(arrowSprite, center, direction,
             Mathf.Lerp(minArrowSpeed, maxArrowSpeed, charge),
             Mathf.Lerp(minDamage, maxDamage, charge),
             arrowLength, controller.gameObject, order, arrowGravity);
+
+        // 拖尾：拉得越滿越長、越粗、越亮
+        if (arrowTrail && arrow != null)
+        {
+            Color c = trailColor;
+            c.a *= Mathf.Lerp(minTrailAlpha, 1f, charge);
+            arrow.AddTrail(c, Mathf.Lerp(minTrailTime, maxTrailTime, charge), Mathf.Lerp(minTrailWidth, maxTrailWidth, charge));
+        }
 
         StopCharging();
         cooldownTimer = cooldown;

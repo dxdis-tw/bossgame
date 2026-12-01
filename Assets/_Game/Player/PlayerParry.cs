@@ -22,9 +22,12 @@ public class PlayerParry : MonoBehaviour
     [Tooltip("彈刀成功後到下次能彈刀的冷卻（秒），設 0 代表可以連續彈")]
     public float successCooldown = 0f;
 
-    [Header("測試用：彈刀時讓角色變色")]
+    [Header("測試用：彈刀時讓角色變色（正式版不用）")]
+    [Tooltip("彈刀窗口開著時要變色的圖。空的 = 不變色。" +
+             "12-01 拿掉：以前接了角色的圖、顏色是青色，角色的紅色被吃掉、看起來變綠；現在有 B 的彈刀動畫，不需要了")]
     public SpriteRenderer spriteToFlash;
-    public Color parryColor = Color.cyan;
+    [Tooltip("彈刀時的顏色（白色 = 不變色）")]
+    public Color parryColor = Color.white;
 
     /// <summary>彈刀窗口是否開啟（PlayerHealth 會檢查）</summary>
     public bool IsParryWindowActive { get; private set; }
