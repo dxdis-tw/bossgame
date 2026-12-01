@@ -56,8 +56,8 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float bulletSpeed = 9f;
     [SerializeField] private float bulletDamage = 15f;
     [Tooltip("子彈從哪裡射出：相對 Boss 中心，x = 往面向那邊多遠、y = 往上多高（預設是射擊動畫裡手的位置）")]
-    [SerializeField] private Vector2 firePointOffset = new Vector2(0.55f, 0.3f);
-    [Tooltip("射擊動畫開始後多久射出子彈（動畫裡手伸出去、紅光出現的時間）。也是給玩家看的預告")]
+    [SerializeField] private Vector2 firePointOffset = new Vector2(0.66f, 0.42f);
+    [Tooltip("射擊抬手後到發射的時間；發射位置對準瞄準格的掌心")]
     [SerializeField] private float shootWindup = 0.4f;
     [Tooltip("扇形彈、連射、彈幕要不要瞄準玩家。\n" +
              "關（預設）= 出招前轉向玩家，之後整招都往面向的方向水平射，不追玩家：玩家跳起來、繞到背後就打不到（12-01 使用者：轉到哪裡就射哪裡）。\n" +
@@ -226,6 +226,7 @@ public class BossController : MonoBehaviour, IDamageable
     private const float JumpSwingLead = 0.08f;  // 往下砸之前幾秒先換成第 5 格（舉刀蓄勢）
 
     private BossAnimatorController animationDriver;
+    private Coroutine shotPose;
     private Transform player;
     private BossState currentState;
     private Rigidbody2D body;
@@ -291,6 +292,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         currentState = nextState;
         StopAllCoroutines();
+        shotPose = null;
         CleanupTelegraphs();
         LandOnGround();
         if (animationDriver != null) animationDriver.PlayState(nextState);
@@ -430,12 +432,50 @@ public class BossController : MonoBehaviour, IDamageable
 
     // ───────────── 遠程招式 ─────────────
 
+    // These poses run alongside the existing bullet timers. Changing state cancels them with the attack.
+    private IEnumerator AimPose()
+    {
+        animationDriver.HoldFrame("Shoot", 1);
+        yield return new WaitForSeconds(.055f);
+        animationDriver.HoldFrame("Shoot", 2);
+        yield return new WaitForSeconds(.075f);
+        animationDriver.HoldFrame("Shoot", 3);
+        yield return new WaitForSeconds(.055f);
+        animationDriver.HoldFrame("Shoot", 4); // Palm extended: wait for the gameplay firing event.
+    }
+
+    private IEnumerator RecoilPose(bool last)
+    {
+        animationDriver.HoldFrame("Shoot", 5);
+        yield return new WaitForSeconds(.05f); // Shoulder and knees absorb the kick.
+        animationDriver.HoldFrame("Shoot", 6); // Chest returns before the trailing scarf settles.
+        yield return new WaitForSeconds(last ? .085f : .055f);
+        if (!last) { animationDriver.HoldFrame("Shoot", 4); yield break; }
+        animationDriver.HoldFrame("Shoot", 7);
+        yield return new WaitForSeconds(.075f);
+        for (int frame = 8; frame <= 10; frame++)
+        {
+            animationDriver.HoldFrame("Shoot", frame);
+            yield return new WaitForSeconds(SlashFrameTime);
+        }
+        animationDriver.PlayClip("Idle");
+    }
+
+    private void SetShotPose(IEnumerator pose)
+    {
+        if (animationDriver == null) return;
+        if (shotPose != null) StopCoroutine(shotPose);
+        shotPose = StartCoroutine(pose);
+    }
+
     /// <summary>扇形彈（一階段 3 發、二階段 5 發）。出招前轉向玩家，之後往面向的方向射（見 BulletAim）。</summary>
     private IEnumerator SpreadRoutine(int count, float spread, float parryChance, float recovery)
     {
         FacePlayer();
+        SetShotPose(AimPose());
         yield return new WaitForSeconds(shootWindup);
         ShootSpreadBullets(count, spread, parryChance);
+        SetShotPose(RecoilPose(true));
         yield return new WaitForSeconds(recovery);
         TransitionToState(BossState.Idle);
     }
@@ -475,7 +515,7 @@ public class BossController : MonoBehaviour, IDamageable
             yield return null;
         }
 
-        if (animationDriver != null) animationDriver.PlayClip("Shoot");
+        SetShotPose(AimPose());
         t = 0f;
         while (t < snipeLockTime)
         {
@@ -489,6 +529,7 @@ public class BossController : MonoBehaviour, IDamageable
         CleanupTelegraphs();
 
         BossBullet bullet = Fire(aim * snipeBulletSpeed, snipeDamage, snipeCanBeParried);
+        SetShotPose(RecoilPose(true));
         if (bullet != null) bullet.transform.localScale = Vector3.one * snipeBulletScale;
 
         yield return new WaitForSeconds(snipeRecovery);
@@ -499,10 +540,12 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator BurstRoutine()
     {
         FacePlayer();
+        SetShotPose(AimPose());
         yield return new WaitForSeconds(shootWindup);
         for (int i = 0; i < burstCount; i++)
         {
             Fire(BulletAim() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
+            SetShotPose(RecoilPose(i == burstCount - 1));
             if (i < burstCount - 1) yield return new WaitForSeconds(burstInterval);
         }
         yield return new WaitForSeconds(burstRecovery);
@@ -533,10 +576,12 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator UltimateAttackRoutine()
     {
         FacePlayer();
+        SetShotPose(AimPose());
         yield return new WaitForSeconds(shootWindup);
         for (int wave = 0; wave < 3; wave++)
         {
             ShootSpreadBullets(5, 60f, 0.3f);
+            SetShotPose(RecoilPose(wave == 2));
             yield return new WaitForSeconds(0.4f);
         }
         yield return new WaitForSeconds(1.6f);

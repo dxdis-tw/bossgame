@@ -17,7 +17,7 @@ public class BossAnimatorController : MonoBehaviour
             case BossState.Phase1Attack:
             case BossState.Phase2Attack:
             case BossState.UltimateAttack:
-            case BossState.BurstAttack: clip = "Shoot"; break;
+            case BossState.BurstAttack: HoldFrame("Shoot", 1); return;
             // 狙擊先瞄準（站著），開槍前 BossController 才換成 Shoot
             case BossState.SnipeAttack: clip = "Idle"; break;
             // 刀砍類：BossController 進招式後馬上用 HoldFrame 換成某一格（突進斬、近身快斬用 Slash，跳砍用 JumpSlam）

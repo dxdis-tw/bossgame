@@ -220,6 +220,7 @@ MonoBehaviour:
   maxHealth: 300
   phase2HealthThreshold: 150
   firePoint: {fileID: 5613465844180826403}
+  firePointOffset: {x: 0.66, y: 0.42}
   bulletSpeed: 9
   bulletDamage: 15
   slashRange: 2.2
