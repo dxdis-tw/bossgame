@@ -6,11 +6,11 @@ using UnityEngine.UI;
 /// <summary>Plays the victory dance on the live arena floor using unscaled time.</summary>
 public sealed class VictoryCutscene : MonoBehaviour
 {
-    const int Columns = 12, Rows = 7;
+    const int Columns = 12, Rows = 10;
     const int FramesPerSecond = 48, PageCount = 4;
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
-    const float PullbackDuration = .45f;
+    const float PushInDuration = .9f, PullbackDuration = .65f;
     readonly List<Renderer> hidden = new List<Renderer>();
     Sprite[] frames;
     SpriteRenderer dancer;
@@ -151,7 +151,7 @@ public sealed class VictoryCutscene : MonoBehaviour
     {
         dancer.sprite = frames[Mathf.Min((int)(t * FramesPerSecond), frames.Length - 1)];
         transform.position = Vector3.Lerp(startFeet, floorFeet, Mathf.SmoothStep(0, 1, t / .45f));
-        float zoom = Mathf.SmoothStep(0, 1, t / .65f) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
+        float zoom = Mathf.SmoothStep(0, 1, t / PushInDuration) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
         shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
         shot.transform.position = Vector3.Lerp(originalCamera, closeCamera, zoom);
         var tint = hint.color;
