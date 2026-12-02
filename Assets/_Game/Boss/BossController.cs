@@ -208,25 +208,14 @@ public class BossController : MonoBehaviour, IDamageable
     [Tooltip("跳砍第 1 格（蹲）握刀的手的位置：紅光在還在蹲的時候閃，就閃在這裡（12-01 量的）")]
     [SerializeField] private Vector2 jumpCrouchHandOffset = new Vector2(-0.03f, -0.28f);
 
-    // C 的刀砍動畫（Boss_Slash，每格 1/12 秒）各格的用途：突進斬、近身快斬用
-    private const int SlashWindupFrame = 3;  // 蓄力，拳頭在前
-    private const int SlashRaisedFrame = 4;  // 刀舉過頭
-    private const int SlashFollowThroughFrame = 7;  // 砍完、刀還伸在前面：沒被彈開時收招停在這格（第 8 格彎腰縮成一團，很像受擊硬直，不用）
-    private const float SlashFrameTime = 1f / 12f;
-
-    // 跳砍動畫（Boss_JumpSlam，12-01 用 ChatGPT 生的 8 格，見 Boss/PROMPTS.md）各格的用途
-    private const int JumpCrouchFrame = 1;    // 蹲低準備跳
-    private const int JumpTakeoffFrame = 2;   // 蹬地起跳
-    private const int JumpRisingFrame = 3;    // 空中、刀往上舉
-    private const int JumpAirFrame = 4;       // 跳到最高、刀舉過頭（一閃在這格握刀的手上）
-    private const int JumpSwingFrame = 5;     // 開始往下揮
-    private const int JumpChopFrame = 6;      // 往下劈、直的刀光
-    private const int JumpImpactFrame = 7;    // 落地、刀砍進地面
-    private const int JumpRecoverFrame = 8;   // 起身、把刀拔出來
-    private const float JumpSwingLead = 0.08f;  // 往下砸之前幾秒先換成第 5 格（舉刀蓄勢）
+    // One-based pose indices in the 24 FPS attack clips.
+    private const int ShootAim = 7, ShootKick = 9, ShootRest = 19;
+    private const int SlashWindup = 5, SlashBeforeHit = 8, SlashImpact = 9, SlashFollowThrough = 13, SlashRest = 19;
+    private const int JumpCrouch = 3, JumpRise = 4, JumpApex = 9, JumpSwing = 11, JumpChop = 13, JumpImpact = 15, JumpRest = 19;
+    private const float JumpSwingLead = .08f;
 
     private BossAnimatorController animationDriver;
-    private Coroutine shotPose;
+    private Coroutine attackPose;
     private Transform player;
     private BossState currentState;
     private Rigidbody2D body;
@@ -292,7 +281,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         currentState = nextState;
         StopAllCoroutines();
-        shotPose = null;
+        attackPose = null;
         CleanupTelegraphs();
         LandOnGround();
         if (animationDriver != null) animationDriver.PlayState(nextState);
@@ -432,50 +421,53 @@ public class BossController : MonoBehaviour, IDamageable
 
     // ───────────── 遠程招式 ─────────────
 
-    // These poses run alongside the existing bullet timers. Changing state cancels them with the attack.
-    private IEnumerator AimPose()
+    // Sample poses against scaled game time. Hit-stop also pauses the artwork.
+    // This coroutine only changes sprites. Shot, movement and damage timers run independently.
+    private IEnumerator PoseFrames(string clip, int first, int last, float duration)
     {
-        animationDriver.HoldFrame("Shoot", 1);
-        yield return new WaitForSeconds(.055f);
-        animationDriver.HoldFrame("Shoot", 2);
-        yield return new WaitForSeconds(.075f);
-        animationDriver.HoldFrame("Shoot", 3);
-        yield return new WaitForSeconds(.055f);
-        animationDriver.HoldFrame("Shoot", 4); // Palm extended: wait for the gameplay firing event.
+        float start = Time.time;
+        int shown = -1;
+        while (true)
+        {
+            float progress = duration > 0f ? Mathf.Clamp01((Time.time - start) / duration) : 1f;
+            int frame = Mathf.RoundToInt(Mathf.Lerp(first, last, progress));
+            if (frame != shown)
+            {
+                animationDriver.HoldFrame(clip, frame);
+                shown = frame;
+            }
+            if (progress >= 1f) yield break;
+            yield return null;
+        }
     }
 
     private IEnumerator RecoilPose(bool last)
     {
-        animationDriver.HoldFrame("Shoot", 5);
-        yield return new WaitForSeconds(.05f); // Shoulder and knees absorb the kick.
-        animationDriver.HoldFrame("Shoot", 6); // Chest returns before the trailing scarf settles.
-        yield return new WaitForSeconds(last ? .085f : .055f);
-        if (!last) { animationDriver.HoldFrame("Shoot", 4); yield break; }
-        animationDriver.HoldFrame("Shoot", 7);
-        yield return new WaitForSeconds(.075f);
-        for (int frame = 8; frame <= 10; frame++)
+        // Render recoil on the firing tick, even when a burst interrupts the aim.
+        animationDriver.HoldFrame("Shoot", ShootKick);
+        if (last)
         {
-            animationDriver.HoldFrame("Shoot", frame);
-            yield return new WaitForSeconds(SlashFrameTime);
+            yield return PoseFrames("Shoot", ShootKick, ShootRest, .39f);
+            animationDriver.PlayClip("Idle");
         }
-        animationDriver.PlayClip("Idle");
+        else yield return PoseFrames("Shoot", ShootKick, ShootAim, .105f);
     }
 
-    private void SetShotPose(IEnumerator pose)
+    private void SetPose(IEnumerator pose)
     {
         if (animationDriver == null) return;
-        if (shotPose != null) StopCoroutine(shotPose);
-        shotPose = StartCoroutine(pose);
+        if (attackPose != null) StopCoroutine(attackPose);
+        attackPose = StartCoroutine(pose);
     }
 
     /// <summary>扇形彈（一階段 3 發、二階段 5 發）。出招前轉向玩家，之後往面向的方向射（見 BulletAim）。</summary>
     private IEnumerator SpreadRoutine(int count, float spread, float parryChance, float recovery)
     {
         FacePlayer();
-        SetShotPose(AimPose());
+        SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
         yield return new WaitForSeconds(shootWindup);
         ShootSpreadBullets(count, spread, parryChance);
-        SetShotPose(RecoilPose(true));
+        SetPose(RecoilPose(true));
         yield return new WaitForSeconds(recovery);
         TransitionToState(BossState.Idle);
     }
@@ -515,7 +507,7 @@ public class BossController : MonoBehaviour, IDamageable
             yield return null;
         }
 
-        SetShotPose(AimPose());
+        SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
         t = 0f;
         while (t < snipeLockTime)
         {
@@ -529,7 +521,7 @@ public class BossController : MonoBehaviour, IDamageable
         CleanupTelegraphs();
 
         BossBullet bullet = Fire(aim * snipeBulletSpeed, snipeDamage, snipeCanBeParried);
-        SetShotPose(RecoilPose(true));
+        SetPose(RecoilPose(true));
         if (bullet != null) bullet.transform.localScale = Vector3.one * snipeBulletScale;
 
         yield return new WaitForSeconds(snipeRecovery);
@@ -540,12 +532,12 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator BurstRoutine()
     {
         FacePlayer();
-        SetShotPose(AimPose());
+        SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
         yield return new WaitForSeconds(shootWindup);
         for (int i = 0; i < burstCount; i++)
         {
             Fire(BulletAim() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
-            SetShotPose(RecoilPose(i == burstCount - 1));
+            SetPose(RecoilPose(i == burstCount - 1));
             if (i < burstCount - 1) yield return new WaitForSeconds(burstInterval);
         }
         yield return new WaitForSeconds(burstRecovery);
@@ -576,12 +568,12 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator UltimateAttackRoutine()
     {
         FacePlayer();
-        SetShotPose(AimPose());
+        SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
         yield return new WaitForSeconds(shootWindup);
         for (int wave = 0; wave < 3; wave++)
         {
             ShootSpreadBullets(5, 60f, 0.3f);
-            SetShotPose(RecoilPose(wave == 2));
+            SetPose(RecoilPose(wave == 2));
             yield return new WaitForSeconds(0.4f);
         }
         yield return new WaitForSeconds(1.6f);
@@ -593,11 +585,11 @@ public class BossController : MonoBehaviour, IDamageable
     // 三招刀砍的時間表都是：先決定「什麼時候砍到」（hitTime），一閃固定在那之前 parryCueLead 秒，
     // 所以「看到一閃就按彈刀」三招都對得上。
 
-    /// <summary>突進斬：蓄力姿勢＋地上框 → 手上一閃 → 衝到玩家面前 → 揮刀 → 收招（停在刀還伸在前面那格，見 SlashRecovery）。</summary>
+    /// <summary>突進斬：蓄力姿勢＋地上框 → 手上一閃 → 衝到玩家面前 → 揮刀 → 收刀回到待機。</summary>
     private IEnumerator DashSlashRoutine()
     {
         FacePlayer();
-        HoldSlashFrame(SlashWindupFrame);
+        SetPose(PoseFrames("Slash", 1, SlashWindup, Mathf.Min(.16f, slashTelegraph)));
         Vector2 from = transform.position;
         float targetX = player != null ? player.position.x - facing * slashStopDistance : from.x;
         // 不要往反方向退，也不要超過牆
@@ -618,8 +610,7 @@ public class BossController : MonoBehaviour, IDamageable
             yield return null;
         }
 
-        float swingStart = Time.time;
-        PlaySlashFrom(SlashWindupFrame);  // 衝刺時：第 3、4 格 → 衝到時大約是第 5 格（刀光）
+        SetPose(PoseFrames("Slash", SlashWindup, SlashBeforeHit, hitTime - Time.time));
         yield return MoveOverTime(from, to, slashDashDuration, 0f);
         while (Time.time < hitTime)
         {
@@ -627,59 +618,55 @@ public class BossController : MonoBehaviour, IDamageable
             yield return null;
         }
         CleanupTelegraphs();
+        SetPose(PoseFrames("Slash", SlashImpact, SlashImpact, 0f));
         SlashHitAt(new Vector2(targetX + facing * slashReach, groundY), slashHitRadius, slashDamage, slashCanBeParried);
         if (currentState != BossState.Phase2SlashAttack) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return SlashRecovery(swingStart, SlashWindupFrame, slashRecovery);
+        yield return SlashRecovery(slashRecovery);
         TransitionToState(BossState.Idle);
     }
 
-    /// <summary>近身快斬：蓄力姿勢 → 手上一閃 → 舉刀、原地砍一刀（不衝刺）→ 收招（停在刀還伸在前面那格，見 SlashRecovery）。</summary>
+    /// <summary>近身快斬：蓄力姿勢 → 手上一閃 → 舉刀、原地砍一刀（不衝刺）→ 收刀回到待機。</summary>
     private IEnumerator QuickSlashRoutine()
     {
         FacePlayer();
-        HoldSlashFrame(SlashWindupFrame);
-        const float swingToHit = SlashFrameTime + 0.02f;  // 第 4 格（刀舉過頭）播完、第 5 格（刀光）剛出現時砍到
+        SetPose(PoseFrames("Slash", 1, SlashWindup, Mathf.Min(.16f, quickSlashTelegraph)));
+        const float swingToHit = 1f / 12f + .02f;  // Original lead from the end of the tell to contact.
         float hitTime = Time.time + Mathf.Max(quickSlashTelegraph + swingToHit, parryCueLead);
         StartCoroutine(ParryCueAt(hitTime - parryCueLead, windupHandOffset, slashCanBeParried));
         while (Time.time < hitTime - swingToHit) yield return null;
 
-        float swingStart = Time.time;
-        PlaySlashFrom(SlashRaisedFrame);
+        SetPose(PoseFrames("Slash", SlashWindup, SlashBeforeHit, hitTime - Time.time));
         while (Time.time < hitTime) yield return null;
         Vector2 here = new Vector2(transform.position.x, groundY);
+        SetPose(PoseFrames("Slash", SlashImpact, SlashImpact, 0f));
         SlashHitAt(here + Vector2.right * (facing * quickSlashReach), quickSlashRadius, quickSlashDamage, slashCanBeParried);
         if (currentState != BossState.QuickSlash) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return SlashRecovery(swingStart, SlashRaisedFrame, quickSlashRecovery);
+        yield return SlashRecovery(quickSlashRecovery);
         CleanupTelegraphs();
         TransitionToState(BossState.Idle);
     }
 
-    /// <summary>
-    /// 突進斬、近身快斬沒被彈開時的收招：刀砍動畫播到第 7 格（砍完、刀還伸在前面）就停在那格，recovery 秒後結束。
-    /// 不播第 8 格：那格彎腰縮成一團，跟受擊硬直的圖很像，看起來像 Boss 被打到
-    /// （12-01 使用者：沒彈反成功就不要用受擊動畫）。被彈開時才播硬直（受擊）動畫，見 OnSlashParried。
-    /// swingStart = 呼叫 PlaySlashFrom(fromFrame) 的時間。
-    /// </summary>
-    private IEnumerator SlashRecovery(float swingStart, int fromFrame, float recovery)
+    private IEnumerator SlashRecovery(float duration)
     {
-        float end = Time.time + recovery;
-        // PlayFrom 從 fromFrame 的正中間開始播、每格 1/12 秒 → 第 7 格在 (6.5 − fromFrame) 格的時間之後出現
-        float holdAt = swingStart + (SlashFollowThroughFrame - 0.5f - fromFrame) * SlashFrameTime;
-        while (Time.time < holdAt && Time.time < end) yield return null;
-        HoldSlashFrame(SlashFollowThroughFrame);
+        float start = Time.time;
+        float end = start + duration;
+        float followThrough = Mathf.Min(1f / 6f, duration * .4f);
+        SetPose(PoseFrames("Slash", SlashImpact, SlashFollowThrough, followThrough));
+        while (Time.time < start + followThrough) yield return null;
+        SetPose(PoseFrames("Slash", SlashFollowThrough, SlashRest, end - Time.time));
         while (Time.time < end) yield return null;
     }
 
     /// <summary>
-    /// 跳砍（12-01 新動畫 Boss_JumpSlam，8 格）：蹲 → 跳到玩家頭上 → 在空中跟著玩家 → 停住、手上一閃 →
+    /// 跳砍（Boss_JumpSlam）：蹲 → 跳到玩家頭上 → 在空中跟著玩家 → 停住、手上一閃 →
     /// 舉刀蓄勢 → 往下劈（直的刀光）→ 落地刀砍進地面＋衝擊波 → 起身拔刀。
     /// </summary>
     private IEnumerator JumpSlamRoutine()
     {
         FacePlayer();
-        HoldJumpFrame(JumpCrouchFrame);
+        SetPose(PoseFrames("JumpSlam", 1, JumpCrouch, Mathf.Min(.12f, jumpCrouchTime)));
         float startX = transform.position.x;
         float apexY = groundY + jumpHeight;
         float x = startX;
@@ -694,6 +681,7 @@ public class BossController : MonoBehaviour, IDamageable
         float cueTime = hitTime - parryCueLead;
         StartCoroutine(ParryCueAt(cueTime, cueTime < takeoffTime ? jumpCrouchHandOffset : jumpHandOffset, jumpSlamCanBeParried));
 
+        // 此處的圖號對應原畫 PNG 檔名。補幀後的剪輯位置由上方常數指定。
         // 1. 蹲（第 1 格）：地上的框已經跟著玩家
         float t = 0f;
         while (t < jumpCrouchTime)
@@ -708,18 +696,14 @@ public class BossController : MonoBehaviour, IDamageable
         // 2. 起跳：往上衝到玩家頭上，x 一路追著玩家（第 2 格蹬地 → 第 3 格刀往上舉 → 第 4 格刀舉過頭）。
         //    空中不跟也不停的時候（預設），快到頂點就換成開始揮刀（第 5 格），一到頂點直接往下劈
         bool straightDown = jumpTrackTime + jumpLockTime < 0.01f;
-        bool swung = false;
-        HoldJumpFrame(JumpTakeoffFrame);
-        int riseFrame = JumpTakeoffFrame;
+        bool swung = straightDown;
+        SetPose(PoseFrames("JumpSlam", JumpRise, straightDown ? JumpSwing : JumpApex, jumpRiseTime));
         t = 0f;
         while (t < jumpRiseTime)
         {
             yield return new WaitForFixedUpdate();
             t += Time.fixedDeltaTime;
             float k = Mathf.Clamp01(t / jumpRiseTime);
-            int frame = k < 0.3f ? JumpTakeoffFrame : (k < 0.6f ? JumpRisingFrame : (straightDown && k >= 0.85f ? JumpSwingFrame : JumpAirFrame));
-            if (frame != riseFrame) { riseFrame = frame; HoldJumpFrame(frame); }
-            if (frame == JumpSwingFrame) swung = true;
             // 一路往上衝：到頂點時還有一半的速度，不會像減速停住（以前是越接近頂點越慢、到頂點速度 0）
             float ease = k * (1.3f - 0.3f * k);
             targetX = ClampX(PlayerX(targetX));
@@ -731,7 +715,7 @@ public class BossController : MonoBehaviour, IDamageable
         }
 
         // 3. 在頭上跟著玩家（第 4 格刀舉過頭；jumpTrackTime 0 = 不跟，預設不跟）
-        if (jumpTrackTime > 0f) { HoldJumpFrame(JumpAirFrame); swung = false; }
+        if (jumpTrackTime > 0f) { SetPose(PoseFrames("JumpSlam", JumpApex, JumpApex, 0f)); swung = false; }
         t = 0f;
         while (t < jumpTrackTime)
         {
@@ -750,14 +734,14 @@ public class BossController : MonoBehaviour, IDamageable
             if (!swung && Time.time >= hitTime - jumpDropTime - JumpSwingLead)
             {
                 swung = true;
-                HoldJumpFrame(JumpSwingFrame);
+                SetPose(PoseFrames("JumpSlam", JumpApex, JumpSwing, hitTime - jumpDropTime - Time.time));
             }
             UpdateGroundMark(mark, cueTime, jumpSlamCanBeParried);
             yield return null;
         }
 
         // 5. 往下劈（第 6 格，直的刀光）
-        HoldJumpFrame(JumpChopFrame);
+        SetPose(PoseFrames("JumpSlam", JumpSwing + 1, JumpChop + 1, jumpDropTime));
         t = 0f;
         while (t < jumpDropTime)
         {
@@ -773,13 +757,13 @@ public class BossController : MonoBehaviour, IDamageable
 
         // 6. 落地：刀砍進地面（第 7 格）＋判定、鏡頭震動、衝擊波 → 起身拔刀（第 8 格）
         CleanupTelegraphs();
-        HoldJumpFrame(JumpImpactFrame);
+        SetPose(PoseFrames("JumpSlam", JumpImpact, JumpImpact, 0f));
         CameraShake.Shake(jumpSlamShake);
         StartCoroutine(SlamShockwave(x));
         SlashHitAt(new Vector2(x, groundY), jumpSlamRadius, jumpSlamDamage, jumpSlamCanBeParried);
 
         yield return new WaitForSeconds(jumpImpactHold);
-        HoldJumpFrame(JumpRecoverFrame);
+        SetPose(PoseFrames("JumpSlam", JumpImpact, JumpRest, jumpSlamRecovery - jumpImpactHold));
         yield return new WaitForSeconds(Mathf.Max(0f, jumpSlamRecovery - jumpImpactHold));
         TransitionToState(BossState.Idle);
     }
@@ -811,21 +795,6 @@ public class BossController : MonoBehaviour, IDamageable
             slashSource.Owner = this;
         }
         return slashSource;
-    }
-
-    private void HoldSlashFrame(int frame)
-    {
-        if (animationDriver != null) animationDriver.HoldFrame("Slash", frame);
-    }
-
-    private void PlaySlashFrom(int frame)
-    {
-        if (animationDriver != null) animationDriver.PlayFrom("Slash", frame);
-    }
-
-    private void HoldJumpFrame(int frame)
-    {
-        if (animationDriver != null) animationDriver.HoldFrame("JumpSlam", frame);
     }
 
     // ───────────── 子彈 ─────────────

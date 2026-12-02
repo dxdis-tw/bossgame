@@ -3,8 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Animator))]
 public class BossAnimatorController : MonoBehaviour
 {
-    // C 的動畫每秒 12 格（BossPrefabBuilder 建的）
-    private const float FramesPerSecond = 12f;
+    private RuntimeAnimatorController cachedController;
+    private AnimationClip cachedClip;
 
     private Animator animator;
     private void Awake() { animator = GetComponent<Animator>(); }
@@ -40,7 +40,7 @@ public class BossAnimatorController : MonoBehaviour
         animator.Play(clip, 0, 0f);
     }
 
-    /// <summary>停在某段動畫的第幾格（從 1 開始數），例如 HoldFrame("Slash", 4) = 刀舉過頭。</summary>
+    /// <summary>停在某段動畫的第幾格（從 1 開始數）。</summary>
     public void HoldFrame(string clip, int frame)
     {
         if (!Ready()) return;
@@ -66,15 +66,16 @@ public class BossAnimatorController : MonoBehaviour
     /// <summary>第 frame 格的正規化時間（0～1）。取那一格的正中間，避免剛好落在兩格交界。</summary>
     private float FrameTime(string clip, int frame)
     {
-        float length = ClipLength(clip);
-        if (length <= 0f) return 0f;
-        return Mathf.Clamp01((frame - 0.5f) / FramesPerSecond / length);
-    }
-
-    private float ClipLength(string clip)
-    {
-        foreach (AnimationClip c in animator.runtimeAnimatorController.animationClips)
-            if (c != null && c.name == "Boss_" + clip) return c.length;
-        return 0f;
+        var controller = animator.runtimeAnimatorController;
+        string clipName = "Boss_" + clip;
+        if (controller != cachedController || cachedClip == null || cachedClip.name != clipName)
+        {
+            cachedController = controller;
+            cachedClip = null;
+            foreach (var candidate in controller.animationClips)
+                if (candidate != null && candidate.name == clipName) { cachedClip = candidate; break; }
+        }
+        if (cachedClip == null || cachedClip.length <= 0f) return 0f;
+        return Mathf.Clamp01((frame - .5f) / (cachedClip.frameRate * cachedClip.length));
     }
 }
