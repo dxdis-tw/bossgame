@@ -31,7 +31,7 @@ public sealed class GameFlowController : MonoBehaviour
     [Range(.05f, 1f)] public float victorySlowMotionScale = .3f;
     [Tooltip("慢動作花多久回到正常速度（真實秒數）")]
     public float victorySlowMotionTime = .6f;
-    [Tooltip("Boss 倒下後，鏡頭推近場上的女劍客，播放四秒勝利舞。可按鍵、滑鼠或手把跳過。")]
+    [Tooltip("Boss 倒下後，鏡頭推近場上的女劍客，播放七秒勝利舞。可按鍵、滑鼠或手把跳過。")]
     public bool playVictoryCutscene = true;
 
     public GameFlowState State { get; private set; } = GameFlowState.Title;
@@ -268,6 +268,7 @@ public sealed class GameFlowController : MonoBehaviour
         IsWinning = true;
         ClearBossProjectiles();
         StateChanged?.Invoke();   // HUD 收起暫停鈕、音樂淡出
+        var dancePages = playVictoryCutscene ? VictoryCutscene.LoadAtlases() : null;
         bool hadBoss = activeBoss != null;
         float start = Time.unscaledTime;
         while (true)
@@ -282,12 +283,14 @@ public sealed class GameFlowController : MonoBehaviour
             yield return null;
         }
 
-        if (playVictoryCutscene)
+        if (playVictoryCutscene && dancePages != null)
         {
             SuspendStage();
             Time.timeScale = 0f;
+            foreach (var page in dancePages)
+                if (!page.isDone) yield return page;
             var hud = FindAnyObjectByType<GameHud>();
-            activeCutscene = VictoryCutscene.Play(ActiveStage, hud != null ? hud.titleOptionFont : null);
+            activeCutscene = VictoryCutscene.Play(ActiveStage, hud != null ? hud.titleOptionFont : null, dancePages);
             if (activeCutscene != null)
             {
                 IsPlayingVictoryCutscene = true;

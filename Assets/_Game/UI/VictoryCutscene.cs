@@ -6,8 +6,11 @@ using UnityEngine.UI;
 /// <summary>Plays the victory dance on the live arena floor using unscaled time.</summary>
 public sealed class VictoryCutscene : MonoBehaviour
 {
-    const int Columns = 12, Rows = 8, FramesPerSecond = 24;
-    const float Duration = Columns * Rows / (float)FramesPerSecond;
+    const int Columns = 12, Rows = 7;
+    const int FramesPerSecond = 48, PageCount = 4;
+    const int FramesPerPage = Columns * Rows;
+    const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
+    const float PullbackDuration = .45f;
     readonly List<Renderer> hidden = new List<Renderer>();
     Sprite[] frames;
     SpriteRenderer dancer;
@@ -19,19 +22,31 @@ public sealed class VictoryCutscene : MonoBehaviour
     AudioSource music;
     public bool IsFinished { get; private set; }
 
-    public static VictoryCutscene Play(GameObject stage, Font font)
+    // Begin loading all pages during the boss death animation so no frame boundary waits for disk.
+    public static ResourceRequest[] LoadAtlases()
+    {
+        var pages = new ResourceRequest[PageCount];
+        for (int i = 0; i < pages.Length; i++)
+        {
+            string suffix = i == 0 ? "" : (i + 1).ToString();
+            pages[i] = Resources.LoadAsync<Texture2D>("Cutscenes/WandererVictory" + suffix);
+        }
+        return pages;
+    }
+
+    public static VictoryCutscene Play(GameObject stage, Font font, ResourceRequest[] pages)
     {
         var actor = stage != null ? stage.GetComponentInChildren<PlayerAnimator>() : null;
         var camera = Camera.main;
         if (actor == null || actor.visual == null || camera == null || !camera.orthographic) return null;
-        var atlas = Resources.Load<Texture2D>("Cutscenes/WandererVictory");
-        if (atlas == null) return null;
+        foreach (var page in pages)
+            if (!(page.asset is Texture2D)) return null;
         var take = new GameObject("Victory Cutscene").AddComponent<VictoryCutscene>();
-        take.Begin(actor, camera, atlas, font);
+        take.Begin(actor, camera, pages, font);
         return take;
     }
 
-    void Begin(PlayerAnimator actor, Camera camera, Texture2D atlas, Font font)
+    void Begin(PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
     {
         shot = camera;
         shake = shot.GetComponent<CameraShake>();
@@ -70,14 +85,18 @@ public sealed class VictoryCutscene : MonoBehaviour
         dancer.sortingLayerID = source.sortingLayerID;
         dancer.sortingOrder = source.sortingOrder;
         // Common foot pivot and drawing scale keep weight shifts and bent knees intact.
-        int w = atlas.width / Columns, h = atlas.height / Rows;
-        frames = new Sprite[Columns * Rows];
+        frames = new Sprite[PageCount * FramesPerPage];
         var pivot = new Vector2(.5f, 8f / 352f);
-        float pixelsPerUnit = h * (326f / 352f) / height;
-        for (int i = 0; i < frames.Length; i++)
+        for (int page = 0; page < pages.Length; page++)
         {
-            var rect = new Rect(i % Columns * w, (Rows - 1 - i / Columns) * h, w, h);
-            frames[i] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            var atlas = (Texture2D)pages[page].asset;
+            int w = atlas.width / Columns, h = atlas.height / Rows;
+            float pixelsPerUnit = h * (326f / 352f) / height;
+            for (int cell = 0; cell < FramesPerPage; cell++)
+            {
+                var rect = new Rect(cell % Columns * w, (Rows - 1 - cell / Columns) * h, w, h);
+                frames[page * FramesPerPage + cell] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
         }
         dancer.sprite = frames[0];
         transform.position = startFeet;
@@ -125,9 +144,14 @@ public sealed class VictoryCutscene : MonoBehaviour
         if (IsFinished) return;
         float t = Time.unscaledTime - startTime;
         if (shot == null || t >= Duration || (t >= .4f && SkipPressed())) { Finish(); return; }
+        Sample(t);
+    }
+
+    void Sample(float t)
+    {
         dancer.sprite = frames[Mathf.Min((int)(t * FramesPerSecond), frames.Length - 1)];
         transform.position = Vector3.Lerp(startFeet, floorFeet, Mathf.SmoothStep(0, 1, t / .45f));
-        float zoom = Mathf.SmoothStep(0, 1, t / .65f) * (1f - Mathf.SmoothStep(0, 1, (t - 3.55f) / .45f));
+        float zoom = Mathf.SmoothStep(0, 1, t / .65f) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
         shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
         shot.transform.position = Vector3.Lerp(originalCamera, closeCamera, zoom);
         var tint = hint.color;
