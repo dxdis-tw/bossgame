@@ -404,6 +404,12 @@ public static class DIntegrationTools
             hud.titleOptionFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Game/UI/Fonts/Spectral-Regular.ttf");
             hud.titleSword = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/UI/Art/Title/PrinterSword.png");
             hud.titleFlame = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/UI/Art/Title/BrazierFlame.png");
+            const string duelMenus = "Assets/_Game/UI/Art/DuelMenus/";
+            hud.pauseLamp = AssetDatabase.LoadAssetAtPath<Texture2D>(duelMenus + "Lamp.png");
+            hud.victoryOlive = AssetDatabase.LoadAssetAtPath<Texture2D>(duelMenus + "OliveBranch.png");
+            hud.defeatBlade = AssetDatabase.LoadAssetAtPath<Texture2D>(duelMenus + "BrokenBlade.png");
+            if (hud.pauseLamp == null || hud.victoryOlive == null || hud.defeatBlade == null)
+                throw new InvalidOperationException("Duel menu artwork missing.");
             if (hud.titleLettering == null || hud.titleOptionFont == null || hud.titleSword == null || hud.titleFlame == null)
                 throw new InvalidOperationException("Opening menu artwork or fonts missing.");
             if (hud.backdrop == null || hud.displayFont == null || hud.bodyFont == null)

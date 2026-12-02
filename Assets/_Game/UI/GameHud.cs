@@ -20,8 +20,12 @@ public sealed class GameHud : MonoBehaviour
     public Font titleOptionFont;
     public Texture2D titleSword;
     public Texture2D titleFlame;
+    [Header("Duel menus")]
+    public Texture2D pauseLamp;
+    public Texture2D victoryOlive;
+    public Texture2D defeatBlade;
     [Header("Combat")]
-    [Tooltip("透明的黑鐵劍與月桂徽記；用於血條及勝敗介面")]
+    [Tooltip("透明的黑鐵劍與月桂徽記；用於戰鬥血條")]
     public Texture2D duelSeal;
     [Tooltip("顯示於 Boss 血條及登場提示的名稱")]
     public string bossDisplayName = "THE ADVERSARY";
@@ -54,7 +58,9 @@ public sealed class GameHud : MonoBehaviour
     RectTransform canvas, movementHint, gateArrow;
     Canvas rootCanvas;
     GameObject titlePanel, pausePanel, resultPanel, hud, testPanel, bossHud;
-    Text bossPhase, resultTitle, resultSubtitle, resultEyebrow, gatePrompt;
+    Text bossPhase, resultTitle, gatePrompt;
+    RawImage victoryPrint, defeatPrint;
+    Image resultVeil;
     Text criticalText, announcementTitle, announcementDetail, combatNotice;
     readonly Image[] phaseMarks = new Image[2];
     Button pauseButton, startButton, resumeButton, retryButton;
@@ -363,7 +369,7 @@ public sealed class GameHud : MonoBehaviour
         titlePanel.SetActive(state == GameFlowState.Title);
         pausePanel.SetActive(state == GameFlowState.Paused);
         resultPanel.SetActive(state == GameFlowState.Victory || state == GameFlowState.Defeat);
-        hud.SetActive(state != GameFlowState.Title);
+        hud.SetActive(state == GameFlowState.Corridor || state == GameFlowState.Battle);
         // Boss 剛倒下、勝利視窗還沒出來時（IsWinning）不能暫停，也收起測試工具
         bool fighting = state == GameFlowState.Battle && !flow.IsWinning;
         pauseButton.gameObject.SetActive(state == GameFlowState.Corridor || fighting);
@@ -372,12 +378,15 @@ public sealed class GameHud : MonoBehaviour
         bossHud.SetActive(hasEncounter);
         if (testToggle != null) testToggle.gameObject.SetActive(fighting);
         if (testPanel != null) testPanel.SetActive(fighting && showTestControls);
-        bool victory = state == GameFlowState.Victory;
-        resultTitle.text = victory ? "DUEL WON" : "DEFEATED";
-        resultTitle.color = victory ? Gold : Red;
-        resultEyebrow.text = victory ? "T H E   A D V E R S A R Y   F A L L S" : "T H E   A R E N A   R E M A I N S";
-        resultEyebrow.color = victory ? Gold : Red;
-        resultSubtitle.text = victory ? "The final opening was yours." : "Study the strike. Return to the duel.";
+        if (ResultVisible && state != lastState)
+        {
+            bool won = state == GameFlowState.Victory;
+            resultTitle.text = won ? "Victory" : "Defeat";
+            resultTitle.color = won ? new Color32(239, 222, 168, 255) : new Color32(236, 167, 142, 255);
+            resultVeil.color = won ? new Color32(17, 26, 20, 202) : new Color32(30, 17, 20, 213);
+            if (victoryPrint != null) victoryPrint.gameObject.SetActive(won);
+            if (defeatPrint != null) defeatPrint.gameObject.SetActive(!won);
+        }
         RefreshMeters();
         if (state != lastState)
         {
@@ -600,25 +609,42 @@ public sealed class GameHud : MonoBehaviour
             }
         gatePrompt.gameObject.SetActive(false);
 
-        pausePanel = FullPanel("Pause Menu", new Color(.025f, .04f, .045f, .88f));
-        var pause = FramedCard(pausePanel.transform, "Pause Card", Vector2.zero, new Vector2(720, 650));
-        Seal(pause, "Duel Seal", new Vector2(0, 214), 108, Color.white);
-        Label(pause, "Eyebrow", "T H E   D U E L   I S   S U S P E N D E D", 17, Gold, new Vector2(0, 120), new Vector2(620, 32), TextAnchor.MiddleCenter);
-        Heading(pause, "Heading", "PAUSED", 82, Paper, new Vector2(0, 40), new Vector2(660, 100), TextAnchor.MiddleCenter);
-        Ornament(pause, -23, Gold);
-        resumeButton = MakeButton(pause, "Resume", "RESUME DUEL", new Vector2(0, -98), new Vector2(440, 64), flow.TogglePause, true);
-        MakeButton(pause, "Back", "BACK TO TITLE", new Vector2(0, -181), new Vector2(440, 54), flow.ReturnToTitle);
-        Label(pause, "Shortcut", "ESC / START   TO RETURN", 17, Muted, new Vector2(0, -263), new Vector2(600, 30), TextAnchor.MiddleCenter);
+        pausePanel = FullPanel("Pause Menu", new Color32(13, 19, 19, 95));
+        Gradient(pausePanel.transform, "Lamplight Shade", new Color32(15, 19, 18, 249), new Color32(15, 19, 18, 20), true);
+        var pause = Rect(pausePanel.transform, "Menu", Vector2.zero, Vector2.zero);
+        pause.anchorMin = pause.anchorMax = new Vector2(.13f, .5f);
+        TitlePrint(pause, "Oil Lamp", pauseLamp, new Vector2(98, 159), 200f);
+        MenuHeading(pause, "Paused", 94, new Vector2(300, 43));
+        resumeButton = TitleOption(pause, "Resume", "Resume duel", -80, flow.TogglePause);
+        var leavePause = TitleOption(pause, "Back", "Return to title", -150, flow.ReturnToTitle);
+        LinkMenuOptions(resumeButton, leavePause);
 
-        resultPanel = FullPanel("Result Menu", new Color(.025f, .04f, .045f, .9f));
-        var result = FramedCard(resultPanel.transform, "Result Card", Vector2.zero, new Vector2(1080, 720));
-        Seal(result, "Duel Seal", new Vector2(0, 235), 145, Color.white);
-        resultEyebrow = Label(result, "Eyebrow", "", 18, Gold, new Vector2(0, 124), new Vector2(950, 36), TextAnchor.MiddleCenter);
-        resultTitle = Heading(result, "Heading", "DUEL WON", 98, Gold, new Vector2(0, 40), new Vector2(1000, 122), TextAnchor.MiddleCenter);
-        Ornament(result, -42, Gold);
-        resultSubtitle = Label(result, "Hint", "", 25, Muted, new Vector2(0, -86), new Vector2(900, 40), TextAnchor.MiddleCenter);
-        retryButton = MakeButton(result, "Retry", "FIGHT AGAIN", new Vector2(0, -170), new Vector2(440, 64), flow.RetryBattle, true);
-        MakeButton(result, "Back", "BACK TO TITLE", new Vector2(0, -253), new Vector2(440, 54), flow.ReturnToTitle);
+        resultPanel = FullPanel("Result Menu", Ink);
+        resultVeil = resultPanel.GetComponent<Image>();
+        Gradient(resultPanel.transform, "Arena Shade", new Color32(12, 16, 17, 194), new Color32(12, 16, 17, 60), true);
+        var result = Rect(resultPanel.transform, "Menu", new Vector2(-483, 0), Vector2.zero);
+        resultTitle = MenuHeading(result, "", 112, new Vector2(300, 88));
+        Box(result, "Rule", new Color32(199, 182, 143, 125), new Vector2(76, 3), new Vector2(152, 2));
+        retryButton = TitleOption(result, "Retry", "Fight again", -80, flow.RetryBattle);
+        var leaveResult = TitleOption(result, "Back", "Return to title", -150, flow.ReturnToTitle);
+        LinkMenuOptions(retryButton, leaveResult);
+        victoryPrint = TitlePrint(resultPanel.transform, "Olive Branch", victoryOlive, new Vector2(250, 24), 402f);
+        defeatPrint = TitlePrint(resultPanel.transform, "Broken Blade", defeatBlade, new Vector2(250, 0), 476f);
+    }
+
+    Text MenuHeading(Transform parent, string value, int size, Vector2 position)
+    {
+        var heading = Label(parent, "Heading", value, size, Paper, position, new Vector2(600, 204));
+        heading.font = titleLettering != null ? titleLettering : displayFont;
+        return heading;
+    }
+
+    static void LinkMenuOptions(Button first, Button second)
+    {
+        var navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnDown = second, selectOnUp = second };
+        first.navigation = navigation;
+        navigation.selectOnDown = navigation.selectOnUp = first;
+        second.navigation = navigation;
     }
 
     void BuildTestControls()
