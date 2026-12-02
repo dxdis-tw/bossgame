@@ -31,7 +31,7 @@ public sealed class GameFlowController : MonoBehaviour
     [Range(.05f, 1f)] public float victorySlowMotionScale = .3f;
     [Tooltip("慢動作花多久回到正常速度（真實秒數）")]
     public float victorySlowMotionTime = .6f;
-    [Tooltip("Boss 倒下的演出之後，播主角的勝利舞（Art/Resources/Cutscenes/victory_dance.mp4，約 5.6 秒、有音樂，可按任意鍵跳過）再跳出勝利視窗。沒有影片檔就直接跳出")]
+    [Tooltip("Boss 倒下後，鏡頭推近場上的女劍客，播放四秒勝利舞。可按鍵、滑鼠或手把跳過。")]
     public bool playVictoryCutscene = true;
 
     public GameFlowState State { get; private set; } = GameFlowState.Title;
@@ -282,20 +282,20 @@ public sealed class GameFlowController : MonoBehaviour
             yield return null;
         }
 
-        // 勝利舞（影片）：戰鬥整個停住（跟暫停一樣），影片播完或被跳過才跳出勝利視窗
-        var clip = playVictoryCutscene ? VictoryCutscene.LoadClip() : null;
-        if (clip != null)
+        if (playVictoryCutscene)
         {
             SuspendStage();
             Time.timeScale = 0f;
-            IsPlayingVictoryCutscene = true;
-            StateChanged?.Invoke();   // HUD、SoundManager 更新（影片自帶音樂）
-            bool finished = false;
             var hud = FindAnyObjectByType<GameHud>();
-            activeCutscene = VictoryCutscene.Play(clip, hud != null ? hud.bodyFont : null, () => finished = true);
-            while (!finished) yield return null;
-            activeCutscene = null;
-            IsPlayingVictoryCutscene = false;
+            activeCutscene = VictoryCutscene.Play(ActiveStage, hud != null ? hud.titleOptionFont : null);
+            if (activeCutscene != null)
+            {
+                IsPlayingVictoryCutscene = true;
+                StateChanged?.Invoke();
+                while (activeCutscene != null && !activeCutscene.IsFinished) yield return null;
+                activeCutscene = null;
+                IsPlayingVictoryCutscene = false;
+            }
         }
         IsWinning = false;
         SetState(GameFlowState.Victory);
@@ -304,7 +304,7 @@ public sealed class GameFlowController : MonoBehaviour
     void StopCutscene()
     {
         IsPlayingVictoryCutscene = false;
-        if (activeCutscene != null) Destroy(activeCutscene.gameObject);
+        if (activeCutscene != null) activeCutscene.Finish();
         activeCutscene = null;
     }
 

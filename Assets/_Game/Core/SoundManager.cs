@@ -189,7 +189,7 @@ public sealed class SoundManager : MonoBehaviour
                 PlayMusic(MenuMusic);
                 break;
             case GameFlowState.Battle:
-                // Boss 剛倒下、勝利舞播放中（影片自帶音樂）：先把戰鬥音樂淡掉；勝利視窗出來時才響勝利音效
+                // Boss 剛倒下、勝利舞播放中（舞步有獨立配樂）：先把戰鬥音樂淡掉；勝利視窗出來時才響勝利音效
                 if (flow.IsWinning) PlayMusic(null);
                 else PlayMusic(GameEvents.BossPhase >= 2 && Load(BattleMusicPhase2) != null ? BattleMusicPhase2 : BattleMusic);
                 break;

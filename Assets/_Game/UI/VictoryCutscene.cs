@@ -1,113 +1,138 @@
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using UnityEngine.Video;
 
-/// <summary>
-/// 勝利舞：Boss 倒下後全螢幕播放主角跳舞的影片（含音樂），播完（或玩家按任意鍵跳過）才呼叫 onFinished。
-/// 影片放在 Art/Resources/Cutscenes/victory_dance.mp4；沒有這個檔案時 GameFlowController 直接跳出勝利視窗。
-/// 影片是使用者用 AI 影片工具生的（12-01），D 用 Art/Cutscenes~/prepare_ai_video.sh 裁成 16:9、調音量、轉成 Unity 友善的編碼。
-/// 由 D 的 GameFlowController 在 Boss 倒下的演出之後呼叫，不用放進場景。
-/// </summary>
+/// <summary>Plays the victory dance on the live arena floor using unscaled time.</summary>
 public sealed class VictoryCutscene : MonoBehaviour
 {
-    public const string ResourcePath = "Cutscenes/victory_dance";
-    const float SkipAfter = .4f;            // 剛開始的這段時間不接受跳過，避免打倒 Boss 的那一下順便按掉
-
-    VideoPlayer player;
-    RenderTexture texture;
+    const int Columns = 12, Rows = 8, FramesPerSecond = 24;
+    const float Duration = Columns * Rows / (float)FramesPerSecond;
+    readonly List<Renderer> hidden = new List<Renderer>();
+    Sprite[] frames;
+    SpriteRenderer dancer;
+    Camera shot;
+    CameraShake shake;
+    Vector3 originalCamera, closeCamera, startFeet, floorFeet;
+    float originalSize, closeSize, startTime;
     Text hint;
-    Action finished;
-    float startTime;
-    float timeout;
-    bool done;
+    AudioSource music;
+    public bool IsFinished { get; private set; }
 
-    public static VideoClip LoadClip() => Resources.Load<VideoClip>(ResourcePath);
-
-    /// <summary>開始播放。回傳的物件播完會自己刪掉。</summary>
-    public static VictoryCutscene Play(VideoClip clip, Font font, Action onFinished)
+    public static VictoryCutscene Play(GameObject stage, Font font)
     {
-        var go = new GameObject("Victory Cutscene", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        var cutscene = go.AddComponent<VictoryCutscene>();
-        cutscene.Build(clip, font, onFinished);
-        return cutscene;
+        var actor = stage != null ? stage.GetComponentInChildren<PlayerAnimator>() : null;
+        var camera = Camera.main;
+        if (actor == null || actor.visual == null || camera == null || !camera.orthographic) return null;
+        var atlas = Resources.Load<Texture2D>("Cutscenes/WandererVictory");
+        if (atlas == null) return null;
+        var take = new GameObject("Victory Cutscene").AddComponent<VictoryCutscene>();
+        take.Begin(actor, camera, atlas, font);
+        return take;
     }
 
-    void Build(VideoClip clip, Font font, Action onFinished)
+    void Begin(PlayerAnimator actor, Camera camera, Texture2D atlas, Font font)
     {
-        finished = onFinished;
+        shot = camera;
+        shake = shot.GetComponent<CameraShake>();
+        if (shake != null && shake.enabled) shake.enabled = false;
+        else shake = null;
+        originalCamera = shot.transform.position;
+        originalSize = shot.orthographicSize;
+
+        var source = actor.visual;
+        var body = actor.GetComponent<Collider2D>();
+        startFeet = new Vector3(actor.transform.position.x, body != null ? body.bounds.min.y : source.bounds.min.y, source.transform.position.z);
+        floorFeet = startFeet;
+        // An arrow can win mid-jump. Land the dancer on the nearest solid surface.
+        foreach (var hit in Physics2D.RaycastAll(startFeet + Vector3.up * .08f, Vector2.down, originalSize * 2f))
+        {
+            if (hit.collider.isTrigger || hit.normal.y < .65f || hit.collider.transform.IsChildOf(actor.transform)) continue;
+            if (hit.rigidbody != null && hit.rigidbody.bodyType != RigidbodyType2D.Static) continue;
+            floorFeet.y = hit.point.y;
+            break;
+        }
+        float height = actor.idleSprite != null ? actor.idleSprite.bounds.size.y * Mathf.Abs(actor.transform.lossyScale.y) : source.bounds.size.y;
+        height = Mathf.Max(.1f, height);
+        closeSize = Mathf.Min(originalSize, height * 1.03f);
+        float margin = (originalSize - closeSize) * shot.aspect;
+        closeCamera = new Vector3(Mathf.Clamp(floorFeet.x, originalCamera.x - margin, originalCamera.x + margin),
+            floorFeet.y + height * .53f, originalCamera.z);
+
+        foreach (var item in actor.GetComponentsInChildren<Renderer>(true))
+        {
+            if (item.forceRenderingOff) continue;
+            hidden.Add(item);
+            item.forceRenderingOff = true;
+        }
+        dancer = gameObject.AddComponent<SpriteRenderer>();
+        dancer.sharedMaterial = source.sharedMaterial;
+        dancer.sortingLayerID = source.sortingLayerID;
+        dancer.sortingOrder = source.sortingOrder;
+        // Common foot pivot and drawing scale keep weight shifts and bent knees intact.
+        int w = atlas.width / Columns, h = atlas.height / Rows;
+        frames = new Sprite[Columns * Rows];
+        var pivot = new Vector2(.5f, 8f / 352f);
+        float pixelsPerUnit = h * (326f / 352f) / height;
+        for (int i = 0; i < frames.Length; i++)
+        {
+            var rect = new Rect(i % Columns * w, (Rows - 1 - i / Columns) * h, w, h);
+            frames[i] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        }
+        dancer.sprite = frames[0];
+        transform.position = startFeet;
+        BuildHint(font);
+        var beat = Resources.Load<AudioClip>("Cutscenes/VictoryGroove");
+        if (beat != null)
+        {
+            music = gameObject.AddComponent<AudioSource>();
+            music.playOnAwake = false;
+            music.clip = beat;
+            music.volume = SoundManager.MusicVolume;
+            music.Play();
+        }
         startTime = Time.unscaledTime;
-        // 影片壞掉、播不出來時也不會卡住：最多等影片長度再多 3 秒
-        timeout = (float)clip.length + 3f;
-
-        var canvas = GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 100;              // 蓋在 HUD（0）上面
-        var scaler = GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        scaler.referenceResolution = new Vector2(1600, 900);
-
-        // 黑底：影片還沒出第一格、或螢幕不是 16:9 時露出來的地方
-        var back = NewChild("Black", transform).AddComponent<Image>();
-        back.color = Color.black;
-        Stretch(back.rectTransform);
-
-        texture = new RenderTexture((int)clip.width, (int)clip.height, 0) { name = "Victory Cutscene" };
-        var screen = NewChild("Video", transform).AddComponent<RawImage>();
-        screen.texture = texture;
-        Stretch(screen.rectTransform);
-        var fitter = screen.gameObject.AddComponent<AspectRatioFitter>();
-        fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-        fitter.aspectRatio = clip.height > 0 ? (float)clip.width / clip.height : 16f / 9f;
-
-        hint = NewChild("Skip Hint", transform).AddComponent<Text>();
-        hint.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        hint.text = "PRESS ANY KEY TO SKIP";
-        hint.fontSize = 18;
-        hint.alignment = TextAnchor.LowerRight;
-        hint.color = new Color(.8f, .67f, .41f, 0f);
-        var rect = hint.rectTransform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
-        rect.anchoredPosition = new Vector2(-28f, 20f);
-        rect.sizeDelta = new Vector2(420f, 40f);
-
-        player = gameObject.AddComponent<VideoPlayer>();
-        player.playOnAwake = false;
-        player.source = VideoSource.VideoClip;
-        player.clip = clip;
-        player.isLooping = false;
-        player.renderMode = VideoRenderMode.RenderTexture;
-        player.targetTexture = texture;
-        // 影片自帶跳舞音樂（舞步跟拍子對齊）；音量跟玩家的音樂音量設定
-        player.audioOutputMode = VideoAudioOutputMode.Direct;
-        if (clip.audioTrackCount > 0)
-        {
-            player.controlledAudioTrackCount = 1;
-            player.EnableAudioTrack(0, true);
-            player.SetDirectAudioVolume(0, SoundManager.Exists ? SoundManager.MusicVolume : 1f);
-        }
-        player.timeUpdateMode = VideoTimeUpdateMode.DSPTime;    // 跟著音效時鐘走（遊戲時間暫停也照播、音畫不會跑掉）
-        player.skipOnDrop = true;
-        player.loopPointReached += _ => Finish();
-        player.errorReceived += (_, message) => { Debug.LogWarning("[VictoryCutscene] 影片播放失敗：" + message); Finish(); };
-        player.prepareCompleted += p => p.Play();
-        player.Prepare();
     }
 
-    void Update()
+    void BuildHint(Font font)
     {
-        if (done) return;
-        float elapsed = Time.unscaledTime - startTime;
-        if (hint != null)
-        {
-            var c = hint.color;
-            c.a = .75f * Mathf.Clamp01((elapsed - 1f) / .6f);
-            hint.color = c;
-        }
-        if (elapsed >= timeout) { Finish(); return; }
-        if (elapsed >= SkipAfter && SkipPressed()) Finish();
+        var overlay = new GameObject("Skip", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        overlay.transform.SetParent(transform, false);
+        var canvas = overlay.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var scaler = overlay.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1600, 900);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        var label = new GameObject("Skip Hint", typeof(RectTransform), typeof(Text));
+        label.transform.SetParent(overlay.transform, false);
+        hint = label.GetComponent<Text>();
+        hint.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        hint.text = "Press any key to skip";
+        hint.fontSize = 22;
+        hint.alignment = TextAnchor.LowerRight;
+        hint.raycastTarget = false;
+        hint.color = new Color(.86f, .81f, .69f, 0);
+        var rect = hint.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.right;
+        rect.anchoredPosition = new Vector2(-32f, 22f);
+        rect.sizeDelta = new Vector2(360, 50);
+    }
+
+    void LateUpdate()
+    {
+        if (IsFinished) return;
+        float t = Time.unscaledTime - startTime;
+        if (shot == null || t >= Duration || (t >= .4f && SkipPressed())) { Finish(); return; }
+        dancer.sprite = frames[Mathf.Min((int)(t * FramesPerSecond), frames.Length - 1)];
+        transform.position = Vector3.Lerp(startFeet, floorFeet, Mathf.SmoothStep(0, 1, t / .45f));
+        float zoom = Mathf.SmoothStep(0, 1, t / .65f) * (1f - Mathf.SmoothStep(0, 1, (t - 3.55f) / .45f));
+        shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
+        shot.transform.position = Vector3.Lerp(originalCamera, closeCamera, zoom);
+        var tint = hint.color;
+        tint.a = .78f * Mathf.Clamp01((t - .85f) / .35f);
+        hint.color = tint;
     }
 
     static bool SkipPressed()
@@ -121,36 +146,24 @@ public sealed class VictoryCutscene : MonoBehaviour
             pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame);
     }
 
-    /// <summary>立刻結束（播完、跳過、回標題時都會走這裡）。</summary>
     public void Finish()
     {
-        if (done) return;
-        done = true;
-        var callback = finished;
-        finished = null;
+        Restore();
         Destroy(gameObject);
-        callback?.Invoke();
     }
 
-    void OnDestroy()
+    void Restore()
     {
-        if (player != null) player.Stop();
-        if (texture != null) { texture.Release(); Destroy(texture); }
-        // 被外部刪掉（例如回標題）時也要通知，GameFlowController 才不會一直等
-        if (!done) { done = true; finished?.Invoke(); finished = null; }
+        if (IsFinished) return;
+        IsFinished = true;
+        if (shot != null) { shot.orthographicSize = originalSize; shot.transform.position = originalCamera; }
+        if (shake != null) shake.enabled = true;
+        foreach (var item in hidden) if (item != null) item.forceRenderingOff = false;
+        if (dancer != null) dancer.enabled = false;
+        if (hint != null) hint.enabled = false;
+        if (music != null) music.Stop();
+        if (frames != null) foreach (var frame in frames) if (frame != null) Destroy(frame);
     }
 
-    static GameObject NewChild(string name, Transform parent)
-    {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return go;
-    }
-
-    static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
+    void OnDestroy() => Restore();
 }

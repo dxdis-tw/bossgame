@@ -369,7 +369,7 @@ public sealed class GameHud : MonoBehaviour
         titlePanel.SetActive(state == GameFlowState.Title);
         pausePanel.SetActive(state == GameFlowState.Paused);
         resultPanel.SetActive(state == GameFlowState.Victory || state == GameFlowState.Defeat);
-        hud.SetActive(state == GameFlowState.Corridor || state == GameFlowState.Battle);
+        hud.SetActive(state == GameFlowState.Corridor || (state == GameFlowState.Battle && !flow.IsPlayingVictoryCutscene));
         // Boss 剛倒下、勝利視窗還沒出來時（IsWinning）不能暫停，也收起測試工具
         bool fighting = state == GameFlowState.Battle && !flow.IsWinning;
         pauseButton.gameObject.SetActive(state == GameFlowState.Corridor || fighting);
