@@ -43,6 +43,7 @@ public class BossBullet : MonoBehaviour, IParryable
     private GameObject owner;
     private GameObject ignoreTarget;
     private BossController ownerBoss;
+    internal bool BelongsToBoss(BossController boss) => ownerBoss == boss;
 
     private SpriteRenderer glowRenderer;
 

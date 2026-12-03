@@ -1,0 +1,147 @@
+#if PHASE_TWO_TRIAL
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Unity.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+internal sealed class PhaseTwoTrialProbe : MonoBehaviour
+{
+    string dir;
+    GameFlowController flow;
+    BossController boss;
+    PlayerHealth hp;
+    Camera cam;
+    List<string> checks=new List<string>();
+    bool failed;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot()
+    {
+        var args=Environment.GetCommandLineArgs();
+        int i=Array.IndexOf(args,"-record-duel");
+        if(i<0 || i+1>=args.Length) return;
+        var probe=new GameObject("Duel regression").AddComponent<PhaseTwoTrialProbe>();
+        probe.dir=args[i+1];
+        Time.captureFramerate=48;
+    }
+    void Check(bool ok,string label)
+    {
+        checks.Add((ok?"PASS ":"FAIL ")+label);
+        failed|=!ok;
+        File.WriteAllLines(Path.Combine(dir,"checks.txt"),checks);
+    }
+    void Place(float x)
+    {
+        var rb=hp.GetComponent<Rigidbody2D>();
+        rb.position=new Vector2(x,rb.position.y);rb.linearVelocity=Vector2.zero;
+        hp.transform.position=rb.position;Physics2D.SyncTransforms();
+    }
+    IEnumerator Start()
+    {
+        Application.runInBackground=true;
+        InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+        CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        Directory.CreateDirectory(dir);
+        while(!(flow=FindAnyObjectByType<GameFlowController>())||!flow.ActiveBoss)yield return null;
+        boss=flow.ActiveBoss.GetComponent<BossController>();
+        hp=flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
+        cam=Camera.main;
+        // Keep test capture at game speed and isolate damage timing from hit-stop.
+        var feedback=flow.GetComponent<HitFeedback>();if(feedback){feedback.hitStop=false;feedback.rumble=false;}
+        yield return null;yield return null;
+        var blade=GameObject.Find("Oath blade").GetComponent<SpriteRenderer>();
+        Vector3 planted=blade.transform.position;float startX=boss.transform.position.x;
+        Check(!boss.DuelSwordDrawn && blade.enabled && GameEvents.BossPhase==1,"blade visible and planted in phase one");
+        var ft=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
+        var tex=new Texture2D(960,540,TextureFormat.RGB24,false);
+        bool audio=AudioRenderer.Start();
+        int channels=(int)AudioSettings.speakerMode==1?1:2;
+        int count=0,phaseEvents=0;bool walked=false,staticBlade=true,opening=false,echo=false,snap=false;
+        bool fixedScar=true;Vector3 scarPosition=Vector3.zero;float scarWidth=0;
+        float beforeEcho=0;float snapT=-1;
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp"};
+        Action<int> phase=n=>{if(n==2)phaseEvents++;};
+        GameEvents.BossPhaseChanged+=phase;
+        var endFrame=new WaitForEndOfFrame();
+        bool fan=false;
+        using(var frames=File.Create(Path.Combine(dir,"arena.rgb")))
+        using(var sound=new BinaryWriter(File.Create(Path.Combine(dir,"game.f32"))))
+        {
+            while(count<580)
+            {
+                yield return endFrame;
+                if(GameEvents.BossPhase==1 && FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length>=3)fan=true;
+                if(!boss.DuelSwordDrawn) {
+                    staticBlade&=Vector3.Distance(blade.transform.position,planted)<.015f;
+                    if(GameEvents.BossPhase==2 && Mathf.Abs(boss.transform.position.x-startX)>.3f)walked=true;
+                }
+                var scar=GameObject.Find("Duel Fixed scar");
+                var tell=GameObject.Find("Duel Tell");
+                if(boss.DuelSwordDrawn && tell && !opening)opening=true;
+                if(scar) {
+                    if(!echo){echo=true;scarPosition=scar.transform.position;scarWidth=scar.transform.localScale.x;beforeEcho=hp.CurrentHealth;}
+                    fixedScar&=Vector3.Distance(scar.transform.position,scarPosition)<.01f && Mathf.Abs(scar.transform.localScale.x-scarWidth)<.01f;
+                    if(!snap && hp.CurrentHealth<beforeEcho-.1f){snap=true;snapT=Time.time;}
+                }
+                var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
+                var sv=cam.WorldToViewportPoint(planted);
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1}"));
+                RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
+                var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
+                var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
+                if(audio){int samples=AudioRenderer.GetSampleCountForCaptureFrame()*channels;if(samples>0){using(var buffer=new NativeArray<float>(samples,Allocator.Temp)){if(AudioRenderer.Render(buffer)){var fs=buffer.ToArray();var bytes=new byte[fs.Length*sizeof(float)];Buffer.BlockCopy(fs,0,bytes,0,bytes.Length);sound.Write(bytes);}}}}
+                count++;
+                if(snap && Time.time-snapT>.44f)break;
+                yield return null;
+            }
+        }
+        if(audio)AudioRenderer.Stop();
+        RenderTexture.ReleaseTemporary(ft);Destroy(tex);
+        File.WriteAllLines(Path.Combine(dir,"frames.csv"),times);
+        File.WriteAllText(Path.Combine(dir,"audio.txt"),AudioSettings.outputSampleRate+" "+channels);
+        GameEvents.BossPhaseChanged-=phase;
+        Check(fan,"original phase-one fan fires");
+        Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");
+        Check(opening&&echo&&fixedScar&&snap,"opening then fixed echo; stationary player takes echo damage");
+        Check(Mathf.Abs(beforeEcho-hp.CurrentHealth-18)<.1f,"echo deals exactly 18 damage");
+        // Leave the old mark after it appears and let the snap finish.
+        hp.Heal(100);Place(boss.transform.position.x-1.25f);boss.ForceAttack(BossState.DuelAftercut);
+        // The previous scar was scheduled for Destroy on interrupt. Wait for the new attack.
+        yield return null; yield return null;
+        float until=Time.time+3;
+        while(!GameObject.Find("Duel Fixed scar") && Time.time<until)yield return null;
+        var active=GameObject.Find("Duel Fixed scar");
+        bool sawNewScar = active != null;
+        if(active) {
+            float center=active.transform.position.x;
+            float clear=active.transform.localScale.x*.5f+1.5f;
+            Place(center + (center>0 ? -clear : clear));
+        }
+        float safe=hp.CurrentHealth;
+        yield return new WaitForSeconds(1.05f);
+        Check(sawNewScar && Mathf.Approximately(safe,hp.CurrentHealth),"stepping off the fixed track avoids the second cut ("+safe+" -> "+hp.CurrentHealth+")");
+        // Trigger a real player parry, so the weapon notifies BossSlashAttack through IParryable.
+        hp.Heal(100);
+        boss.ForceAttack(BossState.DuelAftercut);
+        var signal=GameObject.Find("Duel Tell");
+        if(signal){float sign=hp.transform.position.x>=boss.transform.position.x?1:-1;Place(boss.transform.position.x+sign*1.05f);}
+        yield return new WaitForSeconds(.27f);
+        var mouse=InputSystem.AddDevice<Mouse>("DuelTestMouse");
+        InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right));yield return null;
+        InputSystem.QueueStateEvent(mouse,new MouseState());yield return new WaitForSeconds(.25f);
+        Check(blade.enabled && boss.GetComponent<SpriteRenderer>().sprite.name.StartsWith("Boss_Stagger") && !GameObject.Find("Duel Fixed scar"),"parrying the live sword staggers the boss and cancels the echo");
+        InputSystem.RemoveDevice(mouse);
+        flow.ReturnToTitle();yield return null;yield return null;
+        Check(!GameObject.Find("Oath blade")&&!GameObject.Find("Duel Fixed scar"),"leaving the arena cleans blade and marks");
+        File.AppendAllText(Path.Combine(dir,"checks.txt"),failed?"FAILED":"ALL PASS");
+        Application.Quit(failed?1:0);
+    }
+}
+#endif

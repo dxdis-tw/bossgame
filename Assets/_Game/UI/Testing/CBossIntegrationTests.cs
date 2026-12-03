@@ -83,8 +83,9 @@ public static class CBossIntegrationTests
         Check(hud.EncounterAnnouncementText == "PHASE II", "C phase event reaches the HUD announcement");
         GameEvents.BossPhaseChanged -= onPhase;
         ClearBullets();
-        yield return new WaitForSeconds(2.1f);
-        Check(UnityEngine.Object.FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length == 5, "Phase two fires five actual C bullets");
+        float deadline = Time.time + 5f;
+        while (!boss.DuelSwordDrawn && Time.time < deadline) yield return null;
+        Check(boss.DuelSwordDrawn && UnityEngine.Object.FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length == 0, "Phase two equips the planted blade");
         ClearBullets();
         boss.StopAllCoroutines();
         yield return null;

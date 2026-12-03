@@ -1,0 +1,574 @@
+fileFormatVersion: 2
+guid: 6711fed4216249549a03e7d77d75e523
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6378424778801229642
+    second: DuelPoses_0
+  - first:
+      213: -3481945821289534043
+    second: DuelPoses_1
+  - first:
+      213: -3926434972279270270
+    second: DuelPoses_2
+  - first:
+      213: 7759424815979844657
+    second: DuelPoses_3
+  - first:
+      213: -5221927484377094523
+    second: DuelPoses_4
+  - first:
+      213: 7019801793387170535
+    second: DuelPoses_5
+  - first:
+      213: -3567040074954637027
+    second: DuelPoses_6
+  - first:
+      213: 2901842942028534593
+    second: DuelPoses_7
+  - first:
+      213: 1764444521084450447
+    second: DuelPoses_8
+  - first:
+      213: -3213610793664691241
+    second: DuelPoses_9
+  - first:
+      213: 7303729431199572143
+    second: DuelPoses_10
+  - first:
+      213: 2755860286049201307
+    second: DuelPoses_11
+  - first:
+      213: -9039916305334463864
+    second: DuelPoses_12
+  - first:
+      213: 1311787085190546770
+    second: DuelPoses_13
+  - first:
+      213: 9152240061284094585
+    second: DuelPoses_14
+  - first:
+      213: 7765034018479902441
+    second: DuelPoses_15
+  - first:
+      213: 3061177174035346168
+    second: DuelPoses_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DuelPoses_0
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 798
+        width: 138
+        height: 172
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b0d00145784b77a0800000000000000
+      internalID: -6378424778801229642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_1
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 798
+        width: 138
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ada1e249b4adafc0800000000000000
+      internalID: -3481945821289534043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_2
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 798
+        width: 148
+        height: 171
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2849f9322308289c0800000000000000
+      internalID: -3926434972279270270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_3
+      rect:
+        serializedVersion: 2
+        x: 797
+        y: 798
+        width: 163
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13454d942c30fab60800000000000000
+      internalID: 7759424815979844657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_4
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 540
+        width: 139
+        height: 176
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 586aad2be9cf787b0800000000000000
+      internalID: -5221927484377094523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_5
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 540
+        width: 201
+        height: 152
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ea0e70e9885b6160800000000000000
+      internalID: 7019801793387170535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_6
+      rect:
+        serializedVersion: 2
+        x: 541
+        y: 540
+        width: 177
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d110fb863f35f7ec0800000000000000
+      internalID: -3567040074954637027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_7
+      rect:
+        serializedVersion: 2
+        x: 798
+        y: 540
+        width: 172
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 143d599f7ca654820800000000000000
+      internalID: 2901842942028534593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_8
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 285
+        width: 161
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f867f1981f09c7810800000000000000
+      internalID: 1764444521084450447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_9
+      rect:
+        serializedVersion: 2
+        x: 285
+        y: 285
+        width: 159
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d341457206f663d0800000000000000
+      internalID: -3213610793664691241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_10
+      rect:
+        serializedVersion: 2
+        x: 542
+        y: 284
+        width: 156
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa0673a883f0c5560800000000000000
+      internalID: 7303729431199572143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_11
+      rect:
+        serializedVersion: 2
+        x: 773
+        y: 335
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9ca1983458ce3620800000000000000
+      internalID: 2755860286049201307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_12
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 325
+        width: 16
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 882174d0404cb8280800000000000000
+      internalID: -9039916305334463864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_13
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 284
+        width: 176
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2554ab16767643210800000000000000
+      internalID: 1311787085190546770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 29
+        width: 198
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97210f758d9430f70800000000000000
+      internalID: 9152240061284094585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_15
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 28
+        width: 207
+        height: 165
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ee81548c41f2cb60800000000000000
+      internalID: 7765034018479902441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DuelPoses_16
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 28
+        width: 174
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f239e4cb6c7b7a20800000000000000
+      internalID: 3061177174035346168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DuelPoses_0: -6378424778801229642
+      DuelPoses_1: -3481945821289534043
+      DuelPoses_10: 7303729431199572143
+      DuelPoses_11: 2755860286049201307
+      DuelPoses_12: -9039916305334463864
+      DuelPoses_13: 1311787085190546770
+      DuelPoses_14: 9152240061284094585
+      DuelPoses_15: 7765034018479902441
+      DuelPoses_16: 3061177174035346168
+      DuelPoses_2: -3926434972279270270
+      DuelPoses_3: 7759424815979844657
+      DuelPoses_4: -5221927484377094523
+      DuelPoses_5: 7019801793387170535
+      DuelPoses_6: -3567040074954637027
+      DuelPoses_7: 2901842942028534593
+      DuelPoses_8: 1764444521084450447
+      DuelPoses_9: -3213610793664691241
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
