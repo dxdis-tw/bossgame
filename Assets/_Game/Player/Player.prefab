@@ -272,8 +272,9 @@ MonoBehaviour:
   dashSpeed: 20
   dashDuration: 0.15
   invincibleDuration: 0.2
-  cooldown: 0.5
-  maxAirDashes: 1
+  cooldown: 0
+  maxAirDashes: -1
+  dashBuffer: 0.15
 --- !u!114 &357768560111539191
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -171,7 +171,23 @@ public class PlayerController : MonoBehaviour
     {
         if (MoveInput > 0.01f) FacingDirection = 1;
         else if (MoveInput < -0.01f) FacingDirection = -1;
+        ApplyFacing();
+    }
 
+    /// <summary>
+    /// 直接轉向（1 = 右、-1 = 左），移動被鎖住時也會轉。
+    /// PlayerDash 用：連續衝刺時整段都鎖住移動，往反方向接著衝時要讓角色跟著轉身
+    /// </summary>
+    public void Face(int direction)
+    {
+        if (direction == 0) return;
+        FacingDirection = direction > 0 ? 1 : -1;
+        ApplyFacing();
+    }
+
+    /// <summary>用根物件的縮放翻轉角色</summary>
+    void ApplyFacing()
+    {
         Vector3 scale = transform.localScale;
         scale.x = Mathf.Abs(scale.x) * FacingDirection;
         transform.localScale = scale;
