@@ -171,6 +171,14 @@ MonoBehaviour:
         m_Groups:
         m_Action: UchigatanaUltimate
         m_Flags: 0
+      - m_Name:
+        m_Id: 130c8aa7-4970-4a57-ab41-e623437004fd
+        m_Path: <Gamepad>/rightTrigger
+        m_Interactions:
+        m_Processors:
+        m_Groups:
+        m_Action: UchigatanaUltimate
+        m_Flags: 0
       m_Flags: 0
       m_Priority: 0
     ultimateChargeRequired: 100

@@ -43,6 +43,12 @@ public class PlayerController : MonoBehaviour
     public bool disableImeWhilePlaying = true;
     [Tooltip("另外加的搖桿十字鍵移動（全隊共用的 InputSystem_Actions 裡，移動只有左搖桿）。只用左右，左搖桿沒推的時候才用")]
     public InputAction dpadMoveAction = new InputAction("DpadMove", InputActionType.Value, "<Gamepad>/dpad", expectedControlType: "Vector2");
+    [Tooltip("搖桿回彈保護（12-03 加）：快速把左搖桿往一邊撥再放開，搖桿彈回中間時常會「衝過頭」到另一邊一下下，" +
+             "角色就轉回去了（使用者：面向左時快速往右撥，結果還是面向左）。往一邊推超過一半之後這麼多秒內，" +
+             "反方向的小幅度輸入當作沒推。0 = 關掉")]
+    [Min(0f)] public float stickSnapbackWindow = 0.1f;
+    [Tooltip("搖桿回彈保護：反方向推得比這個幅度小（0～1）才當成回彈。真的要轉身時會推得比這大，不會被擋")]
+    [Range(0f, 1f)] public float stickSnapbackMaxInput = 0.6f;
 
     /// <summary>面向：1 = 右，-1 = 左。武器和衝刺會用到。</summary>
     public int FacingDirection { get; private set; } = 1;
@@ -68,6 +74,11 @@ public class PlayerController : MonoBehaviour
     /// <summary>真的起跳的那一瞬間會發出（包含土狼時間跳、落地前提早按的跳）。動畫用它播起跳動作</summary>
     public event System.Action Jumped;
 
+    /// <summary>【測試用】被當成搖桿回彈、忽略掉的次數（TestAHelper 會寫進 Console）</summary>
+    public int SnapbackIgnoredCount { get; private set; }
+    /// <summary>【測試用】最後一次被忽略的搖桿左右值</summary>
+    public float LastSnapbackInput { get; private set; }
+
     Rigidbody2D rb;
     InputAction moveAction;
     InputAction jumpAction;
@@ -83,6 +94,11 @@ public class PlayerController : MonoBehaviour
     // 左右同時按住時，用「最後按下」的方向
     bool wasLeftHeld, wasRightHeld;
     int lastPressedDirection = 1;
+
+    // 搖桿回彈保護：最後一次推超過一半的方向和時間
+    const float StrongStickInput = 0.5f;
+    float lastStrongDirection;
+    float lastStrongTime = -10f;
 
     void Awake()
     {
@@ -193,7 +209,7 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     float ReadMoveInput()
     {
-        float x = moveAction.ReadValue<Vector2>().x;
+        float x = FilterStickSnapback(moveAction.ReadValue<Vector2>().x);
         // 十字鍵（另外加的）：左搖桿和鍵盤都沒在動的時候才用
         if (Mathf.Abs(x) < 0.01f) x = dpadMoveAction.ReadValue<Vector2>().x;
 
@@ -215,5 +231,29 @@ public class PlayerController : MonoBehaviour
         wasRightHeld = rightHeld;
 
         return leftHeld && rightHeld ? lastPressedDirection : x;
+    }
+
+    /// <summary>
+    /// 搖桿回彈保護（12-03）：快速往一邊撥再放開時，搖桿彈回中間會衝過頭到另一邊一下
+    /// （例：往右撥 → 放開的那一下讀到 -0.3），角色就轉回去了。
+    /// 推超過一半之後 stickSnapbackWindow 秒內、反方向又小於 stickSnapbackMaxInput 的輸入，當作沒推。
+    /// 鍵盤、十字鍵的值永遠是 ±1，不會被擋
+    /// </summary>
+    float FilterStickSnapback(float x)
+    {
+        float now = Time.unscaledTime;   // 用真實時間：D 的頓幀（時間變慢一下）時才不會擋太久
+        if (stickSnapbackWindow > 0f && lastStrongDirection != 0f && x * lastStrongDirection < 0f
+            && now - lastStrongTime < stickSnapbackWindow && Mathf.Abs(x) < stickSnapbackMaxInput)
+        {
+            SnapbackIgnoredCount++;
+            LastSnapbackInput = x;
+            return 0f;
+        }
+        if (Mathf.Abs(x) >= StrongStickInput)
+        {
+            lastStrongDirection = Mathf.Sign(x);
+            lastStrongTime = now;
+        }
+        return x;
     }
 }

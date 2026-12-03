@@ -10,7 +10,8 @@ using UnityEngine.SceneManagement;
 /// 【測試用】只在 Test_A 場景自動出現，不用手動掛，也不會影響 D 的場景和正式遊戲。
 ///   - 左上角顯示血量
 ///   - 死掉時顯示提示，幾秒後自動重來
-///   - 隨時按 R 重新開始
+///   - 隨時按 T 重新開始（12-03 從 R 改成 T：R 是大招鍵）
+///   - 按 U：大招條直接加滿，測弓的大招（R／手把 R2 放）用；左上角顯示大招條（Test_A 沒有 D 的 HUD，12-03 加）
 ///   - 按 B 叫出 C 的 Boss：編輯器裡用 C 的正式 Boss.prefab（有動畫，12-01 改）；找不到時用紅色方塊＋C 的 BossController。
 ///     射擊台會先關掉；左上角顯示 Boss 血量
 ///   - 按 2：Boss 還在一階段時直接扣到剩一半血 → 進二階段（測跳砍、近身快斬、突進斬用，12-01 加）
@@ -19,6 +20,8 @@ using UnityEngine.SceneManagement;
 ///     左上角顯示「被打到了」，看得出有沒有躲掉（測 Boss 招式用，12-01 加）
 ///   - 【手把測試】左上角顯示 Unity 讀到的手把、剛按的手把鍵、彈刀按鍵對應到哪些鍵；
 ///     也寫進 Console（開頭「[手把測試]」，Claude 可以從 Logs/Editor.log 讀）。11-20 查 PS5 手把 L1 不能彈刀時加的
+///   - 搖桿回彈（12-03）：PlayerController 把「快速撥搖桿放開時衝過頭到另一邊」擋掉時，Console 記一筆「[手把測試] 搖桿回彈已忽略」，
+///     左上角也顯示 2 秒
 ///   - 按 △（或鍵盤 Q）收起／拿出弓。Test_A 的角色手上有弓（11-17 用選單放的），拿弓時不能彈刀，
 ///     要測彈刀就先收起弓（11-20 查出 L1 不能彈刀就是因為這個）
 /// </summary>
@@ -49,6 +52,12 @@ public class TestAHelper : MonoBehaviour
     float lastPadTime = -10f;
     bool loggedSetup;
 
+    // 搖桿回彈保護（12-03）：PlayerController 擋掉回彈時記一筆，確認「快速撥搖桿會轉回去」是不是回彈造成的
+    PlayerController controller;
+    int loggedSnapbacks;
+    string lastSnapbackText = "";
+    float lastSnapbackTime = -10f;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoCreate()
     {
@@ -70,11 +79,18 @@ public class TestAHelper : MonoBehaviour
     {
         if (player == null) player = FindAnyObjectByType<PlayerHealth>();
         if (parry == null) parry = FindAnyObjectByType<PlayerParry>();
+        if (controller == null)
+        {
+            controller = FindAnyObjectByType<PlayerController>();
+            if (controller != null) loggedSnapbacks = controller.SnapbackIgnoredCount;  // 重來後是新的玩家，從頭算
+        }
         LogPadSetupOnce();
         ScanPadButtons();
+        LogSnapback();
 
         var keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame) { Restart(); return; }
+        if (keyboard != null && keyboard.tKey.wasPressedThisFrame) { Restart(); return; }   // 12-03 從 R 改成 T（R 是大招鍵）
+        if (keyboard != null && keyboard.uKey.wasPressedThisFrame) FillUltimate();
         if (keyboard != null && keyboard.bKey.wasPressedThisFrame) SpawnBoss();
         if (keyboard != null && keyboard.digit2Key.wasPressedThisFrame) ForcePhaseTwo();
         if (keyboard != null && keyboard.digit3Key.wasPressedThisFrame) ForceJumpSlam();
@@ -168,10 +184,19 @@ public class TestAHelper : MonoBehaviour
         if (boss != null) boss.ForceAttack(BossState.JumpSlam);
     }
 
+    /// <summary>按 U：弓的大招條直接加滿（弓收起來時也可以按，拿出弓就能放）</summary>
+    void FillUltimate()
+    {
+        if (FindBow() == null) return;
+        var ultimate = bow.GetComponent<BowUltimate>();
+        if (ultimate != null) ultimate.DebugFillCharge();
+    }
+
     void Restart()
     {
         deadTimer = 0f;
         player = null;
+        GameEvents.ResetSessionState();   // 大招條、Boss 血量等等歸零（Test_A 沒有 D 的 GameFlow 幫忙清）
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
@@ -186,7 +211,15 @@ public class TestAHelper : MonoBehaviour
         string text = player == null
             ? "找不到玩家"
             : $"血量 {player.CurrentHealth:0} / {player.maxHealth:0}";
-        text += "\nR：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段　3：Boss 馬上跳砍";
+        text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段　3：Boss 馬上跳砍";
+        text += "\nU：大招條加滿　R 或手把 R2：放大招（要拿著弓）";
+        if (GameEvents.UltimateCharge.HasValue)
+        {
+            var meter = GameEvents.UltimateCharge;
+            text += meter.Current >= meter.Maximum
+                ? "\n大招條 READY！按 R 或 R2"
+                : $"\n大招條 {meter.Current:0} / {meter.Maximum:0}";
+        }
         text += godMode ? "\nI：無敵【開】被打到不扣血、不會死" : "\nI：無敵【關】";
         if (godMode && Time.unscaledTime - lastHitTime < 1.5f) text += "\n" + lastHitText;
         if (FindBow() != null)
@@ -198,6 +231,7 @@ public class TestAHelper : MonoBehaviour
         text += "\n\n【手把測試】" + PadSummary();
         text += "\n剛按的手把鍵：" + (Time.unscaledTime - lastPadTime < 3f ? lastPadText : "（按手把的鍵試試）");
         if (parry != null) text += "\n彈刀按鍵對應到：" + ParryControls();
+        if (Time.unscaledTime - lastSnapbackTime < 2f) text += "\n" + lastSnapbackText;
 
         GUI.Label(new Rect(20, 20, Screen.width, Screen.height), text, style);
     }
@@ -272,6 +306,16 @@ public class TestAHelper : MonoBehaviour
             if (mouse.rightButton.wasPressedThisFrame) Debug.Log($"{PadLogTag} 滑鼠 按下 右鍵");
             if (mouse.middleButton.wasPressedThisFrame) Debug.Log($"{PadLogTag} 滑鼠 按下 中鍵");
         }
+    }
+
+    /// <summary>PlayerController 把搖桿回彈擋掉時，寫進 Console（開頭「[手把測試]」）並在左上角顯示一下</summary>
+    void LogSnapback()
+    {
+        if (controller == null || controller.SnapbackIgnoredCount == loggedSnapbacks) return;
+        loggedSnapbacks = controller.SnapbackIgnoredCount;
+        lastSnapbackText = $"搖桿回彈已忽略：讀到左右 {controller.LastSnapbackInput:0.00}（剛剛往另一邊推到底，這一下當作沒推）";
+        lastSnapbackTime = Time.unscaledTime;
+        Debug.Log($"{PadLogTag} {lastSnapbackText}");
     }
 
     BowWeapon FindBow()

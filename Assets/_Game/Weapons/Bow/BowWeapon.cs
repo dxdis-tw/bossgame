@@ -13,8 +13,10 @@ using UnityEngine.InputSystem;
 ///   - 拿弓時不能彈刀（2026-11-11 使用者決定：弓不合理彈刀），右鍵沒反應；換回刀、大劍就恢復
 ///   - 弓不漂浮，只在拉弓時出現：角色換成拉弓圖（弓畫在圖裡），搭在弦上的箭由這支程式畫
 ///
-/// 箭飛出去之後的事（扣血、累積大招、插在地上）在 Arrow.cs。
+/// 箭飛出去之後的事（扣血、插在地上）在 Arrow.cs。
 /// 角色的拉弓圖、後仰、後座力在 Player/PlayerAnimator.cs（IsAiming、AimCharge、PlayShotRecoil）。
+/// 大招「幻想崩壞箭」（12-03 加：鍵盤 R、手把 R2；射中累積大招條）在 BowUltimate.cs，
+/// Awake 時自動加上；數值在下面的「大招」欄位。
 /// </summary>
 public class BowWeapon : MonoBehaviour
 {
@@ -71,8 +73,17 @@ public class BowWeapon : MonoBehaviour
     [Tooltip("放箭後拉弓姿勢再維持幾秒，讓放箭的動作看得出來")]
     public float followThroughTime = 0.12f;
 
+    [Header("大招（12-03 加）")]
+    [Tooltip("弓的大招「幻想崩壞箭」（鍵盤 R、手把 R2）的數值，點左邊的小三角形展開。程式在 BowUltimate.cs")]
+    public BowUltimateSettings ultimate = new BowUltimateSettings();
+
     /// <summary>是否正在拉弓蓄力</summary>
     public bool IsCharging => charging;
+
+    /// <summary>
+    /// 弓的大招施放中（BowUltimate 設定）。這段時間不拉一般的弓，也不會把拉弓姿勢收掉（姿勢由大招控制）
+    /// </summary>
+    public bool UltimateCasting { get; set; }
 
     /// <summary>蓄力程度 0～1</summary>
     public float Charge01 => Mathf.Clamp01(chargeTime / fullChargeTime);
@@ -109,6 +120,9 @@ public class BowWeapon : MonoBehaviour
 
         // 弓只畫在角色的拉弓圖裡：Prefab 原本放弓圖的子物件（Visual）不顯示
         foreach (var r in GetComponentsInChildren<SpriteRenderer>(true)) r.enabled = false;
+
+        // 大招（12-03）：在這裡加上去，就不用改 Bow.prefab（做法跟 B 的 EquippedWeapon 加打刀連擊一樣）
+        if (GetComponent<BowUltimate>() == null) gameObject.AddComponent<BowUltimate>();
     }
 
     void OnEnable()
@@ -134,6 +148,7 @@ public class BowWeapon : MonoBehaviour
     void Update()
     {
         if (controller == null || attackAction == null) return;
+        if (UltimateCasting) return;   // 大招施放中：不拉一般的弓，拉弓姿勢由 BowUltimate 控制
         float dt = Time.deltaTime;
         if (cooldownTimer > 0f) cooldownTimer -= dt;
         if (popTimer > 0f) popTimer -= dt;
@@ -245,6 +260,13 @@ public class BowWeapon : MonoBehaviour
         if (controller != null) controller.SpeedMultiplier = 1f;
         if (animator != null) animator.AimCharge = 0f;
         if (nockedArrow != null) nockedArrow.enabled = false;
+    }
+
+    /// <summary>大招開始時呼叫：取消拉到一半的箭（不射）、收起搭在弦上的箭、收掉一般的拉弓姿勢</summary>
+    public void CancelDrawForUltimate()
+    {
+        StopCharging();
+        EndAim();
     }
 
     /// <summary>角色換回一般姿勢</summary>

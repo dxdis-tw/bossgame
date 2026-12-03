@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 玩家血量。受傷時依序檢查：
-///   1. 衝刺無敵中 → 不受傷
+///   1. 衝刺無敵中、或其他程式要求無敵（ExtraInvincible，弓的大招施放中）→ 不受傷
 ///   2. 彈刀窗口中且攻擊可彈 → 彈刀成功，不受傷
 ///   3. 受傷後的短暫無敵中 → 不受傷
 ///   4. 扣血
@@ -21,6 +21,12 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public float CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
+
+    /// <summary>
+    /// 其他程式要求的無敵（12-03 加，弓的大招施放中用）。true 時跟衝刺無敵一樣：打到不扣血。
+    /// 誰打開誰負責關掉（BowUltimate 在施放結束、被打斷時都會關）
+    /// </summary>
+    public bool ExtraInvincible { get; set; }
 
     PlayerDash dash;
     PlayerParry parry;
@@ -49,6 +55,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (IsDead) return;
 
         if (dash != null && dash.IsInvincible) return;
+        if (ExtraInvincible) return;   // 例如弓的大招施放中
 
         if (parry != null && parry.IsParryWindowActive && info.canBeParried)
         {
