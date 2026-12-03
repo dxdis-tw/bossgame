@@ -6,6 +6,10 @@ public partial class BossController
 {
     DuelSwordRig duel;
     DuelAwakeningFx awakening;
+    DuelThunderTrail thunder;
+    bool chargedReturn;
+    internal int ThunderCut => thunder == null ? 0 : thunder.VisibleCut;
+    internal int ThunderSparks => thunder == null ? 0 : thunder.SparkCount;
     internal DuelAwakeningFx.Beat IntroBeat => awakening == null ? DuelAwakeningFx.Beat.Dormant : awakening.Current;
     internal float DuelTipClearance => duel.Tip.y - (groundY - feetOffset);
     internal bool DuelSwordDrawn => duel != null && duel.InHand;
@@ -20,6 +24,7 @@ public partial class BossController
         float side = maxX - spawn >= 2.8f ? 1f : -1f;
         float plantX = ClampX(spawn + side * 2.8f);
         duel = new DuelSwordRig(spriteRenderer,groundY - feetOffset,plantX);
+        thunder = DuelThunderTrail.Create(spriteRenderer,duel);
         if (duelingStroke == null)
         {
             var tex = Resources.Load<Texture2D>("DuelTrial/CutStroke");
@@ -34,6 +39,7 @@ public partial class BossController
 
     void SyncDuelPresentation(BossState state)
     {
+        if (thunder != null) thunder.Clear();
         if (state != BossState.Phase2Transition && awakening != null)
         {
             awakening.Finish();
@@ -112,6 +118,8 @@ public partial class BossController
     IEnumerator DuelCut(bool echo)
     {
         BossState active = currentState;
+        bool charged = !echo || chargedReturn;
+        chargedReturn = !echo;
         FacePlayer();
         float start = body != null ? body.position.x : transform.position.x;
         float target = PlayerX(start + facing*2f);
@@ -134,7 +142,7 @@ public partial class BossController
             duel.Held(Pose.Guard,facing,Mathf.Lerp(69f,155f,Mathf.SmoothStep(0,1,u)));
             time += Time.deltaTime; yield return null;
         }
-        path.color = new Color(1f,.90f,.62f,.89f);
+        path.color = new Color(1f,.90f,.62f,charged ? .30f : .89f);
         SoundManager.PlayEffect(SoundManager.SwordSwing);
         bool struck = false;
         float previous=start; time=0;
@@ -142,6 +150,8 @@ public partial class BossController
         while (time < dashTime)
         {
             yield return new WaitForFixedUpdate();
+            if (charged && time == 0f)
+                thunder.Begin(end, y, groundY-feetOffset, echo);
             time += Time.fixedDeltaTime;
             float u = Mathf.Clamp01(time/dashTime);
             float x = Mathf.Lerp(start,end,u*(2-u));
@@ -151,6 +161,7 @@ public partial class BossController
             if (currentState != active) yield break;
             previous = x;
         }
+        if (charged) thunder.Land();
         duel.Held(Pose.Lunge,facing,88f);
         if (!echo)
         {

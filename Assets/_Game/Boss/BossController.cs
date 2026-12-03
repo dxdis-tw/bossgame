@@ -1128,6 +1128,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         CleanupTelegraphs();
         duel?.Dispose();
+        if (thunder != null) Destroy(thunder.gameObject);
     }
 
     private void OnDrawGizmosSelected()
