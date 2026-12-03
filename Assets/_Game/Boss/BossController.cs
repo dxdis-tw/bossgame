@@ -21,7 +21,8 @@ public enum BossState
     JumpSlam,
     DuelOpening,
     DuelAftercut,
-    Archfall
+    Archfall,
+    RisingCut
 }
 
 /// <summary>
@@ -259,7 +260,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
     public void TransitionToState(BossState nextState)
     {
-        if (currentState == BossState.Death || (nextState==BossState.Archfall && !DuelSwordDrawn)) return;
+        if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut) && !DuelSwordDrawn)) return;
 
         currentState = nextState;
         StopAllCoroutines();
@@ -272,6 +273,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
         switch (nextState)
         {
+            case BossState.RisingCut: StartCoroutine(RisingCutRoutine()); break;
             case BossState.Archfall: StartCoroutine(ArchfallRoutine()); break;
             case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
             case BossState.DuelAftercut: StartCoroutine(DuelSequence(opening:false)); break;
@@ -787,12 +789,13 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         bool parryable = currentState == BossState.JumpSlam ? jumpSlamCanBeParried : slashCanBeParried;
         if (!parryable || !IsSwordAttack(currentState)) return;
+        if (currentState == BossState.RisingCut) DeflectRisingCut();
         TriggerStagger(slashParryStagger);
     }
 
     private static bool IsSwordAttack(BossState state)
     {
-        return state == BossState.DuelOpening || state == BossState.DuelAftercut || state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
+        return state == BossState.RisingCut || state == BossState.DuelOpening || state == BossState.DuelAftercut || state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
     }
 
     private void HandleDeath()
@@ -963,7 +966,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     /// 可以彈 = 黃光（看到就按彈刀）、不能彈 = 紅光（看到就衝刺躲開）。一招只閃一次。
     /// handOffset 是手相對 Boss 中心的位置（x 往面向那邊），跟著 Boss 移動。
     /// </summary>
-    private IEnumerator HandFlash(Vector2 handOffset, bool parryable)
+    private IEnumerator HandFlash(Vector2 handOffset, bool parryable, float scale = 1f)
     {
         if (flashSprite == null) flashSprite = CreateFlashSprite();
         if (ringSprite == null) ringSprite = CreateRoundSprite(true);
@@ -980,13 +983,13 @@ public partial class BossController : MonoBehaviour, IDamageable
         {
             float k = t / flashDuration;
             float alpha = k < 0.3f ? 1f : 1f - (k - 0.3f) / 0.7f;              // 前 3 成維持最亮
-            float starSize = flashSize * (0.5f + 1.1f * (1f - k) * (1f - k));  // 1.6 倍 → 0.5 倍，一開始縮最快
+            float starSize = scale * flashSize * (0.5f + 1.1f * (1f - k) * (1f - k));  // 1.6 倍 → 0.5 倍，一開始縮最快
             root.transform.position = transform.position + new Vector3(facing * handOffset.x, handOffset.y, 0f);
             star.transform.localScale = Vector3.one * starSize;
             star.transform.localRotation = Quaternion.Euler(0f, 0f, 25f * k);
             core.transform.localScale = Vector3.one * (starSize * 0.45f);
             core.transform.localRotation = star.transform.localRotation;
-            ring.transform.localScale = Vector3.one * (flashSize * Mathf.Lerp(0.5f, 2f, Mathf.Sqrt(k)));
+            ring.transform.localScale = Vector3.one * (scale * flashSize * Mathf.Lerp(0.5f, 2f, Mathf.Sqrt(k)));
             star.color = WithAlpha(color, alpha);
             core.color = new Color(1f, 1f, 1f, alpha);
             ring.color = WithAlpha(color, alpha * 0.8f);
@@ -1128,6 +1131,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         CleanupTelegraphs();
         ClearArchfall();
+        if (risingFx) Destroy(risingFx.gameObject);
         duel?.Dispose();
         if (thunder != null) Destroy(thunder.gameObject);
         if (rift != null) Destroy(rift.gameObject);

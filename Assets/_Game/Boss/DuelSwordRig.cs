@@ -170,6 +170,16 @@ internal sealed class DuelSwordRig
         bladeMaterial.SetFloat("_Drawn",1);
     }
 
+    public void RisingPose(Pose next, float sign, float angle, float floor, bool tucked)
+    {
+        Held(next, sign, angle);
+        // The blade turns towards the camera as it passes the boots.
+        float drop = Hand.y - Tip.y;
+        if (drop > .01f)
+            blade.transform.localScale *= Mathf.Clamp01((Hand.y - floor - .065f) / drop);
+        if (tucked) blade.sortingOrder = original.sortingOrder - 1;
+    }
+
     public void TurnTo(float sign)
     {
         if (InHand && !followingReaction && sign!=facing) Held(pose,sign,relativeAngle);

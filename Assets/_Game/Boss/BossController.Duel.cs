@@ -38,7 +38,7 @@ public partial class BossController
 
     void LateUpdate()
     {
-        if (duel == null) return;
+        if (duel == null || ShowRisingDeflection()) return;
         if (!duel.InHand) duel.LightHilt(Time.time,currentState==BossState.Phase2Transition);
         else if (currentState==BossState.Stagger || currentState==BossState.Death)
             duel.FollowReaction(currentState==BossState.Death,facing);
@@ -51,7 +51,9 @@ public partial class BossController
 
     void SyncDuelPresentation(BossState state)
     {
+        if (state != BossState.RisingCut) RisingBeat = state == BossState.Stagger && risingFx && risingFx.Broken ? "parry" : null;
         ClearArchfall();
+        if (risingFx && !(state == BossState.Stagger && risingFx.Broken)) risingFx.Clear();
         if (thunder != null) thunder.Clear();
         if (rift != null) rift.Clear();
         if (state != BossState.Phase2Transition && awakening != null)
@@ -63,7 +65,9 @@ public partial class BossController
         if (state == BossState.Phase2Transition) return;
         if (!duel.InHand) duel.ShowNative();
         else if (state == BossState.Stagger || state == BossState.Death)
-            duel.FollowReaction(state == BossState.Death,facing);
+        {
+            if (!ShowRisingDeflection()) duel.FollowReaction(state == BossState.Death,facing);
+        }
         else duel.Held(Pose.Guard,facing,71f);
     }
 
