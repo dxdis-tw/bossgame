@@ -7,11 +7,14 @@ public partial class BossController
     DuelSwordRig duel;
     DuelAwakeningFx awakening;
     DuelThunderTrail thunder;
+    DuelSpaceRift rift;
+    internal DuelSpaceRift.Stage RiftStage => rift ? rift.Current : DuelSpaceRift.Stage.None;
     bool chargedReturn;
     internal int ThunderCut => thunder == null ? 0 : thunder.VisibleCut;
     internal int ThunderSparks => thunder == null ? 0 : thunder.SparkCount;
     internal DuelAwakeningFx.Beat IntroBeat => awakening == null ? DuelAwakeningFx.Beat.Dormant : awakening.Current;
     internal float DuelTipClearance => duel.Tip.y - (groundY - feetOffset);
+    internal bool DuelBladeAtHand => duel != null && duel.BladeAtHand;
     internal bool DuelSwordDrawn => duel != null && duel.InHand;
     static Sprite duelingStroke;
     const float EchoDelay = .82f;
@@ -24,6 +27,7 @@ public partial class BossController
         float side = maxX - spawn >= 2.8f ? 1f : -1f;
         float plantX = ClampX(spawn + side * 2.8f);
         duel = new DuelSwordRig(spriteRenderer,groundY - feetOffset,plantX);
+        rift = DuelSpaceRift.Create(spriteRenderer,duel);
         thunder = DuelThunderTrail.Create(spriteRenderer,duel);
         if (duelingStroke == null)
         {
@@ -34,23 +38,28 @@ public partial class BossController
 
     void LateUpdate()
     {
-        if (duel != null && !duel.InHand) duel.LightHilt(Time.time, currentState==BossState.Phase2Transition);
+        if (duel == null) return;
+        if (!duel.InHand) duel.LightHilt(Time.time,currentState==BossState.Phase2Transition);
+        else if (currentState==BossState.Stagger || currentState==BossState.Death)
+            duel.FollowReaction(currentState==BossState.Death,facing);
+        else duel.TurnTo(facing);
     }
 
     void SyncDuelPresentation(BossState state)
     {
         if (thunder != null) thunder.Clear();
+        if (rift != null) rift.Clear();
         if (state != BossState.Phase2Transition && awakening != null)
         {
             awakening.Finish();
             awakening = null;
         }
         if (duel == null) return;
-        if (duel.InHand && (state == BossState.Idle || state == BossState.DuelOpening || state == BossState.DuelAftercut))
-            duel.Held(Pose.Guard,facing,64f);
-        else if (duel.InHand && state == BossState.Stagger)
-            duel.Held(Pose.Reach,facing,104f);
-        else if (state != BossState.Phase2Transition) duel.ShowNative();
+        if (state == BossState.Phase2Transition) return;
+        if (!duel.InHand) duel.ShowNative();
+        else if (state == BossState.Stagger || state == BossState.Death)
+            duel.FollowReaction(state == BossState.Death,facing);
+        else duel.Held(Pose.Guard,facing,71f);
     }
 
     IEnumerator Phase2TransitionRoutine()
@@ -98,7 +107,10 @@ public partial class BossController
             float t = i / (float)(lift.Length - 1);
             duel.Show(lift[i], dir, Mathf.LerpAngle(61f, dir * 83f, t));
             if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || i == lift.Length - 1))
+            {
+                duel.ClearStone();
                 awakening.Release();
+            }
             yield return new WaitForSeconds(.084f);
         }
         FacePlayer();
@@ -150,17 +162,21 @@ public partial class BossController
         while (time < dashTime)
         {
             yield return new WaitForFixedUpdate();
-            if (charged && time == 0f)
-                thunder.Begin(end, y, groundY-feetOffset, echo);
+            if (time == 0f)
+            {
+                if (charged) thunder.Begin(end,y,groundY-feetOffset,echo);
+                rift.Cut(new Vector2(start,y),new Vector2(tip,y),echo);
+            }
             time += Time.fixedDeltaTime;
             float u = Mathf.Clamp01(time/dashTime);
             float x = Mathf.Lerp(start,end,u*(2-u));
             SetPosition(new Vector2(x,groundY));
-            duel.Held(u<.2f?Pose.DriveA:u<.42f?Pose.DriveB:Pose.Lunge,facing,Mathf.Lerp(156f,88f,Mathf.SmoothStep(0,1,u)));
+            duel.Held(u<.2f?Pose.DriveA:u<.42f?Pose.DriveB:Pose.Lunge,facing,Mathf.Lerp(156f,83f,Mathf.SmoothStep(0,1,u)));
             if (!struck) struck = HitDuelBand(previous,x+facing*.80f,y,echo?20f:22f,true);
             if (currentState != active) yield break;
             previous = x;
         }
+        rift.EndCut();
         if (charged) thunder.Land();
         duel.Held(Pose.Lunge,facing,88f);
         if (!echo)
@@ -173,7 +189,7 @@ public partial class BossController
         else
         {
             path.name = "Duel Fixed scar";
-            path.color = new Color(.84f,.20f,.23f,.92f);
+            path.color = new Color(.84f,.20f,.23f,.55f);
             var seal = Stroke("Duel Seal",start,tip,y,new Color(1,.35f,.20f,.58f),.025f);
             // Three small fractures appear on the stroke before the left hand seals it.
             var fractures = new SpriteRenderer[3];
@@ -203,9 +219,10 @@ public partial class BossController
                 time+=Time.deltaTime; yield return null;
             }
             duel.Held(Pose.Snap,facing,60f);
-            path.color=new Color(1f,.28f,.22f,.98f);
-            path.transform.localScale=new Vector3(Mathf.Abs(tip-start),1.7f,1);
-            seal.color=new Color(1f,.89f,.74f,1f);
+            rift.Rupture();
+            path.enabled=false;
+            seal.enabled=false;
+            foreach (var cut in fractures) cut.enabled=false;
             CameraShake.Shake(.18f);
             SoundManager.PlayEffect(SoundManager.SwordHeavy,.65f);
             HitDuelBand(start,tip,y,18f,false);
@@ -215,6 +232,22 @@ public partial class BossController
             yield return new WaitForSeconds(.58f);
         }
         TransitionToState(BossState.Idle);
+    }
+
+    void HeldAttackFrame(string clip,int frame)
+    {
+        if (duel==null || !duel.InHand) return;
+        if (clip=="Shoot")
+            duel.Held(frame<=ShootAim ? Pose.Cast : Pose.Close,facing,76f);
+        else
+        {
+            bool jump=clip=="JumpSlam";
+            int impact=jump ? JumpImpact : SlashImpact;
+            float u=Mathf.Clamp01((frame-1f)/(impact-1f));
+            Pose pose=frame>=impact+4 ? Pose.Guard : u<.6f ? Pose.Guard : u<.88f ? Pose.DriveA : Pose.Lunge;
+            float angle=u<.6f ? Mathf.Lerp(73f,157f,u/.6f) : Mathf.Lerp(157f,80f,(u-.6f)/.4f);
+            duel.Held(pose,facing,angle);
+        }
     }
 
     SpriteRenderer Stroke(string label,float a,float b,float y,Color color,float width)

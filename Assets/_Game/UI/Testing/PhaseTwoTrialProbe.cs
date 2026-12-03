@@ -37,6 +37,19 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         failed|=!ok;
         File.WriteAllLines(Path.Combine(dir,"checks.txt"),checks);
     }
+    void SnapshotPose(string filename)
+    {
+        var target=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
+        RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
+        var prev=RenderTexture.active;
+        RenderTexture.active=target;
+        var capture=new Texture2D(960,540,TextureFormat.RGB24,false);
+        capture.ReadPixels(new Rect(0,0,960,540),0,0);
+        RenderTexture.active=prev;
+        File.WriteAllBytes(Path.Combine(dir,filename+".png"),capture.EncodeToPNG());
+        Destroy(capture);RenderTexture.ReleaseTemporary(target);
+    }
+
     void Place(float x)
     {
         var rb=hp.GetComponent<Rigidbody2D>();
@@ -67,6 +80,9 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         int passes=0,lastCut=0,firstTrailFrames=0,returnTrailFrames=0;
         bool firstSparks=false,returnSparks=false,followedMotion=true;
         float previousX=boss.transform.position.x;
+        bool alwaysArmed=true,seenRupture=false;
+        int cutRifts=0;
+        var previousRift=DuelSpaceRift.Stage.None;
         bool fixedScar=true;Vector3 scarPosition=Vector3.zero;float scarWidth=0;
         float beforeEcho=0;float snapT=-1;
         float originalSize=cam.orthographicSize, minSize=originalSize, releaseClearance=0;
@@ -74,7 +90,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool glowAfterDraw=true;
         SpriteRenderer castingLight=null;
         bool restored=false, releaseSeen=false;
-        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks"};
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks,rift,armed"};
         Action<int> phase=n=>{if(n==2)phaseEvents++;};
         GameEvents.BossPhaseChanged+=phase;
         var endFrame=new WaitForEndOfFrame();
@@ -92,6 +108,11 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var scar=GameObject.Find("Duel Fixed scar");
                 var tell=GameObject.Find("Duel Tell");
+                alwaysArmed &= !boss.DuelSwordDrawn || boss.DuelBladeAtHand;
+                var rift=boss.RiftStage;
+                if(rift==DuelSpaceRift.Stage.Cutting && rift!=previousRift) cutRifts++;
+                seenRupture|=rift==DuelSpaceRift.Stage.Rupture;
+                previousRift=rift;
                 int cut=boss.ThunderCut;
                 if(cut!=0 && cut!=lastCut) {
                     passes++;
@@ -125,7 +146,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
                 var sv=cam.WorldToViewportPoint(planted);
-                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks}"));
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks},{(int)rift},{(boss.DuelBladeAtHand?1:0)}"));
                 RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
                 var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
                 var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
@@ -146,6 +167,10 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Check(restored,"first parry tell has the original camera and no intro effects");
         Check(passes==2 && followedMotion && firstTrailFrames>3 && returnTrailFrames>3 && firstSparks && returnSparks,
             "both opening dashes first emit lightning and sparks on actual travel");
+        var riftSurface=flow.ActiveStage.GetComponentInChildren<DuelSpaceRift>();
+        Check(riftSurface && riftSurface.SamplesBackdrop,"rift shader renders on the active GPU with the real arena backdrop");
+        Check(alwaysArmed && boss.DuelSwordDrawn,"blade stays visibly attached from pickup through both cuts, casting and recovery");
+        Check(cutRifts==2 && seenRupture,"both opening strokes cut space and the delayed snap reopens the fixed scar");
         Check(fan,"original phase-one fan fires");
         Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");
         Check(opening&&echo&&fixedScar&&snap,"opening then fixed echo; stationary player takes echo damage");
@@ -155,11 +180,13 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         // The previous scar was scheduled for Destroy on interrupt. Wait for the new attack.
         yield return null; yield return null;
         float until=Time.time+3;
-        bool uncharged=true;
+        bool uncharged=true,ordinaryRift=false;
         while(!GameObject.Find("Duel Fixed scar") && Time.time<until) {
+            ordinaryRift|=boss.RiftStage==DuelSpaceRift.Stage.Cutting && boss.DuelBladeAtHand;
             uncharged &= boss.ThunderCut==0 && boss.ThunderSparks==0;
             yield return null;
         }
+        Check(ordinaryRift,"ordinary sword swings also open a rift");
         Check(uncharged,"subsequent ordinary cuts do not repeat the opening lightning");
         var active=GameObject.Find("Duel Fixed scar");
         bool sawNewScar = active != null;
@@ -183,7 +210,31 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         InputSystem.QueueStateEvent(mouse,new MouseState());yield return new WaitForSeconds(.25f);
         Check(blade.enabled && boss.GetComponent<SpriteRenderer>().sprite.name.StartsWith("Boss_Stagger") && !GameObject.Find("Duel Fixed scar"),"parrying the live sword staggers the boss and cancels the echo");
         Check(boss.ThunderCut==0 && boss.ThunderSparks==0,"parrying the charged return clears the trail and airborne sparks");
+        Check(boss.DuelBladeAtHand && boss.RiftStage==DuelSpaceRift.Stage.None,"stagger keeps the blade at the animated hand and clears the wound");
+        Place(boss.transform.position.x-3.5f);yield return endFrame;
+        SnapshotPose("stagger");
         InputSystem.RemoveDevice(mouse);
+        boss.ForceAttack(BossState.Backstep);yield return null;
+        Check(boss.DuelBladeAtHand && boss.GetComponent<SpriteRenderer>().forceRenderingOff,"backstep retains the armed stance");
+        boss.TakeDamage(new DamageInfo(99999,hp.gameObject));
+        var reaction=boss.GetComponent<SpriteRenderer>();
+        int deathFrames=0; bool deathGrip=true; Sprite lastDeath=null;
+        float timeout=Time.unscaledTime+6;
+        while(boss && Time.unscaledTime<timeout && deathFrames<8)
+        {
+            yield return endFrame;
+            if(!boss) break;
+            if(reaction.sprite && reaction.sprite.name.StartsWith("Boss_Death_")) {
+                deathGrip &= boss.DuelBladeAtHand && !reaction.forceRenderingOff;
+                if(reaction.sprite!=lastDeath) {
+                    deathFrames++;lastDeath=reaction.sprite;
+                    if(deathFrames==1 || deathFrames==5 || deathFrames==8) SnapshotPose("fall-"+deathFrames);
+                }
+            }
+            yield return null;
+        }
+        Check(deathFrames>=7 && deathGrip,"weapon follows the hand through the falling animation ("+deathFrames+" frames)");
+
         flow.ReturnToTitle();yield return null;yield return null;
         Check(!GameObject.Find("Oath blade")&&!GameObject.Find("Duel Fixed scar"),"leaving the arena cleans blade and marks");
         // Repeat the encounter and leave during the close-up, including a pause/resume.

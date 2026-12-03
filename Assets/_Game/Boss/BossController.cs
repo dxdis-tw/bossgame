@@ -360,6 +360,7 @@ public partial class BossController : MonoBehaviour, IDamageable
             if (frame != shown)
             {
                 animationDriver.HoldFrame(clip, frame);
+                HeldAttackFrame(clip,frame);
                 shown = frame;
             }
             if (progress >= 1f) yield break;
@@ -371,6 +372,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         // Render recoil on the firing tick, even when a burst interrupts the aim.
         animationDriver.HoldFrame("Shoot", ShootKick);
+        HeldAttackFrame("Shoot",ShootKick);
         if (last)
         {
             yield return PoseFrames("Shoot", ShootKick, ShootRest, .39f);
@@ -680,6 +682,11 @@ public partial class BossController : MonoBehaviour, IDamageable
     private void SlashHitAt(Vector2 center, float radius, float damage, bool parryable)
     {
         if (player == null) return;
+        if (duel!=null && duel.InHand)
+        {
+            Vector2 direction = currentState==BossState.JumpSlam ? new Vector2(facing*.36f,-.93f) : new Vector2(facing,.16f);
+            rift.Impact(center-direction*radius,center+direction*radius);
+        }
         Collider2D[] overlaps = Physics2D.OverlapCircleAll(center, radius, slashHitLayers);
         foreach (Collider2D col in overlaps)
         {
@@ -1129,6 +1136,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         CleanupTelegraphs();
         duel?.Dispose();
         if (thunder != null) Destroy(thunder.gameObject);
+        if (rift != null) Destroy(rift.gameObject);
     }
 
     private void OnDrawGizmosSelected()

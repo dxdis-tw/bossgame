@@ -24,10 +24,22 @@ internal sealed class DuelSwordRig
     readonly Material bladeMaterial;
     public bool InHand { get; private set; }
     Pose pose;
-    float facing = 1;
-    public Vector3 Hand => root.TransformPoint(new Vector3(Grips[(int)pose].x * facing, Grips[(int)pose].y, 0f));
+    float facing = 1, relativeAngle;
+    Vector3 baseBladeScale, nativeHand;
+    bool followingReaction, freeOfStone;
+    // Hand centers in the uncropped native frames, in pixels from the upper-left.
+    static readonly Vector2[] fallGrip = {
+        new Vector2(148,136), new Vector2(148,143), new Vector2(151,153), new Vector2(154,158),
+        new Vector2(157,163), new Vector2(158,170), new Vector2(178,173), new Vector2(187,175)
+    };
+    static readonly Vector2[] staggerGrip = {
+        new Vector2(148,118), new Vector2(147,125), new Vector2(151,129), new Vector2(157,132)
+    };
+    public bool BladeAtHand => InHand && blade.enabled && Vector3.Distance(blade.transform.position, Hand)<.025f;
+    public Vector3 BladeBase => blade.transform.position;
+    public Vector3 Hand => followingReaction ? nativeHand : root.TransformPoint(new Vector3(Grips[(int)pose].x * facing, Grips[(int)pose].y, 0f));
     // The last opaque pixel of OathBlade is (94, 434) in the source image.
-    public Vector3 Tip => blade.transform.TransformPoint(new Vector3((blade.flipX ? 31f : -31f) / 221f, -320f / 221f, 0));
+    public Vector3 Tip => blade.transform.TransformPoint(new Vector3(-31f / 221f, -320f / 221f, 0));
     public Vector3 CastingHand => root.TransformPoint(new Vector3(.65f * facing,1.26f,0));
 
     public DuelSwordRig(SpriteRenderer sprite, float floor, float x)
@@ -47,6 +59,7 @@ internal sealed class DuelSwordRig
         blade.sharedMaterial = bladeMaterial;
         blade.sprite = sword;
         plantedGrip = new Vector3(x,floor+.388f*sprite.transform.lossyScale.y,sprite.transform.position.z);
+        baseBladeScale = blade.transform.localScale;
         PlaceBlade(plantedGrip,61f,1f);
         glint = Renderer("Guard reflection",blade.transform,sprite.sortingOrder+2);
         glint.sharedMaterial = original.sharedMaterial;
@@ -114,7 +127,9 @@ internal sealed class DuelSwordRig
     public void Ring(float volume) => SoundManager.Play(chime,volume);
     public void Show(Pose next,float sign,float angle)
     {
-        facing=sign;pose=next;
+        followingReaction=false;
+        facing=sign;pose=next;relativeAngle=angle*sign;
+        blade.sortingOrder=original.sortingOrder+1;
         original.forceRenderingOff=true;
         actor.enabled=true;actor.sprite=poses[(int)next];actor.flipX=sign<0;
         glove.sprite=palms[(int)next];glove.flipX=actor.flipX;glove.enabled=InHand;
@@ -124,7 +139,10 @@ internal sealed class DuelSwordRig
     void PlaceBlade(Vector3 grip,float angle,float sign)
     {
         blade.transform.SetPositionAndRotation(grip,Quaternion.Euler(0,0,angle));
-        blade.flipX=sign<0;
+        var scale=baseBladeScale;
+        scale.x *= sign * (freeOfStone ? 1.34f : 1f);
+        if (freeOfStone) scale.y *= 1.07f;
+        blade.transform.localScale=scale;
         blade.enabled=true;
     }
     public void LightHilt(float time,bool called)
@@ -139,16 +157,50 @@ internal sealed class DuelSwordRig
         InHand=true;
         glint.enabled=false;
         blade.transform.SetParent(root,true);
+        baseBladeScale=blade.transform.localScale;
     }
     public void Held(Pose next,float sign,float angle)
     {
         Show(next,sign,sign*angle);
     }
+    public void ClearStone()
+    {
+        freeOfStone=true;
+        bladeMaterial.SetFloat("_Floor",-100000);
+        bladeMaterial.SetFloat("_Drawn",1);
+    }
+
+    public void TurnTo(float sign)
+    {
+        if (InHand && !followingReaction && sign!=facing) Held(pose,sign,relativeAngle);
+    }
+
+    public void FollowReaction(bool dying,float sign)
+    {
+        var sprite=original.sprite;
+        string prefix=dying ? "Boss_Death_" : "Boss_Stagger_";
+        if (!sprite || !sprite.name.StartsWith(prefix,System.StringComparison.Ordinal)) return;
+        var grips=dying ? fallGrip : staggerGrip;
+        int frame=Mathf.Clamp(sprite.name[sprite.name.Length-1]-'1',0,grips.Length-1);
+        var pixel=grips[frame];
+        float x=(pixel.x-sprite.pivot.x)/sprite.pixelsPerUnit;
+        float y=(sprite.rect.height-pixel.y-sprite.pivot.y)/sprite.pixelsPerUnit;
+        nativeHand=original.transform.TransformPoint(new Vector3(x*sign,y));
+        original.forceRenderingOff=false;
+        original.flipX=sign<0;
+        actor.enabled=glove.enabled=false;
+        followingReaction=true;
+        facing=sign;
+        blade.sortingOrder=original.sortingOrder-1;
+        float angle=dying ? Mathf.Lerp(77f,96f,frame/7f) : 96f+frame*5f;
+        PlaceBlade(nativeHand,sign*angle,sign);
+    }
+
     public void ShowNative()
     {
         original.forceRenderingOff=false;
         actor.enabled=glove.enabled=false;
-        blade.enabled=!InHand;
+        blade.enabled=true;
     }
     public void Dispose()
     {
