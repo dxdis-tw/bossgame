@@ -121,7 +121,7 @@ internal sealed class DuelSwordRig
     static Sprite[] silverGestures;
     public Vector3 TraceSilverEdge(float t, float sign)
     {
-        if (silverGestures == null)
+        if (silverGestures == null || !silverGestures[0])
         {
             var sheet = Resources.Load<Texture2D>("DuelTrial/SilverThreadGesture");
             silverGestures = new Sprite[12];

@@ -11,7 +11,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     static Material pigment;
     static AudioClip stone;
     readonly SpriteRenderer[] splinters = new SpriteRenderer[3];
-    readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+    MaterialPropertyBlock properties;
     SpriteRenderer dust, palm;
     Material stageMaterial;
     float ignition;
@@ -23,9 +23,14 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     int layer, order;
     static float Ease(float t) => Mathf.SmoothStep(0, 1, Mathf.Clamp01(t));
 
+    void Awake()
+    {
+        properties = new MaterialPropertyBlock();
+    }
+
     public static void Preload()
     {
-        if (ink != null) return;
+        if (pigment && ink != null && ink[0]) return;
         var atlas = Resources.Load<Texture2D>("DuelTrial/AwakeningFx");
         var shader = Resources.Load<Shader>("DuelTrial/AwakeningInk");
         pigment = new Material(shader);

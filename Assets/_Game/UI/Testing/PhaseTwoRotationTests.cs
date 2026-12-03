@@ -1,4 +1,4 @@
-#if PHASE_TWO_ROTATION_TEST
+#if UNITY_EDITOR || PHASE_TWO_ROTATION_TEST
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,10 +40,19 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         return null;
     }
 
+    void RecordEngineError(string message, string stack, LogType type)
+    {
+        if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            Check(false, message + "\n" + stack);
+    }
+
+    void OnDestroy() { Application.logMessageReceived -= RecordEngineError; }
+
     void CountPhase(int phase) { if (phase == 2) phaseEvents++; }
 
     IEnumerator Start()
     {
+        Application.logMessageReceived += RecordEngineError;
         Application.runInBackground = true;
         Time.captureFramerate = 48;
         yield return null;
@@ -122,7 +131,11 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
               "retry creates a fresh first-phase boss with full health and a planted sword");
         GameEvents.BossPhaseChanged -= CountPhase;
         File.AppendAllText(resultPath, failed ? "FAILED" : "ALL PASS");
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.ExitPlaymode();
+#else
         Application.Quit(failed ? 1 : 0);
+#endif
     }
 }
 #endif

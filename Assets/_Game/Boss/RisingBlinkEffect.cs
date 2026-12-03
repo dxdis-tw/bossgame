@@ -4,11 +4,16 @@ internal sealed class RisingBlinkEffect : MonoBehaviour
 {
     readonly SpriteRenderer[] slits = new SpriteRenderer[2];
     readonly float[] births = new float[2];
-    readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+    MaterialPropertyBlock properties;
     Sprite quad;
     AudioClip foldSound;
     public Material Silhouette { get; private set; }
     public bool Ready => Silhouette && Silhouette.shader.isSupported;
+
+    void Awake()
+    {
+        properties = new MaterialPropertyBlock();
+    }
 
     public static RisingBlinkEffect Create(SpriteRenderer actor)
     {

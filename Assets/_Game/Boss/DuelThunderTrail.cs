@@ -8,7 +8,7 @@ internal sealed class DuelThunderTrail : MonoBehaviour
     static readonly int Front = Shader.PropertyToID("_Front");
     static readonly int Fade = Shader.PropertyToID("_Fade");
     static readonly int ReturnCut = Shader.PropertyToID("_ReturnCut");
-    readonly MaterialPropertyBlock ink = new MaterialPropertyBlock();
+    MaterialPropertyBlock ink;
     SpriteRenderer arc;
     Transform actor;
     DuelSwordRig rig;
@@ -20,9 +20,14 @@ internal sealed class DuelThunderTrail : MonoBehaviour
     public int SparkCount => sparks.particleCount;
     public int VisibleCut => arc != null && arc.enabled ? (returning ? 2 : 1) : 0;
 
+    void Awake()
+    {
+        ink = new MaterialPropertyBlock();
+    }
+
     public static DuelThunderTrail Create(SpriteRenderer actor, DuelSwordRig rig)
     {
-        if (strokes == null)
+        if (!arcMaterial || !sparkMaterial || strokes == null || !strokes[0])
         {
             var texture = Resources.Load<Texture2D>("DuelTrial/ThunderCuts");
             var shader = Resources.Load<Shader>("DuelTrial/ThunderDraw");

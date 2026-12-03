@@ -11,7 +11,7 @@ internal sealed class DuelSpaceRift : MonoBehaviour
     static Sprite quad;
     static readonly int Shape = Shader.PropertyToID("_Shape");
     static readonly int Details = Shader.PropertyToID("_Details");
-    readonly MaterialPropertyBlock wound = new MaterialPropertyBlock();
+    MaterialPropertyBlock wound;
     struct Sample { public Vector3 grip,tip; public float time; }
     readonly List<Sample> samples = new List<Sample>(16);
     readonly List<Vector3> vertices = new List<Vector3>(32);
@@ -26,6 +26,11 @@ internal sealed class DuelSpaceRift : MonoBehaviour
     float span, reveal, since, startX, direction, hasScene;
     bool echo;
     const float TrailTime=.105f;
+
+    void Awake()
+    {
+        wound = new MaterialPropertyBlock();
+    }
 
     public static DuelSpaceRift Create(SpriteRenderer body,DuelSwordRig rig)
     {
