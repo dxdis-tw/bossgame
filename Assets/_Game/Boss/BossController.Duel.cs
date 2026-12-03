@@ -9,7 +9,7 @@ public partial class BossController
     DuelThunderTrail thunder;
     DuelSpaceRift rift;
     internal DuelSpaceRift.Stage RiftStage => rift ? rift.Current : DuelSpaceRift.Stage.None;
-    bool chargedReturn;
+    internal bool HoldingPhaseTwoGuard => isPhase2 && currentState == BossState.Idle;
     internal int ThunderCut => thunder == null ? 0 : thunder.VisibleCut;
     internal int ThunderSparks => thunder == null ? 0 : thunder.SparkCount;
     internal DuelAwakeningFx.Beat IntroBeat => awakening == null ? DuelAwakeningFx.Beat.Dormant : awakening.Current;
@@ -42,7 +42,11 @@ public partial class BossController
         if (!duel.InHand) duel.LightHilt(Time.time,currentState==BossState.Phase2Transition);
         else if (currentState==BossState.Stagger || currentState==BossState.Death)
             duel.FollowReaction(currentState==BossState.Death,facing);
-        else duel.TurnTo(facing);
+        else
+        {
+            if (HoldingPhaseTwoGuard) FacePlayer();
+            duel.TurnTo(facing);
+        }
     }
 
     void SyncDuelPresentation(BossState state)
@@ -127,11 +131,25 @@ public partial class BossController
         StartAttack(BossState.DuelOpening);
     }
 
-    IEnumerator DuelCut(bool echo)
+    IEnumerator DuelSequence(bool opening)
     {
         BossState active = currentState;
-        bool charged = !echo || chargedReturn;
-        chargedReturn = !echo;
+        if (opening)
+        {
+            yield return DuelCut(echo:false, charged:true);
+            if (currentState != active) yield break;
+            CleanupTelegraphs();
+            FacePlayer();
+            duel.Held(Pose.Guard,facing,71f);
+            yield return new WaitForSeconds(phase2IdleDelay);
+        }
+        yield return DuelCut(echo:true, charged:opening);
+        if (currentState == active) TransitionToState(BossState.Idle);
+    }
+
+    IEnumerator DuelCut(bool echo, bool charged)
+    {
+        BossState active = currentState;
         FacePlayer();
         float start = body != null ? body.position.x : transform.position.x;
         float target = PlayerX(start + facing*2f);
@@ -231,7 +249,6 @@ public partial class BossController
             foreach (var cut in fractures) cut.enabled=false;
             yield return new WaitForSeconds(.58f);
         }
-        TransitionToState(BossState.Idle);
     }
 
     void HeldAttackFrame(string clip,int frame)

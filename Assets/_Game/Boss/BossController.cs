@@ -25,7 +25,7 @@ public enum BossState
 
 /// <summary>
 /// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
-/// 此試作的二階段先拔劍，再以決鬥斬開場，之後用左手引爆剛留下的劍痕。
+/// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
 /// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（狙擊例外：紅線指哪裡就射哪裡）。
 /// 刀砍出手前手上「一閃」：看到就按彈刀，剛好彈到（三招都是一閃後 parryCueLead 秒砍到）。
 /// 受擊（硬直）動畫只在被彈開時播；刀砍沒被彈開時，收招停在「刀還伸在前面」那一格。
@@ -48,7 +48,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float firstIdleDelay = 0.75f;
     [Tooltip("一階段每招之間站著不動的秒數")]
     [SerializeField] private float phase1IdleDelay = 1.0f;
-    [Tooltip("二階段每招之間站著不動的秒數（越小越兇）")]
+    [Tooltip("二階開場第一衝收刀後，到回身第二衝起手前的間隔")]
     [SerializeField] private float phase2IdleDelay = 0.6f;
 
     [Header("Ranged Attack 射擊")]
@@ -271,8 +271,8 @@ public partial class BossController : MonoBehaviour, IDamageable
 
         switch (nextState)
         {
-            case BossState.DuelOpening: StartCoroutine(DuelCut(false)); break;
-            case BossState.DuelAftercut: StartCoroutine(DuelCut(true)); break;
+            case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
+            case BossState.DuelAftercut: StartCoroutine(DuelSequence(opening:false)); break;
             case BossState.Idle: StartCoroutine(IdleRoutine()); break;
             case BossState.Phase1Attack: StartCoroutine(SpreadRoutine(3, 25f, 0.7f, 2.0f)); break;
             case BossState.Phase2Transition: StartCoroutine(Phase2TransitionRoutine()); break;
@@ -294,21 +294,15 @@ public partial class BossController : MonoBehaviour, IDamageable
     private IEnumerator IdleRoutine()
     {
         FacePlayer();
-        float wait = !firstAttackDone ? firstIdleDelay : (isPhase2 ? phase2IdleDelay : phase1IdleDelay);
-        yield return new WaitForSeconds(wait);
-        ChooseNextAttack();
+        if (isPhase2) yield break;
+        yield return new WaitForSeconds(firstAttackDone ? phase1IdleDelay : firstIdleDelay);
+        ChoosePhaseOneAttack();
     }
 
-    /// <summary>選下一招並開始。一階段射擊為主（被貼近就後跳）；二階段近戰為主。</summary>
-    private void ChooseNextAttack()
+    /// <summary>一階段射擊為主，被貼近時後跳。</summary>
+    private void ChoosePhaseOneAttack()
     {
         FacePlayer();
-
-        if (isPhase2)
-        {
-            StartAttack(BossState.DuelAftercut);
-            return;
-        }
 
         // 開場第一招固定是扇形彈（讓玩家先認識黃色可彈的子彈）
         if (!firstAttackDone)
@@ -764,10 +758,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     private IEnumerator StaggerRecoveryRoutine(float duration)
     {
         yield return new WaitForSeconds(duration);
-        // 二階段硬直完馬上照選招比例出招。以前固定放 5 發扇形彈：一直把子彈彈回去時，
-        // Boss 就是「硬直 → 射 → 又被彈回來 → 硬直 → 射」，幾乎不近戰（12-01 使用者回報近戰太少）
-        if (isPhase2) ChooseNextAttack();
-        else TransitionToState(BossState.Idle);
+        TransitionToState(BossState.Idle);
     }
 
     public void TakeDamage(DamageInfo damageInfo)

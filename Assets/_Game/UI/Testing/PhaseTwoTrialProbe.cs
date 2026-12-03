@@ -81,6 +81,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool firstSparks=false,returnSparks=false,followedMotion=true;
         float previousX=boss.transform.position.x;
         bool alwaysArmed=true,seenRupture=false;
+        int guardFrames=0;
         int cutRifts=0;
         var previousRift=DuelSpaceRift.Stage.None;
         bool fixedScar=true;Vector3 scarPosition=Vector3.zero;float scarWidth=0;
@@ -90,7 +91,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool glowAfterDraw=true;
         SpriteRenderer castingLight=null;
         bool restored=false, releaseSeen=false;
-        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks,rift,armed"};
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks,rift,armed,guard"};
         Action<int> phase=n=>{if(n==2)phaseEvents++;};
         GameEvents.BossPhaseChanged+=phase;
         var endFrame=new WaitForEndOfFrame();
@@ -121,6 +122,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 if(cut==1){firstTrailFrames++;firstSparks|=boss.ThunderSparks>0;}
                 if(cut==2){returnTrailFrames++;returnSparks|=boss.ThunderSparks>0;}
                 lastCut=cut; previousX=boss.transform.position.x;
+                if(snap && boss.HoldingPhaseTwoGuard && boss.DuelBladeAtHand && !tell && !scar) guardFrames++;
                 var beat=boss.IntroBeat;
                 introBeats |= 1 << (int)beat;
                 if(beat!=DuelAwakeningFx.Beat.Dormant && !castingLight)
@@ -146,13 +148,13 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
                 var sv=cam.WorldToViewportPoint(planted);
-                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks},{(int)rift},{(boss.DuelBladeAtHand?1:0)}"));
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks},{(int)rift},{(boss.DuelBladeAtHand?1:0)},{(boss.HoldingPhaseTwoGuard?1:0)}"));
                 RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
                 var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
                 var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
                 if(audio){int samples=AudioRenderer.GetSampleCountForCaptureFrame()*channels;if(samples>0){using(var buffer=new NativeArray<float>(samples,Allocator.Temp)){if(AudioRenderer.Render(buffer)){var fs=buffer.ToArray();var bytes=new byte[fs.Length*sizeof(float)];Buffer.BlockCopy(fs,0,bytes,0,bytes.Length);sound.Write(bytes);}}}}
                 count++;
-                if(snap && Time.time-snapT>.44f)break;
+                if(snap && Time.time-snapT>2.1f)break;
                 yield return null;
             }
         }
@@ -170,6 +172,10 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         var riftSurface=flow.ActiveStage.GetComponentInChildren<DuelSpaceRift>();
         Check(riftSurface && riftSurface.SamplesBackdrop,"rift shader renders on the active GPU with the real arena backdrop");
         Check(alwaysArmed && boss.DuelSwordDrawn,"blade stays visibly attached from pickup through both cuts, casting and recovery");
+        Check(guardFrames>=48 && boss.HoldingPhaseTwoGuard && cutRifts==2,"entire pickup and two-stroke opener plays once and ends in armed guard");
+        boss.TakeDamage(new DamageInfo(1,hp.gameObject));
+        yield return new WaitForSeconds(1.4f);
+        Check(boss.HoldingPhaseTwoGuard && boss.DuelBladeAtHand && boss.ThunderCut==0 && !GameObject.Find("Duel Tell"),"further damage does not restart the opener");
         Check(cutRifts==2 && seenRupture,"both opening strokes cut space and the delayed snap reopens the fixed scar");
         Check(fan,"original phase-one fan fires");
         Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");
@@ -201,9 +207,13 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         // Trigger a real player parry, so the weapon notifies BossSlashAttack through IParryable.
         hp.Heal(100);
         boss.ForceAttack(BossState.DuelOpening);
-        boss.ForceAttack(BossState.DuelAftercut);
-        var signal=GameObject.Find("Duel Tell");
-        if(signal){float sign=hp.transform.position.x>=boss.transform.position.x?1:-1;Place(boss.transform.position.x+sign*1.05f);}
+        float deadlineForReturn=Time.time+4;
+        while(boss.ThunderCut!=1 && Time.time<deadlineForReturn) yield return null;
+        while(GameObject.Find("Duel Tell") && Time.time<deadlineForReturn) yield return null;
+        while(!GameObject.Find("Duel Tell") && Time.time<deadlineForReturn) yield return null;
+        Check(Time.time<deadlineForReturn,"charged return follows the first stroke inside the opener");
+        float side=hp.transform.position.x>=boss.transform.position.x?1:-1;
+        Place(boss.transform.position.x+side*1.05f);
         yield return new WaitForSeconds(.27f);
         var mouse=InputSystem.AddDevice<Mouse>("DuelTestMouse");
         InputSystem.QueueStateEvent(mouse,new MouseState().WithButton(MouseButton.Right));yield return null;
@@ -214,6 +224,10 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Place(boss.transform.position.x-3.5f);yield return endFrame;
         SnapshotPose("stagger");
         InputSystem.RemoveDevice(mouse);
+        float recoveryDeadline=Time.time+4;
+        while(!boss.HoldingPhaseTwoGuard && Time.time<recoveryDeadline) yield return null;
+        yield return new WaitForSeconds(1.4f);
+        Check(boss.HoldingPhaseTwoGuard && !GameObject.Find("Duel Tell"),"a parried opener recovers into guard without replay");
         boss.ForceAttack(BossState.Backstep);yield return null;
         Check(boss.DuelBladeAtHand && boss.GetComponent<SpriteRenderer>().forceRenderingOff,"backstep retains the armed stance");
         boss.TakeDamage(new DamageInfo(99999,hp.gameObject));
