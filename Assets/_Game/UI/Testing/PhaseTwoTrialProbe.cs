@@ -66,7 +66,10 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         int count=0,phaseEvents=0;bool walked=false,staticBlade=true,opening=false,echo=false,snap=false;
         bool fixedScar=true;Vector3 scarPosition=Vector3.zero;float scarWidth=0;
         float beforeEcho=0;float snapT=-1;
-        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp"};
+        float originalSize=cam.orthographicSize, minSize=originalSize, releaseClearance=0;
+        int introBeats=0;
+        bool restored=false, releaseSeen=false;
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip"};
         Action<int> phase=n=>{if(n==2)phaseEvents++;};
         GameEvents.BossPhaseChanged+=phase;
         var endFrame=new WaitForEndOfFrame();
@@ -84,7 +87,17 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var scar=GameObject.Find("Duel Fixed scar");
                 var tell=GameObject.Find("Duel Tell");
-                if(boss.DuelSwordDrawn && tell && !opening)opening=true;
+                var beat=boss.IntroBeat;
+                introBeats |= 1 << (int)beat;
+                minSize=Mathf.Min(minSize,cam.orthographicSize);
+                if(beat==DuelAwakeningFx.Beat.Release && !releaseSeen) {
+                    releaseSeen=true; releaseClearance=boss.DuelTipClearance;
+                }
+                if(boss.DuelSwordDrawn && tell && !opening) {
+                    opening=true;
+                    restored=beat==DuelAwakeningFx.Beat.Dormant && !GameObject.Find("Sword awakening")
+                        && Mathf.Abs(originalSize-cam.orthographicSize)<.02f && cam.GetComponent<CameraShake>().enabled;
+                }
                 if(scar) {
                     if(!echo){echo=true;scarPosition=scar.transform.position;scarWidth=scar.transform.localScale.x;beforeEcho=hp.CurrentHealth;}
                     fixedScar&=Vector3.Distance(scar.transform.position,scarPosition)<.01f && Mathf.Abs(scar.transform.localScale.x-scarWidth)<.01f;
@@ -92,7 +105,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
                 var sv=cam.WorldToViewportPoint(planted);
-                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1}"));
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3}"));
                 RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
                 var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
                 var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
@@ -107,6 +120,9 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         File.WriteAllLines(Path.Combine(dir,"frames.csv"),times);
         File.WriteAllText(Path.Combine(dir,"audio.txt"),AudioSettings.outputSampleRate+" "+channels);
         GameEvents.BossPhaseChanged-=phase;
+        Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
+        Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");
+        Check(restored,"first parry tell has the original camera and no intro effects");
         Check(fan,"original phase-one fan fires");
         Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");
         Check(opening&&echo&&fixedScar&&snap,"opening then fixed echo; stationary player takes echo damage");
@@ -140,6 +156,30 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         InputSystem.RemoveDevice(mouse);
         flow.ReturnToTitle();yield return null;yield return null;
         Check(!GameObject.Find("Oath blade")&&!GameObject.Find("Duel Fixed scar"),"leaving the arena cleans blade and marks");
+        // Repeat the encounter and leave during the close-up, including a pause/resume.
+        flow.StartRun();
+        var rack=flow.ActiveStage.GetComponentInChildren<CorridorWeaponSelection>();
+        flow.SelectWeapon(rack.weaponPrefabs.First(x=>x && x.name.Contains("Uchigatana")));
+        flow.BeginBattle();
+        boss=flow.ActiveBoss.GetComponent<BossController>();
+        float deadline=Time.time+5f;
+        while(boss.IntroBeat!=DuelAwakeningFx.Beat.Grip && Time.time<deadline) yield return null;
+        bool atGrip=boss.IntroBeat==DuelAwakeningFx.Beat.Grip;
+        flow.TogglePause();
+        yield return null;
+        var pausedPosition=cam.transform.position;
+        float pausedSize=cam.orthographicSize;
+        for(int i=0;i<8;i++) yield return null;
+        Check(atGrip && flow.State==GameFlowState.Paused && boss.IntroBeat==DuelAwakeningFx.Beat.Grip
+            && cam.transform.position==pausedPosition && Mathf.Approximately(pausedSize,cam.orthographicSize),
+            "pause freezes the grip and its camera");
+        flow.TogglePause(); yield return null;
+        Check(flow.State==GameFlowState.Battle && boss.IntroBeat!=DuelAwakeningFx.Beat.Dormant,
+            "resuming keeps the draw at its captured beat");
+        flow.TogglePause();
+        flow.ReturnToTitle(); yield return null; yield return null;
+        Check(!GameObject.Find("Sword awakening") && cam.GetComponent<CameraShake>().enabled
+            && Mathf.Abs(originalSize-cam.orthographicSize)<.02f, "leaving mid-draw restores the combat camera and clears the effects");
         File.AppendAllText(Path.Combine(dir,"checks.txt"),failed?"FAILED":"ALL PASS");
         Application.Quit(failed?1:0);
     }

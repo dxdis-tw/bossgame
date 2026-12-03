@@ -5,6 +5,9 @@ using Pose = DuelSwordRig.Pose;
 public partial class BossController
 {
     DuelSwordRig duel;
+    DuelAwakeningFx awakening;
+    internal DuelAwakeningFx.Beat IntroBeat => awakening == null ? DuelAwakeningFx.Beat.Dormant : awakening.Current;
+    internal float DuelTipClearance => duel.Tip.y - (groundY - feetOffset);
     internal bool DuelSwordDrawn => duel != null && duel.InHand;
     static Sprite duelingStroke;
     const float EchoDelay = .82f;
@@ -12,6 +15,7 @@ public partial class BossController
 
     void PlantDuelSword()
     {
+        DuelAwakeningFx.Preload();
         float spawn = transform.position.x;
         float side = maxX - spawn >= 2.8f ? 1f : -1f;
         float plantX = ClampX(spawn + side * 2.8f);
@@ -30,6 +34,11 @@ public partial class BossController
 
     void SyncDuelPresentation(BossState state)
     {
+        if (state != BossState.Phase2Transition && awakening != null)
+        {
+            awakening.Finish();
+            awakening = null;
+        }
         if (duel == null) return;
         if (duel.InHand && (state == BossState.Idle || state == BossState.DuelOpening || state == BossState.DuelAftercut))
             duel.Held(Pose.Guard,facing,64f);
@@ -47,9 +56,17 @@ public partial class BossController
         float from = body != null ? body.position.x : transform.position.x;
         float dir = duel.plantedGrip.x >= from ? 1f : -1f;
         float to = ClampX(duel.plantedGrip.x - dir * .219f * transform.lossyScale.x);
+        float floorY = groundY - feetOffset;
+        Vector3 contact = Vector3.Lerp(duel.plantedGrip, duel.Tip,
+            Mathf.InverseLerp(duel.plantedGrip.y, duel.Tip.y, floorY));
+        contact.y = floorY;
+        var fx = new GameObject("Sword awakening");
+        fx.transform.SetParent(transform, false);
+        awakening = fx.AddComponent<DuelAwakeningFx>();
+        awakening.Begin(duel, spriteRenderer, contact, dir);
         facing = dir;
         duel.Show(Pose.Pass,dir,0f);
-        yield return new WaitForSeconds(.24f);
+        yield return new WaitForSeconds(.38f);
         float distance = Mathf.Abs(to-from);
         float duration = Mathf.Clamp(distance / 2.7f,.12f,2.5f);
         float elapsed = 0f;
@@ -64,48 +81,32 @@ public partial class BossController
         }
         yield return new WaitForFixedUpdate();
         duel.Show(Pose.Reach,dir,0f);
+        awakening.Grip();
         SoundManager.DuckForSwordDraw();
-        yield return new WaitForSeconds(.19f);
+        yield return new WaitForSeconds(.23f);
         duel.Equip();
-        duel.Ring(.85f);
-        CameraShake.Punch(.075f);
-        StartCoroutine(LoosenDust(duel.plantedGrip.x));
-        Pose[] lift = {Pose.Reach,Pose.PullA,Pose.PullB,Pose.PullC,Pose.Guard};
-        for (int i=0;i<lift.Length;i++)
+        duel.Ring(.78f);
+        Pose[] lift = { Pose.Reach, Pose.PullA, Pose.PullB, Pose.PullC, Pose.Guard };
+        for (int i = 0; i < lift.Length; i++)
         {
-            float t=i/(float)(lift.Length-1);
-            duel.Show(lift[i],dir,Mathf.LerpAngle(61f,dir*83f,t));
-            yield return new WaitForSeconds(.076f);
+            float t = i / (float)(lift.Length - 1);
+            duel.Show(lift[i], dir, Mathf.LerpAngle(61f, dir * 83f, t));
+            if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || i == lift.Length - 1))
+                awakening.Release();
+            yield return new WaitForSeconds(.084f);
         }
         FacePlayer();
-        duel.Held(Pose.Guard,facing,69f);
-        yield return new WaitForSeconds(.28f);
+        duel.Held(Pose.Call, facing, 74f);
+        yield return new WaitForSeconds(.12f);
+        duel.Held(Pose.Cast, facing, 67f);
+        yield return new WaitForSeconds(.21f);
+        awakening.ReturnToCombat();
+        duel.Held(Pose.Close, facing, 66f);
+        yield return new WaitForSeconds(.14f);
+        duel.Held(Pose.Guard, facing, 69f);
+        yield return new WaitForSeconds(DuelAwakeningFx.Pullback - .14f);
         isPhase2 = firstAttackDone = true;
         StartAttack(BossState.DuelOpening);
-    }
-
-    IEnumerator LoosenDust(float x)
-    {
-        var motes = new SpriteRenderer[6];
-        if (softSprite == null) softSprite = CreateRoundSprite(false);
-        for (int i=0;i<motes.Length;i++)
-        {
-            motes[i]=CreateTelegraph("Loose grit",Vector2.one*.5f,Color.white,12);
-            motes[i].sprite=softSprite;
-        }
-        for (float time=0;time<.36f;time+=Time.deltaTime)
-        {
-            float t=time/.36f;
-            for (int i=0;i<motes.Length;i++)
-            {
-                float side=i%2==0?1:-1;
-                motes[i].transform.position=new Vector3(x+side*(.19f+.12f*(i/2))*t,groundY-feetOffset+.035f+(.09f+.03f*i)*Mathf.Sin(Mathf.PI*t),0);
-                motes[i].transform.localScale=new Vector3(.12f+i*.012f,.075f,1);
-                motes[i].color=new Color(.67f,.57f,.42f,.62f*(1-t));
-            }
-            yield return null;
-        }
-        foreach (var mote in motes) { telegraphs.Remove(mote.gameObject); Destroy(mote.gameObject); }
     }
 
     IEnumerator DuelCut(bool echo)

@@ -20,6 +20,8 @@ internal sealed class DuelSwordRig
     Pose pose;
     float facing = 1;
     public Vector3 Hand => root.TransformPoint(new Vector3(Grips[(int)pose].x * facing, Grips[(int)pose].y, 0f));
+    // The last opaque pixel of OathBlade is (94, 434) in the source image.
+    public Vector3 Tip => blade.transform.TransformPoint(new Vector3((blade.flipX ? 31f : -31f) / 221f, -320f / 221f, 0));
     public Vector3 CastingHand => root.TransformPoint(new Vector3(.65f * facing,1.26f,0));
 
     public DuelSwordRig(SpriteRenderer sprite, float floor, float x)
