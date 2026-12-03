@@ -225,6 +225,7 @@ public static class DIntegrationSmokeTests
         for (int i = 0; i < 3; i++)
         {
             sandbox.Win();
+            yield return WaitForVictory(flow);
             Click(hud, "Retry");
             yield return null;
             Check(flow.State == GameFlowState.Battle && Time.timeScale == 1f, "Repeated retry " + (i + 1));
@@ -259,9 +260,12 @@ public static class DIntegrationSmokeTests
         Check(flow.State == GameFlowState.Battle, "Production prefab handoff starts battle");
         Check(flow.ActiveStage.transform.Find("Player/WeaponMount/FixtureWeapon(Clone)") != null, "Weapon instantiated under player mount");
         Check(flow.ActiveStage.transform.Find("BossSpawn/FixtureBoss(Clone)") != null, "Boss instantiated under arena spawn");
-        sandbox.Win(); flow.RetryBattle();
+        oldStage = flow.ActiveStage;
+        sandbox.Win();
+        yield return WaitForVictory(flow);
+        flow.RetryBattle();
         yield return null;
-        Check(flow.SelectedWeaponPrefab == sandbox.weaponFixture &&
+        Check(flow.State == GameFlowState.Battle && flow.ActiveStage != oldStage && flow.SelectedWeaponPrefab == sandbox.weaponFixture &&
             flow.ActiveStage.transform.Find("Player/WeaponMount/FixtureWeapon(Clone)") != null,
             "Production retry preserves loadout and respawns weapon");
         flow.ReturnToTitle();
@@ -269,6 +273,13 @@ public static class DIntegrationSmokeTests
         Check(Time.timeScale == 1f, "Disabling flow restores original time scale");
         GameEvents.RaisePlayerDied();
         Check(flow.State == GameFlowState.Title, "Disabled flow no longer receives death events");
+    }
+
+    static IEnumerator WaitForVictory(GameFlowController flow)
+    {
+        float deadline = Time.unscaledTime + flow.victoryDelay + 1f;
+        while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline) yield return null;
+        Check(flow.State == GameFlowState.Victory, "Victory is ready for retry");
     }
 
     static void Click(GameHud hud, string name)

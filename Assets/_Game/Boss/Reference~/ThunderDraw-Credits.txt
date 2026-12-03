@@ -1,0 +1,14 @@
+Thunder draw particle art
+
+ThunderCuts.png combines the electrical filament from lightning.png by wreaderror with the rotated spark_05 texture from Kenney's Particle Pack and two original stroke profiles.
+ThunderSpark.png uses the rotated trace_02 texture from Kenney's Particle Pack.
+
+lightning by wreaderror
+https://opengameart.org/content/lightning
+
+Particle Pack by Kenney
+https://kenney.nl/assets/particle-pack
+https://opengameart.org/content/particle-pack-80-sprites
+
+Both source asset packs were released under CC0.
+https://creativecommons.org/publicdomain/zero/1.0/

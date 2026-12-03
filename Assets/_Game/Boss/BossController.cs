@@ -18,12 +18,17 @@ public enum BossState
     Backstep,
     // 2026-12-01 A 代加（C 同意）：二階段近戰
     QuickSlash,
-    JumpSlam
+    JumpSlam,
+    DuelOpening,
+    DuelAftercut,
+    Archfall,
+    RisingCut,
+    SilverThread
 }
 
 /// <summary>
 /// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
-/// 二階段以近戰為主（突進斬、近身快斬、跳砍），遠程（扇形彈、狙擊、彈幕）為輔、不會連續出。
+/// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
 /// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（狙擊例外：紅線指哪裡就射哪裡）。
 /// 刀砍出手前手上「一閃」：看到就按彈刀，剛好彈到（三招都是一閃後 parryCueLead 秒砍到）。
 /// 受擊（硬直）動畫只在被彈開時播；刀砍沒被彈開時，收招停在「刀還伸在前面」那一格。
@@ -32,7 +37,7 @@ public enum BossState
 /// 注意：Boss 本體不要實作 IParryable（A 的箭會把有 IParryable 的東西當子彈穿過），
 /// 刀砍的彈刀由子物件 BossSlashAttack 處理。
 /// </summary>
-public class BossController : MonoBehaviour, IDamageable
+public partial class BossController : MonoBehaviour, IDamageable
 {
     [Header("Stats & Phases")]
     [SerializeField] private float maxHealth = 300f;
@@ -46,10 +51,8 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float firstIdleDelay = 0.75f;
     [Tooltip("一階段每招之間站著不動的秒數")]
     [SerializeField] private float phase1IdleDelay = 1.0f;
-    [Tooltip("二階段每招之間站著不動的秒數（越小越兇）")]
+    [Tooltip("二階段的持刀待機時間，也用於開場兩次衝斬之間")]
     [SerializeField] private float phase2IdleDelay = 0.6f;
-    [Tooltip("進入二階段的演出秒數（之後立刻放 5 發扇形彈；D 的自動測試在 2.1 秒時檢查）")]
-    [SerializeField] private float phase2TransitionTime = 1.6f;
 
     [Header("Ranged Attack 射擊")]
     [SerializeField] private Transform firePoint;
@@ -124,8 +127,6 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float slashRecovery = 0.8f;
 
     [Header("Phase 2 Quick Slash 近身快斬")]
-    [Tooltip("二階段：玩家比這個距離近時，改選近身招式（近身快斬、跳砍、後跳接突進斬）")]
-    [SerializeField] private float closeRange = 2.5f;
     [Tooltip("蓄力姿勢維持幾秒才舉刀（手上一閃固定在砍到前 parryCueLead 秒）")]
     [SerializeField] private float quickSlashTelegraph = 0.4f;
     [Tooltip("判定圓的中心：Boss 前方多遠")]
@@ -162,24 +163,6 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float jumpSlamRecovery = 1.0f;
     [Tooltip("落地後停在「刀砍進地面」那一格幾秒，之後換成起身拔刀（整個收招還是 jumpSlamRecovery 秒）")]
     [SerializeField] private float jumpImpactHold = 0.45f;
-
-    [Header("Phase 2 選招比例（相對大小，不用加起來剛好 1）。近戰為主：遠程招式不會連續出")]
-    [Tooltip("玩家很近（closeRange 以內）：近身快斬")]
-    [SerializeField] private float closeQuickSlashWeight = 0.6f;
-    [Tooltip("玩家很近：後跳拉開，落地馬上突進斬衝回來（背後貼牆或冷卻中就不會選）")]
-    [SerializeField] private float closeBackstepWeight = 0.15f;
-    [Tooltip("玩家很近：跳砍")]
-    [SerializeField] private float closeJumpSlamWeight = 0.25f;
-    [Tooltip("玩家不近：突進斬")]
-    [SerializeField] private float dashSlashWeight = 0.4f;
-    [Tooltip("玩家不近：跳砍")]
-    [SerializeField] private float jumpSlamWeight = 0.35f;
-    [Tooltip("玩家不近：彈幕（3 波扇形）。剛出過遠程招式時不會選")]
-    [SerializeField] private float ultimateWeight = 0.08f;
-    [Tooltip("玩家不近：5 發扇形彈。剛出過遠程招式時不會選")]
-    [SerializeField] private float phase2SpreadWeight = 0.09f;
-    [Tooltip("玩家不近：狙擊。剛出過遠程招式時不會選")]
-    [SerializeField] private float phase2SnipeWeight = 0.08f;
 
     [Header("Arena 場地")]
     [Tooltip("Boss 移動時跟左右牆保持的距離")]
@@ -268,6 +251,7 @@ public class BossController : MonoBehaviour, IDamageable
         feetOffset = bodyCollider != null ? transform.position.y - bodyCollider.bounds.min.y : 0.8f;
         started = true;
         FindArenaBounds();
+        PlantDuelSword();
         FacePlayer();
 
         GameEvents.RaiseBossHealthChanged(currentHealth, maxHealth);
@@ -277,7 +261,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     public void TransitionToState(BossState nextState)
     {
-        if (currentState == BossState.Death) return;
+        if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut || nextState==BossState.SilverThread) && !DuelSwordDrawn)) return;
 
         currentState = nextState;
         StopAllCoroutines();
@@ -286,8 +270,15 @@ public class BossController : MonoBehaviour, IDamageable
         LandOnGround();
         if (animationDriver != null) animationDriver.PlayState(nextState);
 
+        SyncDuelPresentation(nextState);
+
         switch (nextState)
         {
+            case BossState.SilverThread: StartCoroutine(SilverThreadRoutine()); break;
+            case BossState.RisingCut: StartCoroutine(RisingCutRoutine()); break;
+            case BossState.Archfall: StartCoroutine(ArchfallRoutine()); break;
+            case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
+            case BossState.DuelAftercut: StartCoroutine(DuelSequence(opening:false)); break;
             case BossState.Idle: StartCoroutine(IdleRoutine()); break;
             case BossState.Phase1Attack: StartCoroutine(SpreadRoutine(3, 25f, 0.7f, 2.0f)); break;
             case BossState.Phase2Transition: StartCoroutine(Phase2TransitionRoutine()); break;
@@ -309,13 +300,21 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator IdleRoutine()
     {
         FacePlayer();
-        float wait = !firstAttackDone ? firstIdleDelay : (isPhase2 ? phase2IdleDelay : phase1IdleDelay);
-        yield return new WaitForSeconds(wait);
-        ChooseNextAttack();
+        if (isPhase2)
+        {
+#if PHASE_TWO_TRIAL
+            if (HoldForAttackPreview) yield break;
+#endif
+            yield return new WaitForSeconds(phase2IdleDelay);
+            StartAttack(ChooseDuelAttack());
+            yield break;
+        }
+        yield return new WaitForSeconds(firstAttackDone ? phase1IdleDelay : firstIdleDelay);
+        ChoosePhaseOneAttack();
     }
 
-    /// <summary>選下一招並開始。一階段射擊為主（被貼近就後跳）；二階段近戰為主。</summary>
-    private void ChooseNextAttack()
+    /// <summary>一階段射擊為主，被貼近時後跳。</summary>
+    private void ChoosePhaseOneAttack()
     {
         FacePlayer();
 
@@ -328,19 +327,10 @@ public class BossController : MonoBehaviour, IDamageable
         }
 
         float distance = DistanceToPlayer();
-        if (!isPhase2)
-        {
-            // 一階段是射手：被貼近就往後跳開
-            if (distance < backstepTriggerDistance && Time.time >= nextBackstepTime && CanBackstep())
-                TransitionToState(BossState.Backstep);
-            else
-                StartAttack(PickPhase1Attack());
-            return;
-        }
-
-        BossState next = PickPhase2Attack(distance);
-        if (next == BossState.Backstep) TransitionToState(BossState.Backstep);
-        else StartAttack(next);
+        if (distance < backstepTriggerDistance && Time.time >= nextBackstepTime && CanBackstep())
+            TransitionToState(BossState.Backstep);
+        else
+            StartAttack(PickPhase1Attack());
     }
 
     private BossState PickPhase1Attack()
@@ -348,62 +338,6 @@ public class BossController : MonoBehaviour, IDamageable
         var options = new List<BossState> { BossState.Phase1Attack, BossState.SnipeAttack, BossState.BurstAttack };
         options.Remove(lastAttack);  // 不連續出同一招
         return options[Random.Range(0, options.Count)];
-    }
-
-    /// <summary>
-    /// 二階段近戰為主：玩家很近 → 近身快斬、跳砍、後跳接突進斬（全部是近戰）；
-    /// 不近 → 約 3/4 是突進斬、跳砍，剩下是遠程，而且剛出過遠程就不會再出遠程。
-    /// </summary>
-    private BossState PickPhase2Attack(float distance)
-    {
-        var options = new List<BossState>();
-        var weights = new List<float>();
-        if (distance < closeRange)
-        {
-            AddOption(options, weights, BossState.QuickSlash, closeQuickSlashWeight);
-            if (Time.time >= nextBackstepTime && CanBackstep())
-                AddOption(options, weights, BossState.Backstep, closeBackstepWeight);
-            AddOption(options, weights, BossState.JumpSlam, closeJumpSlamWeight);
-        }
-        else
-        {
-            AddOption(options, weights, BossState.Phase2SlashAttack, dashSlashWeight);
-            AddOption(options, weights, BossState.JumpSlam, jumpSlamWeight);
-            if (!IsRangedAttack(lastAttack))  // 遠程為輔：剛射過就換近戰
-            {
-                AddOption(options, weights, BossState.UltimateAttack, ultimateWeight);
-                AddOption(options, weights, BossState.Phase2Attack, phase2SpreadWeight);
-                AddOption(options, weights, BossState.SnipeAttack, phase2SnipeWeight);
-            }
-        }
-        return WeightedPick(options, weights, BossState.Phase2SlashAttack);
-    }
-
-    private static bool IsRangedAttack(BossState state)
-    {
-        return state == BossState.Phase1Attack || state == BossState.Phase2Attack || state == BossState.UltimateAttack ||
-               state == BossState.SnipeAttack || state == BossState.BurstAttack;
-    }
-
-    private void AddOption(List<BossState> options, List<float> weights, BossState state, float weight)
-    {
-        if (weight <= 0f || state == lastAttack) return;  // 不連續出同一招
-        options.Add(state);
-        weights.Add(weight);
-    }
-
-    private static BossState WeightedPick(List<BossState> options, List<float> weights, BossState fallback)
-    {
-        float total = 0f;
-        foreach (float w in weights) total += w;
-        if (options.Count == 0 || total <= 0f) return fallback;
-        float r = Random.value * total;
-        for (int i = 0; i < options.Count; i++)
-        {
-            r -= weights[i];
-            if (r <= 0f) return options[i];
-        }
-        return options[options.Count - 1];
     }
 
     private void StartAttack(BossState attack)
@@ -434,6 +368,7 @@ public class BossController : MonoBehaviour, IDamageable
             if (frame != shown)
             {
                 animationDriver.HoldFrame(clip, frame);
+                HeldAttackFrame(clip,frame);
                 shown = frame;
             }
             if (progress >= 1f) yield break;
@@ -445,6 +380,7 @@ public class BossController : MonoBehaviour, IDamageable
     {
         // Render recoil on the firing tick, even when a burst interrupts the aim.
         animationDriver.HoldFrame("Shoot", ShootKick);
+        HeldAttackFrame("Shoot",ShootKick);
         if (last)
         {
             yield return PoseFrames("Shoot", ShootKick, ShootRest, .39f);
@@ -470,24 +406,6 @@ public class BossController : MonoBehaviour, IDamageable
         SetPose(RecoilPose(true));
         yield return new WaitForSeconds(recovery);
         TransitionToState(BossState.Idle);
-    }
-
-    private IEnumerator Phase2TransitionRoutine()
-    {
-        Debug.Log("Boss 進入第二階段狂暴！");
-        GameEvents.RaiseBossPhaseChanged(2);
-        // 演出：閃紅
-        float t = 0f;
-        while (t < phase2TransitionTime)
-        {
-            t += Time.deltaTime;
-            SetTint(Mathf.PingPong(t * 6f, 1f));
-            yield return null;
-        }
-        SetTint(0f);
-        isPhase2 = true;
-        lastAttack = BossState.Phase2Attack;
-        TransitionToState(BossState.Phase2Attack);
     }
 
     /// <summary>狙擊：紅線跟著玩家 → 停住閃爍 → 一發又快又大的子彈。</summary>
@@ -772,6 +690,11 @@ public class BossController : MonoBehaviour, IDamageable
     private void SlashHitAt(Vector2 center, float radius, float damage, bool parryable)
     {
         if (player == null) return;
+        if (duel!=null && duel.InHand)
+        {
+            Vector2 direction = currentState==BossState.JumpSlam ? new Vector2(facing*.36f,-.93f) : new Vector2(facing,.16f);
+            rift.Impact(center-direction*radius,center+direction*radius);
+        }
         Collider2D[] overlaps = Physics2D.OverlapCircleAll(center, radius, slashHitLayers);
         foreach (Collider2D col in overlaps)
         {
@@ -849,15 +772,12 @@ public class BossController : MonoBehaviour, IDamageable
     private IEnumerator StaggerRecoveryRoutine(float duration)
     {
         yield return new WaitForSeconds(duration);
-        // 二階段硬直完馬上照選招比例出招。以前固定放 5 發扇形彈：一直把子彈彈回去時，
-        // Boss 就是「硬直 → 射 → 又被彈回來 → 硬直 → 射」，幾乎不近戰（12-01 使用者回報近戰太少）
-        if (isPhase2) ChooseNextAttack();
-        else TransitionToState(BossState.Idle);
+        TransitionToState(BossState.Idle);
     }
 
     public void TakeDamage(DamageInfo damageInfo)
     {
-        if (currentState == BossState.Death) return;
+        if (currentState == BossState.Death || currentState == BossState.Phase2Transition) return;
         currentHealth = Mathf.Max(0f, currentHealth - damageInfo.amount);
         GameEvents.RaiseBossHealthChanged(currentHealth, maxHealth);
 
@@ -879,12 +799,16 @@ public class BossController : MonoBehaviour, IDamageable
     {
         bool parryable = currentState == BossState.JumpSlam ? jumpSlamCanBeParried : slashCanBeParried;
         if (!parryable || !IsSwordAttack(currentState)) return;
+        if (currentState == BossState.RisingCut) DeflectRisingCut();
+        bool severed = currentState == BossState.SilverThread;
+        Vector2 contact = severed ? new Vector2(PlayerX(transform.position.x), silverThread.Height) : default;
         TriggerStagger(slashParryStagger);
+        if (severed) StartCoroutine(ReflectSilverThread(contact));
     }
 
     private static bool IsSwordAttack(BossState state)
     {
-        return state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
+        return state == BossState.SilverThread || state == BossState.RisingCut || state == BossState.DuelOpening || state == BossState.DuelAftercut || state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
     }
 
     private void HandleDeath()
@@ -1055,7 +979,7 @@ public class BossController : MonoBehaviour, IDamageable
     /// 可以彈 = 黃光（看到就按彈刀）、不能彈 = 紅光（看到就衝刺躲開）。一招只閃一次。
     /// handOffset 是手相對 Boss 中心的位置（x 往面向那邊），跟著 Boss 移動。
     /// </summary>
-    private IEnumerator HandFlash(Vector2 handOffset, bool parryable)
+    private IEnumerator HandFlash(Vector2 handOffset, bool parryable, float scale = 1f)
     {
         if (flashSprite == null) flashSprite = CreateFlashSprite();
         if (ringSprite == null) ringSprite = CreateRoundSprite(true);
@@ -1072,13 +996,13 @@ public class BossController : MonoBehaviour, IDamageable
         {
             float k = t / flashDuration;
             float alpha = k < 0.3f ? 1f : 1f - (k - 0.3f) / 0.7f;              // 前 3 成維持最亮
-            float starSize = flashSize * (0.5f + 1.1f * (1f - k) * (1f - k));  // 1.6 倍 → 0.5 倍，一開始縮最快
+            float starSize = scale * flashSize * (0.5f + 1.1f * (1f - k) * (1f - k));  // 1.6 倍 → 0.5 倍，一開始縮最快
             root.transform.position = transform.position + new Vector3(facing * handOffset.x, handOffset.y, 0f);
             star.transform.localScale = Vector3.one * starSize;
             star.transform.localRotation = Quaternion.Euler(0f, 0f, 25f * k);
             core.transform.localScale = Vector3.one * (starSize * 0.45f);
             core.transform.localRotation = star.transform.localRotation;
-            ring.transform.localScale = Vector3.one * (flashSize * Mathf.Lerp(0.5f, 2f, Mathf.Sqrt(k)));
+            ring.transform.localScale = Vector3.one * (scale * flashSize * Mathf.Lerp(0.5f, 2f, Mathf.Sqrt(k)));
             star.color = WithAlpha(color, alpha);
             core.color = new Color(1f, 1f, 1f, alpha);
             ring.color = WithAlpha(color, alpha * 0.8f);
@@ -1216,7 +1140,17 @@ public class BossController : MonoBehaviour, IDamageable
         SetTint(0f);
     }
 
-    private void OnDestroy() => CleanupTelegraphs();
+    private void OnDestroy()
+    {
+        CleanupTelegraphs();
+        ClearArchfall();
+        silverThread?.Dispose();
+        if (blinkFx) Destroy(blinkFx.gameObject);
+        if (risingFx) Destroy(risingFx.gameObject);
+        duel?.Dispose();
+        if (thunder != null) Destroy(thunder.gameObject);
+        if (rift != null) Destroy(rift.gameObject);
+    }
 
     private void OnDrawGizmosSelected()
     {

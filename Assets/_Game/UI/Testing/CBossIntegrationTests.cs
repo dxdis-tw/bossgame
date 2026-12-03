@@ -83,14 +83,20 @@ public static class CBossIntegrationTests
         Check(hud.EncounterAnnouncementText == "PHASE II", "C phase event reaches the HUD announcement");
         GameEvents.BossPhaseChanged -= onPhase;
         ClearBullets();
-        yield return new WaitForSeconds(2.1f);
-        Check(UnityEngine.Object.FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length == 5, "Phase two fires five actual C bullets");
+        float deadline = Time.unscaledTime + 17f;
+        while (!boss.HoldingPhaseTwoGuard && Time.unscaledTime < deadline)
+        {
+            if (health.CurrentHealth < health.maxHealth) health.Heal(health.maxHealth);
+            yield return null;
+        }
+        Check(boss.HoldingPhaseTwoGuard && boss.DuelSwordDrawn && UnityEngine.Object.FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length == 0, "Phase two equips the planted blade and completes the opening");
         ClearBullets();
         boss.StopAllCoroutines();
         yield return null;
 
         // 經過真實的 2D 物理接觸，不以 RaisePlayerDied 等事件代替受傷驗證。
         health.Heal(100f);
+        yield return new WaitForSeconds(health.hurtInvincibleDuration + Time.fixedDeltaTime);
         health.hurtInvincibleDuration = 0f;
         float before = health.CurrentHealth;
         var red = SpawnNearPlayer(health, boss, false);
@@ -115,14 +121,22 @@ public static class CBossIntegrationTests
             yield return new WaitForSeconds(.12f);
             Check(health.CurrentHealth == before, "Parried yellow projectile does not damage player");
             Check(parries == 1, "C parry callback completes and raises A's success event");
-            Check(yellow != null && yellow.GetComponent<Rigidbody2D>().linearVelocity.x > 0f, "Reflected projectile survives player collision and reverses velocity");
-            if (yellow != null)
+            var reflectedBody = yellow != null ? yellow.GetComponent<Rigidbody2D>() : null;
+            Vector2 bossCenter = boss.GetComponent<Collider2D>().bounds.center;
+            Check(reflectedBody && Vector2.Dot(reflectedBody.linearVelocity, bossCenter - reflectedBody.position) > 0f,
+                "Reflected projectile survives player collision and heads toward its owner");
+            if (reflectedBody)
             {
-                yellow.transform.position = boss.transform.position + Vector3.left * 1.3f;
-                yellow.GetComponent<Rigidbody2D>().position = yellow.transform.position;
+                Vector2 approach = reflectedBody.linearVelocity.normalized;
+                Vector2 position = bossCenter - approach * (boss.GetComponent<Collider2D>().bounds.extents.magnitude + .5f);
+                reflectedBody.position = position;
+                yellow.transform.position = position;
+                Physics2D.SyncTransforms();
                 float bossBefore = GameEvents.BossHealth.Current;
-                yield return new WaitForSeconds(.18f);
-                Check(GameEvents.BossHealth.Current == bossBefore - 22.5f, "Reflected projectile damages C Boss by 22.5 HP");
+                float hitDeadline = Time.time + 1f;
+                while (yellow && GameEvents.BossHealth.Current == bossBefore && Time.time < hitDeadline) yield return null;
+                Check(GameEvents.BossHealth.Current == bossBefore - 15f,
+                    $"Reflected 15-damage projectile hits its owner (HP {bossBefore} to {GameEvents.BossHealth.Current})");
             }
             InputSystem.QueueStateEvent(mouse, new MouseState());
             yield return null;

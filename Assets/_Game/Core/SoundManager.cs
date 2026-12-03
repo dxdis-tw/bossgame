@@ -223,11 +223,19 @@ public sealed class SoundManager : MonoBehaviour
         musicFade = 0f;
     }
 
+    float duckUntil;
+    public static void DuckForSwordDraw()
+    {
+        if (instance != null) instance.duckUntil = Time.time + .52f;
+    }
+
     void Update()
     {
         // 背景音樂淡入淡出；暫停時降低音量。用不受暫停影響的時間。
         if (musicFade < 1f) musicFade = musicFadeTime > 0f ? Mathf.Min(1f, musicFade + Time.unscaledDeltaTime / musicFadeTime) : 1f;
         float level = musicVolume * (flow != null && flow.State == GameFlowState.Paused ? pausedMusicLevel : 1f);
+        if (flow != null && flow.State == GameFlowState.Battle)
+            level *= 1f - .82f * Mathf.Clamp01((duckUntil - Time.time) / .14f);
         var current = music[activeMusic];
         var previous = music[1 - activeMusic];
         current.volume = level * musicFade;
