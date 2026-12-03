@@ -7,6 +7,7 @@ using UnityEditor.Build.Reporting;
 internal static class PhaseTwoTrialBuild
 {
     public static void Run() => Build("Builds/DuelPreview/BossPhaseTwo.exe", new[]{"PHASE_TWO_TRIAL"});
+    public static void RunSilverThread() => Build("Builds/SilverThreadPreview/BossSilverThread.exe", new[]{"PHASE_TWO_TRIAL","SILVER_THREAD_DEMO"});
     public static void RunRisingCut() => Build("Builds/RisingCutPreview/BossRisingCut.exe", new[]{"PHASE_TWO_TRIAL","RISING_CUT_DEMO"});
     public static void RunArchfall() => Build("Builds/ArchfallPreview/BossArchfall.exe", new[]{"PHASE_TWO_TRIAL","ARCHFALL_DEMO"});
 

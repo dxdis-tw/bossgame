@@ -12,14 +12,16 @@ internal sealed class PhaseTwoQuickstart : MonoBehaviour
         if (!Environment.GetCommandLineArgs().Contains("-full-game"))
             new GameObject("Phase two quickstart").AddComponent<PhaseTwoQuickstart>();
     }
-#if ARCHFALL_DEMO || RISING_CUT_DEMO
+#if ARCHFALL_DEMO || RISING_CUT_DEMO || SILVER_THREAD_DEMO
     void Update()
     {
         var kb=UnityEngine.InputSystem.Keyboard.current;
         if(kb==null || !kb.f6Key.wasPressedThisFrame) return;
         var flow=FindAnyObjectByType<GameFlowController>();
         if(flow && flow.State==GameFlowState.Battle && flow.ActiveBoss)
-#if RISING_CUT_DEMO
+#if SILVER_THREAD_DEMO
+            flow.ActiveBoss.GetComponent<BossController>().PreviewSilverThread();
+#elif RISING_CUT_DEMO
             flow.ActiveBoss.GetComponent<BossController>().PreviewRisingCut();
 #else
             flow.ActiveBoss.GetComponent<BossController>().PreviewArchfall();
@@ -52,14 +54,16 @@ internal sealed class PhaseTwoQuickstart : MonoBehaviour
             yield return new WaitForSeconds(1.48f);
             if (boss && player && !player.IsDead && flow.State == GameFlowState.Battle && GameEvents.BossPhase < 2)
                 boss.TakeDamage(new DamageInfo(Mathf.Max(0, GameEvents.BossHealth.Current - GameEvents.BossHealth.Maximum * .5f), player.gameObject));
-#if ARCHFALL_DEMO || RISING_CUT_DEMO
+#if ARCHFALL_DEMO || RISING_CUT_DEMO || SILVER_THREAD_DEMO
             while(boss && current==flow.ActiveBoss && !boss.HoldingPhaseTwoGuard && (flow.State==GameFlowState.Battle || flow.State==GameFlowState.Paused))
                 yield return null;
             if(boss && flow.ActiveBoss==current && boss.HoldingPhaseTwoGuard)
             {
                 yield return new WaitForSeconds(.70f);
                 if(boss && flow.ActiveBoss==current && flow.State==GameFlowState.Battle)
-#if RISING_CUT_DEMO
+#if SILVER_THREAD_DEMO
+                    { if (!Environment.GetCommandLineArgs().Contains("-record-silver")) boss.PreviewSilverThread(); }
+#elif RISING_CUT_DEMO
                     { if (!Environment.GetCommandLineArgs().Contains("-record-rising")) boss.PreviewRisingCut(); }
 #else
                     boss.PreviewArchfall();

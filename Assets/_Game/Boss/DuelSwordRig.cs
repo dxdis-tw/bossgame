@@ -118,6 +118,37 @@ internal sealed class DuelSwordRig
         return true;
     }
 
+    static Sprite[] silverGestures;
+    public Vector3 TraceSilverEdge(float t, float sign)
+    {
+        if (silverGestures == null)
+        {
+            var sheet = Resources.Load<Texture2D>("DuelTrial/SilverThreadGesture");
+            silverGestures = new Sprite[12];
+            for (int i = 0; i < silverGestures.Length; i++)
+            {
+                var cell = new Rect(i % 4 * 256, (3 - i / 4) * 256, 256, 256);
+                silverGestures[i] = Sprite.Create(sheet, cell, new Vector2(.5f, 33f / 256f), 100f, 0, SpriteMeshType.FullRect);
+            }
+        }
+        int index = Mathf.RoundToInt(Mathf.Clamp01(t) * (silverGestures.Length - 1));
+        float progress = index / (float)(silverGestures.Length - 1);
+        // Match the rotating forearm in the gesture strip, measured in source pixels.
+        float turn = Mathf.Lerp(71f, -3f, progress) * Mathf.Deg2Rad;
+        float reach = Mathf.Lerp(.76f, 1.14f, progress);
+        float pixelX = 145 + 5*progress + reach*(36*Mathf.Cos(turn) + 17*Mathf.Sin(turn));
+        float pixelY = 119 - 2*progress + reach*(36*Mathf.Sin(turn) - 17*Mathf.Cos(turn));
+        var palm = root.TransformPoint(new Vector3((pixelX-128)*.01f*sign, (223-pixelY)*.01f, 0));
+        Held(Pose.Cast, sign, 90);
+        Vector2 toPalm = palm-Hand;
+        float angle = 97.4f + Mathf.Atan2(toPalm.y, toPalm.x*sign)*Mathf.Rad2Deg;
+        Held(Pose.Cast,sign,angle);
+        actor.sprite = silverGestures[index];
+        blade.transform.localScale *= Mathf.Lerp(.90f,.65f,progress);
+        SteelReflection(Mathf.Lerp(.58f,.16f,progress), .95f);
+        return palm;
+    }
+
     public void SteelReflection(float position, float strength)
     {
         if (bladeMaterial != null)

@@ -22,7 +22,8 @@ public enum BossState
     DuelOpening,
     DuelAftercut,
     Archfall,
-    RisingCut
+    RisingCut,
+    SilverThread
 }
 
 /// <summary>
@@ -260,7 +261,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
     public void TransitionToState(BossState nextState)
     {
-        if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut) && !DuelSwordDrawn)) return;
+        if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut || nextState==BossState.SilverThread) && !DuelSwordDrawn)) return;
 
         currentState = nextState;
         StopAllCoroutines();
@@ -273,6 +274,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
         switch (nextState)
         {
+            case BossState.SilverThread: StartCoroutine(SilverThreadRoutine()); break;
             case BossState.RisingCut: StartCoroutine(RisingCutRoutine()); break;
             case BossState.Archfall: StartCoroutine(ArchfallRoutine()); break;
             case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
@@ -790,12 +792,15 @@ public partial class BossController : MonoBehaviour, IDamageable
         bool parryable = currentState == BossState.JumpSlam ? jumpSlamCanBeParried : slashCanBeParried;
         if (!parryable || !IsSwordAttack(currentState)) return;
         if (currentState == BossState.RisingCut) DeflectRisingCut();
+        bool severed = currentState == BossState.SilverThread;
+        Vector2 contact = severed ? new Vector2(PlayerX(transform.position.x), silverThread.Height) : default;
         TriggerStagger(slashParryStagger);
+        if (severed) StartCoroutine(ReflectSilverThread(contact));
     }
 
     private static bool IsSwordAttack(BossState state)
     {
-        return state == BossState.RisingCut || state == BossState.DuelOpening || state == BossState.DuelAftercut || state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
+        return state == BossState.SilverThread || state == BossState.RisingCut || state == BossState.DuelOpening || state == BossState.DuelAftercut || state == BossState.Phase2SlashAttack || state == BossState.QuickSlash || state == BossState.JumpSlam;
     }
 
     private void HandleDeath()
@@ -1131,6 +1136,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         CleanupTelegraphs();
         ClearArchfall();
+        silverThread?.Dispose();
         if (blinkFx) Destroy(blinkFx.gameObject);
         if (risingFx) Destroy(risingFx.gameObject);
         duel?.Dispose();
