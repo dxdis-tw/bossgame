@@ -1131,6 +1131,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         CleanupTelegraphs();
         ClearArchfall();
+        if (blinkFx) Destroy(blinkFx.gameObject);
         if (risingFx) Destroy(risingFx.gameObject);
         duel?.Dispose();
         if (thunder != null) Destroy(thunder.gameObject);

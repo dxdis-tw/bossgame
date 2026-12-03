@@ -52,6 +52,7 @@ public partial class BossController
     void SyncDuelPresentation(BossState state)
     {
         if (state != BossState.RisingCut) RisingBeat = state == BossState.Stagger && risingFx && risingFx.Broken ? "parry" : null;
+        EndRisingBlink();
         ClearArchfall();
         if (risingFx && !(state == BossState.Stagger && risingFx.Broken)) risingFx.Clear();
         if (thunder != null) thunder.Clear();

@@ -170,6 +170,19 @@ internal sealed class DuelSwordRig
         bladeMaterial.SetFloat("_Drawn",1);
     }
 
+    public void SetBlinkMaterial(Material material)
+    {
+        actor.sharedMaterial = glove.sharedMaterial = material ? material : original.sharedMaterial;
+        blade.sharedMaterial = material ? material : bladeMaterial;
+    }
+
+    public void HideForBlink(bool hidden)
+    {
+        actor.forceRenderingOff = blade.forceRenderingOff = glove.forceRenderingOff = hidden;
+    }
+
+    public bool HiddenForBlink => actor.forceRenderingOff && blade.forceRenderingOff && glove.forceRenderingOff;
+
     public void RisingPose(Pose next, float sign, float angle, float floor, bool tucked)
     {
         Held(next, sign, angle);

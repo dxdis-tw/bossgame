@@ -61,26 +61,40 @@ internal sealed class RisingCutProbe : MonoBehaviour
         var rows = new List<string> { "take,frame,beat,hp,bossX,playerX" };
         for (int take = 0; take < 2; take++)
         {
-            Place(bossBody, 4.54f);
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A));
+            Place(bossBody, .95f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(take == 0 ? Key.A : Key.D));
             yield return null; yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null; yield return null;
-            Place(playerBody, 5.99f);
+            Place(playerBody, take == 0 ? 5.99f : 4.77f);
             player.Heal(100);
             yield return new WaitForSeconds(.35f);
             float hp = player.CurrentHealth;
             int swing = -1, hold = -1, split = -1, parry = -1, lost = 0;
-            bool armed = true;
+            bool armed = true, hidden = true, safeTransit = true, front = false;
+            int departure = -1, absent = -1, reform = -1, tell = -1;
+            var collider = boss.GetComponent<Collider2D>();
             using (var output = File.Create(Path.Combine(directory,"take"+take+".rgb")))
             {
-                for (int frame = 0; frame < 110; frame++)
+                for (int frame = 0; frame < 133; frame++)
                 {
                     if (frame == 14) boss.PreviewRisingCut();
-                    if (take == 1 && frame == 42) InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
-                    if (take == 1 && frame == 44) InputSystem.QueueStateEvent(mouse, new MouseState());
+                    if (take == 1 && tell >= 0 && frame == tell + 12) InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right));
+                    if (take == 1 && tell >= 0 && frame == tell + 14) InputSystem.QueueStateEvent(mouse, new MouseState());
                     yield return new WaitForEndOfFrame();
                     string beat = boss.RisingBeat ?? "guard";
+                    if (beat == "depart" && departure < 0) departure = frame;
+                    if (beat == "absent" && absent < 0) absent = frame;
+                    if (beat == "absent" || beat == "arrival-mark") hidden &= boss.RisingBlinkHidden && !collider.enabled;
+                    if (beat == "reform" && reform < 0)
+                    {
+                        reform = frame;
+                        float sign = player.GetComponent<PlayerController>().FacingDirection;
+                        float gap = (boss.transform.position.x - player.transform.position.x) * sign;
+                        front = Mathf.Abs(gap-1.45f) < .07f && !boss.RisingBlinkHidden;
+                    }
+                    if (beat == "tell" && tell < 0) tell = frame;
+                    if (swing < 0 && beat != "swing") safeTransit &= hp == player.CurrentHealth;
                     if (beat == "swing" && swing < 0) swing = frame;
                     if (beat == "hold" && hold < 0) hold = frame;
                     if (beat == "split" && split < 0) split = frame;
@@ -91,8 +105,8 @@ internal sealed class RisingCutProbe : MonoBehaviour
                     float size = camera.orthographicSize;
                     Vector3 position = camera.transform.position;
                     float floor = player.GetComponent<Collider2D>().bounds.min.y;
-                    camera.orthographicSize = 2.64f;
-                    camera.transform.position = new Vector3(5.37f, floor+1.60f,position.z);
+                    camera.orthographicSize = 2.77f;
+                    camera.transform.position = new Vector3(3.64f, floor+1.59f,position.z);
                     RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination=target });
                     camera.transform.position = position; camera.orthographicSize = size;
                     var previous = RenderTexture.active;
@@ -104,6 +118,8 @@ internal sealed class RisingCutProbe : MonoBehaviour
                     yield return null;
                 }
             }
+            Check(departure >= 0 && absent > departure && reform-absent >= 6 && hidden && front && safeTransit && collider.enabled && tell > reform && boss.BlinkShaderReady,
+                "armed silhouette and hurtbox vanish, rematerialize 1.45 units in front before the parry tell, take "+take);
             Check(armed && boss.RisingStoneReady, "equipped sword and arena shader, take "+take);
             if (take == 0) Check(lost == 1 && Mathf.Approximately(player.CurrentHealth,player.maxHealth-16) && swing>=0 && hold>swing && split-hold>=4 && parry<0, "single physical hit; stone splits after the held pose");
             else
@@ -117,9 +133,28 @@ internal sealed class RisingCutProbe : MonoBehaviour
         Place(playerBody, -.5f);
         float before = player.CurrentHealth;
         boss.PreviewRisingCut();
-        bool mirroredStarted = boss.RisingBeat == "wind";
-        yield return new WaitForSeconds(1.8f);
-        Check(mirroredStarted && boss.HoldingPhaseTwoGuard && player.CurrentHealth == before,"out-of-range mirrored cut misses");
+        deadline = Time.time + 1;
+        while (boss.RisingBeat != "reform" && Time.time < deadline) yield return null;
+        bool fixedLanding = boss.RisingBeat == "reform";
+        float landed = boss.transform.position.x;
+        Place(playerBody, landed + 4.4f);
+        yield return new WaitForSeconds(2f);
+        Check(fixedLanding && boss.HoldingPhaseTwoGuard && player.CurrentHealth == before, "moving away after the landing is locked evades the blade");
+        Check(Mathf.Abs(BossController.FindRisingLanding(9.85f, 1, .85f, -10, 10)-8.40f)<.01f &&
+            Mathf.Abs(BossController.FindRisingLanding(-9.85f, -1, .85f, -10, 10)+8.40f)<.01f,
+            "both walls select an in-bounds nonoverlapping landing");
+        boss.PreviewRisingCut();
+        deadline = Time.time + 1;
+        while (!boss.RisingBlinkHidden && Time.time < deadline) yield return null;
+        bool vanished = boss.RisingBlinkHidden;
+        flow.TogglePause();
+        for (int i = 0; i < 14; i++) yield return null;
+        Check(vanished && boss.RisingBlinkHidden && !boss.GetComponent<Collider2D>().enabled,"pause freezes the absence");
+        flow.TogglePause();
+        boss.TriggerStagger(.16f);
+        yield return new WaitForSeconds(.65f);
+        Check(boss.HoldingPhaseTwoGuard && boss.DuelBladeAtHand && !boss.RisingBlinkHidden && boss.GetComponent<Collider2D>().enabled && player.CurrentHealth == before,
+            "interruption restores sword, material and collision without a delayed strike");
         RenderTexture.ReleaseTemporary(target); Destroy(texture);
         InputSystem.RemoveDevice(mouse); InputSystem.RemoveDevice(keyboard);
         File.AppendAllText(Path.Combine(directory,"checks.txt"),failed?"FAILED":"ALL PASS");

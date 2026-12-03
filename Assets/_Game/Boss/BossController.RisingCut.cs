@@ -6,6 +6,93 @@ using Pose = DuelSwordRig.Pose;
 public partial class BossController
 {
     RisingCutEffects risingFx;
+    RisingBlinkEffect blinkFx;
+    bool blinkActive, restoreBlinkCollider;
+    RigidbodyInterpolation2D priorInterpolation;
+    internal bool RisingBlinkHidden => duel != null && duel.HiddenForBlink;
+    internal bool BlinkShaderReady => blinkFx && blinkFx.Ready;
+    const float BlinkSpacing = 1.45f;
+
+    float ChooseBlinkLanding(float bossHalfWidth)
+    {
+        float targetX = PlayerX(transform.position.x);
+        float front = player && player.TryGetComponent<PlayerController>(out var controller)
+            ? controller.FacingDirection : -facing;
+        // Keep both characters inside the arena; use the open side if there is no standing room in front.
+        float clearance = bossHalfWidth + .10f;
+        if (player && player.TryGetComponent<Collider2D>(out var targetBody)) clearance += targetBody.bounds.extents.x;
+        return FindRisingLanding(targetX, front, clearance, minX, maxX);
+    }
+
+    internal static float FindRisingLanding(float targetX, float front, float clearance, float min, float max)
+    {
+        float preferred = Mathf.Clamp(targetX + front * BlinkSpacing, min, max);
+        float alternate = Mathf.Clamp(targetX - front * BlinkSpacing, min, max);
+        return (preferred - targetX) * front >= clearance || Mathf.Abs(alternate-targetX) <= Mathf.Abs(preferred-targetX)
+            ? preferred : alternate;
+    }
+
+    void EndRisingBlink()
+    {
+        if (!blinkActive) return;
+        blinkActive = false;
+        duel.HideForBlink(false);
+        duel.SetBlinkMaterial(null);
+        if (bodyCollider) bodyCollider.enabled = restoreBlinkCollider;
+        if (body) body.interpolation = priorInterpolation;
+        blinkFx.Clear();
+    }
+
+    IEnumerator BlinkInFront(float floor)
+    {
+        if (!blinkFx) blinkFx = RisingBlinkEffect.Create(spriteRenderer);
+        blinkActive = true;
+        restoreBlinkCollider = bodyCollider && bodyCollider.enabled;
+        if (body)
+        {
+            priorInterpolation = body.interpolation;
+            body.interpolation = RigidbodyInterpolation2D.None;
+        }
+        float origin = transform.position.x;
+        float height = 1.90f * Mathf.Abs(spriteRenderer.transform.lossyScale.y);
+        duel.Held(Pose.Guard, facing, 71f);
+        duel.SetBlinkMaterial(blinkFx.Silhouette);
+        RisingBeat = "depart";
+        blinkFx.Mark(origin, floor, facing, height, false);
+        float start = Time.time;
+        while (Time.time - start < .105f)
+        {
+            blinkFx.Fold(origin, floor, facing, height, Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            yield return null;
+        }
+        duel.HideForBlink(true);
+        // Sample body width while the collider still has valid bounds.
+        float bossHalfWidth = bodyCollider ? bodyCollider.bounds.extents.x : .48f;
+        if (bodyCollider) bodyCollider.enabled = false;
+        RisingBeat = "absent";
+        yield return new WaitForSeconds(.10f);
+        float landing = ChooseBlinkLanding(bossHalfWidth);
+        float sign = PlayerX(landing) >= landing ? 1 : -1;
+        blinkFx.Mark(landing, floor, sign, height, true);
+        RisingBeat = "arrival-mark";
+        yield return new WaitForSeconds(.065f);
+        var position = new Vector2(landing, groundY);
+        if (body) body.position = position;
+        transform.position = new Vector3(landing, groundY, transform.position.z);
+        Physics2D.SyncTransforms();
+        FacePlayerFrom(landing);
+        duel.RisingPose(Pose.PullB, facing, -68, floor, true);
+        blinkFx.Fold(landing, floor, facing, height, 1);
+        duel.HideForBlink(false);
+        RisingBeat = "reform";
+        start = Time.time;
+        while (Time.time - start < .105f)
+        {
+            blinkFx.Fold(landing, floor, facing, height, 1 - Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            yield return null;
+        }
+        EndRisingBlink();
+    }
     Vector2 risingContact;
     float deflectionStart, deflectionAngle;
     const float DeflectionDuration = .105f;
@@ -40,14 +127,16 @@ public partial class BossController
     IEnumerator RisingCutRoutine()
     {
         FacePlayer();
-        float sign = facing, x = transform.position.x, floor = groundY - feetOffset;
+        float floor = groundY - feetOffset;
+        yield return BlinkInFront(floor);
+        float sign = facing, x = transform.position.x;
         if (!risingFx) risingFx = RisingCutEffects.Create(spriteRenderer);
         RisingBeat = "wind";
         float start = Time.time;
-        while (Time.time - start < .33f)
+        while (Time.time - start < .12f)
         {
-            float u = Mathf.Clamp01((Time.time - start) / .33f);
-            duel.RisingPose(u < .38f ? Pose.Guard : Pose.PullB, sign, Mathf.SmoothStep(71, -84, u), floor, u > .52f);
+            float u = Mathf.Clamp01((Time.time - start) / .12f);
+            duel.RisingPose(Pose.PullB, sign, Mathf.SmoothStep(-68, -84, u), floor, true);
             yield return null;
         }
         duel.RisingPose(Pose.PullB, sign, -84, floor, true);
