@@ -20,7 +20,8 @@ public enum BossState
     QuickSlash,
     JumpSlam,
     DuelOpening,
-    DuelAftercut
+    DuelAftercut,
+    Archfall
 }
 
 /// <summary>
@@ -258,7 +259,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
     public void TransitionToState(BossState nextState)
     {
-        if (currentState == BossState.Death) return;
+        if (currentState == BossState.Death || (nextState==BossState.Archfall && !DuelSwordDrawn)) return;
 
         currentState = nextState;
         StopAllCoroutines();
@@ -271,6 +272,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
         switch (nextState)
         {
+            case BossState.Archfall: StartCoroutine(ArchfallRoutine()); break;
             case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
             case BossState.DuelAftercut: StartCoroutine(DuelSequence(opening:false)); break;
             case BossState.Idle: StartCoroutine(IdleRoutine()); break;
@@ -1125,6 +1127,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     private void OnDestroy()
     {
         CleanupTelegraphs();
+        ClearArchfall();
         duel?.Dispose();
         if (thunder != null) Destroy(thunder.gameObject);
         if (rift != null) Destroy(rift.gameObject);

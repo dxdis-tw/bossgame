@@ -51,6 +51,7 @@ public partial class BossController
 
     void SyncDuelPresentation(BossState state)
     {
+        ClearArchfall();
         if (thunder != null) thunder.Clear();
         if (rift != null) rift.Clear();
         if (state != BossState.Phase2Transition && awakening != null)

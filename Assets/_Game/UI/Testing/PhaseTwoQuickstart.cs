@@ -12,6 +12,16 @@ internal sealed class PhaseTwoQuickstart : MonoBehaviour
         if (!Environment.GetCommandLineArgs().Contains("-full-game"))
             new GameObject("Phase two quickstart").AddComponent<PhaseTwoQuickstart>();
     }
+#if ARCHFALL_DEMO
+    void Update()
+    {
+        var kb=UnityEngine.InputSystem.Keyboard.current;
+        if(kb==null || !kb.f6Key.wasPressedThisFrame) return;
+        var flow=FindAnyObjectByType<GameFlowController>();
+        if(flow && flow.State==GameFlowState.Battle && flow.ActiveBoss)
+            flow.ActiveBoss.GetComponent<BossController>().PreviewArchfall();
+    }
+#endif
     IEnumerator Start()
     {
         yield return null; yield return null;
@@ -38,6 +48,15 @@ internal sealed class PhaseTwoQuickstart : MonoBehaviour
             yield return new WaitForSeconds(1.48f);
             if (boss && player && !player.IsDead && flow.State == GameFlowState.Battle && GameEvents.BossPhase < 2)
                 boss.TakeDamage(new DamageInfo(Mathf.Max(0, GameEvents.BossHealth.Current - GameEvents.BossHealth.Maximum * .5f), player.gameObject));
+#if ARCHFALL_DEMO
+            while(boss && current==flow.ActiveBoss && !boss.HoldingPhaseTwoGuard && (flow.State==GameFlowState.Battle || flow.State==GameFlowState.Paused))
+                yield return null;
+            if(boss && flow.ActiveBoss==current && boss.HoldingPhaseTwoGuard)
+            {
+                yield return new WaitForSeconds(.70f);
+                if(boss && flow.ActiveBoss==current && flow.State==GameFlowState.Battle) boss.PreviewArchfall();
+            }
+#endif
         }
     }
 }
