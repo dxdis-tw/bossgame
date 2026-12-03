@@ -52,6 +52,7 @@
   - **沒有 GitHub 登入憑證**：只能做本機操作（status、log、diff、show）。Fetch／Pull／Push 請使用者在 GitHub Desktop 按。
   - 本機忽略清單 `.git/info/exclude`：`.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機）。
 - GitHub App：已裝 **ChatGPT Codex Connector** 和 **Claude**（都只開放 bossgame）。repo 裡**沒有** `.github/workflows/` 也沒有 API 金鑰，隊友用 Claude 改 GitHub 用的是他們自己的額度。
+- **Codex CLI**（12-03 裝在 A 的電腦，登入全隊共用的付費 ChatGPT 帳號，隊友同意過）：Claude 用 `codex exec` 叫它畫圖，工作資料夾 `C:\Users\NICK\Desktop\project\codex-art`（專案外面，只放畫圖的參考圖），圖存在 `C:\Users\NICK\.codex\generated_images\`。用法和提示詞範例見 `Boss/PROMPTS.md` 的 DuelMelee 一節。**每張圖都算共用額度**，Codex 會自己重畫一次（多用一張），提示詞要加「只畫一次」
 - Unity 紀錄檔：`Logs/Editor.log`（專案內）。Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗到 scratchpad 看狀況（使用者同意過）。
 - 同層 `../practice` 是使用者的**練習專案**（不在 Git 裡），做 bossgame 時不要動。
 
@@ -119,7 +120,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 ### 測試工具（都在 `Player/`）
 - `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
-- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、**按 T 重來**（12-03 從 R 改成 T：R 是大招鍵；重來時也會清掉大招條等 `GameEvents` 的快照）；**按 U：弓的大招條直接加滿**、左上角顯示大招條（12-03 加，Test_A 沒有 D 的 HUD）；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
+- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、**按 T 重來**（12-03 從 R 改成 T：R 是大招鍵；重來時也會清掉大招條等 `GameEvents` 的快照）；**按 U：弓的大招條直接加滿**、左上角顯示大招條（12-03 加，Test_A 沒有 D 的 HUD）；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 4／5／6：Boss 馬上突進斬／近身快斬／後跳**（12-03 舊招加回二階段時加的；二階段拿著劍時是新姿勢，一階段是舊圖）；**按 7／8／9：D 的上挑斬／拱門落劍／銀線**（12-03 加，呼叫 D 的 `PreviewRisingCut` 等，只在二階段 Boss 站著待機時有反應）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
 - **11-17：`Player.prefab` 根物件加了 Tag「Player」**。C 的 `BossController` 用 `FindGameObjectWithTag("Player")` 找玩家；以前只有 D 在 Main／Test_D 的場景覆寫裡補 Tag，Test_A 沒有 → Boss 找不到玩家。
 - **測弓打真 Boss 用 Test_A 按 B**：`Main`、`Test_D` 有選武器但 `bossPrefab` 都是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
 - `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
@@ -184,6 +185,24 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 隊友狀態（最後檢查：2026-12-03 20:32 的合併；本機在 `102c160`（A 的 `d264551`＋D 的 12 筆），跟 GitHub 一致）
 - **12-03 14:27～19:14 D 的 12 筆（`b880c0c`～`dc7e97d`）：Boss 二階段的新內容**（撿劍開場＋兩刀、劍的覺醒演出、上挑斬（可彈、瞬移到玩家前）、拱門三波落劍、銀線、空間裂縫、雷光拖尾；`df23481` 接進 Main 的戰鬥；`dc7e97d` 修 Boss 開場和 Editor 裡重複 Play）。新檔都在 `Boss/`（`BossController.Duel.cs`、`.RisingCut.cs`、`.Archfall.cs`、`.SilverThread.cs` 等 partial class，`Boss/Resources/DuelTrial/` 的 shader、圖、音效）、`UI/Testing/`（探針、測試）、`Core/Editor/PhaseTwoTrialBuild.cs`；改了 `BossController.cs`（192 行）、`BossBullet.cs`（1 行）、`Core/SoundManager.cs`、D 的兩個自動測試。**沒動 A 的檔案**。使用者 12-03 20:32 Commit 後 Fetch → 直接 Pull＋Push（沒先讓 Claude 看），合併 0 衝突；合併後 Claude 命令列編譯遊戲＋編輯器程式 **0 錯誤**。還沒在 Unity 裡看過這些新招
   - **12-03 Claude 讀程式整理的二階段（現在的樣子）**：一階段沒變。**D 刪了 `PickPhase2Attack` 和選招比例欄位，二階段不再出 12-01 A 代做的突進斬、近身快斬、跳砍、後跳，也不再射子彈**（程式還在；Test_A 按 3 仍可強制跳砍）。流程：戰鬥一開始 Boss 旁 2.8 格地上插一把劍（`PlantDuelSword`）→ 半血 150：清掉子彈、走去拔劍演出（`Phase2TransitionRoutine`，**這段 Boss 無敵**：`TakeDamage` 直接 return，箭／弓的大招打了白費）→ `DuelOpening`：雷光衝刺斬 22（可彈）→ 停 `phase2IdleDelay` → 第二刀 20（可彈）→ 刀痕留著、0.82 秒後引爆 18（**不能彈**，高度地面上 0.54～1.0，跳或離開那條線）→ 之後 `ChooseDuelAttack` 輪流 **上挑斬 `RisingCut`**（消失 → 瞬移到玩家面向那側 1.45 格 → 黃光 → 0.25 秒後上挑 16，可彈；石頭裂開只是特效）↔ **拱門落劍 `Archfall`**（背景 4 個拱門，玩家旁邊一個安全、其他 3 個依序各掉 3 把，第一把約 1.18 秒，18、**不能彈**）。血 ≤ 75（25%）：**銀線 `SilverThread`**（橫過場地、對著玩家胸口跟 0.83 秒後鎖定、1.48 秒斷開、斷前 0.24 秒黃光，28、可彈；之後每 2 招一次）。可彈的被彈到 Boss 硬直 `slashParryStagger` 1.5 秒。`DuelAftercut` 有定義但沒人用。D 的 `PhaseTwoQuickstart` 等是 `PHASE_TWO_TRIAL` 定義才編譯的出 Build 測試工具，Editor 裡用不到。看法：Test_A ▶ → B → 2（拱門是 Main 背景畫的，Test_A 沒有背景，要看拱門用 Main）
+  - **12-03 晚上 A 改了二階段（使用者決定「直接加回去」；改到 D 的 `DuelSwordRig.cs`、`BossController.Duel.cs`，要在群組跟 D 講）**：
+    - **舊招加回來**：`BossController.StartPhaseTwoAttack`：銀線該出就出；否則 `legacyAttackChance` 0.5 出舊招（`PickPhase2Attack`、`closeRange` 和 8 個比例照 12-01 從 `d264551` 抄回來：近身快斬、後跳接突進斬、跳砍、突進斬、彈幕、5 發扇形、狙擊），其餘出 D 的招。**舊招不碰 D 的計數**，D 的三招本身順序不變 → D 的 `PhaseTwoRotationTests`（只在 `-check-rotation` 跑）預期的順序還是對的，只是比較久（期限 52 秒，估計約 40 秒）。`Boss.prefab` 沒改（新欄位用程式預設值）
+    - **劍翻面（刀刃朝下）**：`DuelSwordRig.PlaceBlade` 的 `scale.x` 先取絕對值再乘 -1。**不能直接乘 -1**：`Equip()` 拔劍時會把插在地上時（已經鏡像過）的縮放記成 `baseBladeScale`，第一版負負得正，拔出來又翻回原樣（使用者截圖發現；Claude 的疊劍預覽沒模擬到這步）。`OathBlade.png` 的刀刃畫在圖的右側（亮邊、凸的那邊），D 原本的角度拿起來是刀刃朝上、刀尖下垂。所有拿劍的動作都跟著翻（包括 D 的招、插在地上的劍、硬直／死亡）；上挑斬會變成刀背在前（使用者選「全部」）；拱門落劍是另外切的圖，沒動
+    - **舊招的新姿勢**：16 格 `Resources/DuelTrial/DuelMeleePoses.png`（Codex 生、每格 384×256、圖上沒畫劍）＋`DuelSwordRig` 新的 `Pose.CutWindup`～`SlamReady`＋新檔 `BossController.Melee.cs`（動畫格數 → 姿勢＋劍角度）。跳砍插地時用 `DuelSwordRig.SinkBlade` 把地面以下的劍身剪掉；揮刀時劍尖有拖尾（`DuelSwordRig.Trail`）；一閃改閃在新姿勢的拳頭上（`CueOffset`）；後跳有姿勢。找不到新圖時舊招先用 Guard（Console 有警告）。細節和重生方法見 `Boss/PROMPTS.md` 的 DuelMelee 一節
+    - 命令列編譯遊戲＋編輯器程式 0 錯誤；使用者在 Test_A 確認「刀刃朝下了」（第一版拔劍後又翻回去，已修）
+    - **12-03 再改（使用者：「上挑斬擊時劍刃要朝上」「劍直直插下去、Boss 瞬移到劍旁邊、慢慢拔起來」）**：
+      - 上挑斬刀刃朝上：`DuelSwordRig.EdgeUp`（不鏡像＝D 原本的方向，往上揮時刀刃在前）。`BlinkInFront` 消失時換、`RisingCutRoutine` 收刀（recover）時換回；`SyncDuelPresentation` 換招式一律換回
+      - 二階段轉場（`Phase2TransitionRoutine`）：
+        1. 劍直直插在地上：建構子 `PlaceBlade(plantedGrip, 0)`，D 原本斜 61°；握點高度不變（0.388），露出劍柄和一小截劍身
+        2. 劍柄發光 0.3 秒
+        3. 瞬移到劍旁邊：`BlinkToSword`，借上挑斬的 `RisingBlinkEffect`。`SetBlinkMaterial`／`HideForBlink` 加了 `includeBlade` 參數，插著的劍不受影響
+        4. 出現時已經蹲下握住劍柄（Reach），停 0.35 秒
+        5. 慢慢往上拉 `SwordPullTime` 1.1 秒：Reach → PullA → PullB → PullC，劍保持直的；`HoldHilt` 把身體左右挪，讓拳頭一直在劍的正上方
+        6. 最後一甩拔出：22 → 45 → 66 → 83°，每格 0.07 秒，劍尖離開地面時 `ClearStone`＋`Release`
+        7. 之後跟 D 原本一樣
+      - 小問題：Boss 在劍的右邊（面向左）時，握住那一刻劍的鏡像會換邊，劍柄上的紅色流蘇會跳到另一邊
+      - D 的 `PhaseTwoTrialProbe` 檢查「走過去拔劍」，會失敗（只在 `PHASE_TWO_TRIAL` 出 Build 時編譯），要跟 D 講
+      - 命令列編譯 0 錯誤，**使用者還沒試**
 - **12-01 深夜～12-02 D 的 10 筆（`189b1d6`～`2420b38`）**：12-03 Claude 用 `git archive` 匯出到 scratchpad、命令列編譯（遊戲程式＋編輯器程式）**0 錯誤**；D 接在 `f0ef347` 後面做、沒動 `CLAUDE.md` → **Pull 不會被擋**（注意：GitHub Desktop 會在背景自動 Fetch，查之前清單可能剛好變多，要重新列）
   - **改了 A 的檔案**（commit 說明有列）：`PlayerParry.cs` **連續彈刀**：`chainAfterSuccess`（預設勾）= 窗口裡彈到東西後再按，馬上開新窗口（以前窗口裡再按沒反應；現在彈到後再按、之後沒東西打來就吃揮空硬直）；`chainBuffer` 0.15 = 窗口裡還沒彈到就先按，彈到那一刻自動接，新窗口 = 0.2 + 提早的秒數；`ParryCount` 每開一次窗口 +1（B 的彈刀動畫用來重播）。Claude 看過邏輯 OK（只在窗口裡換掉協程，不會卡在硬直）。`TUNING.md` 加了這兩欄；`BowWeapon.cs` 拉弓／放箭音效（`SoundManager.PlayEffect`，Test_A 沒有 SoundManager 也不會出錯）
   - **D 的程式用到 A 的東西（改名前要先跟 D 講）**：`PlayerAnimator.visual`（勝利舞時藏起角色的圖，`forceRenderingOff`）、`PlayerParry.ParryCount`
@@ -213,17 +232,22 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > **現況**：
 > - **`Main` 可以從標題完整打到勝敗**：Boss 倒下後慢動作 → 死亡動畫 → 勝利舞 → 勝利視窗。A 排定的都完成（跳躍、弓、拉弓／衝刺圖、PS 手把、箭拖尾）。B：打刀攻擊＋大招有了，**大劍完全沒做**。C 的 Boss 12-01 由 A 代改（C 同意），12-02 D 把 Boss 攻擊動畫改成 24 fps＋收尾（A 交接文件要找人做的事，D 做完了）。D 12-01～12-02：鏡頭震動、音樂音效、打擊手感（頓幀、閃白、傷害數字、手把震動）、勝利舞、標題／暫停／結算重做、試玩選單、**連續彈刀（改了 A 的 `PlayerParry`）**，見隊友狀態
 > - **GitHub**：12-01 的都已上傳（`bda0119`、`de25b04`、`c598bad`、`f0ef347`）；12-03 已 Pull D 的 10 筆（到 `2420b38`）；**12-03 20:32 上傳 `d264551`**「弓的大招「幻想崩壞箭」＋打刀大招手把 R2＋搖桿回彈保護」（44 個檔案：弓的大招 3 支程式＋特效圖、`BowWeapon`、`PlayerHealth`、`PlayerController`、`TestAHelper`、`TUNING.md`、B 的 `Uchigatana.prefab`、`TEAM_RULES.md`、`RECOVERY_ANIMATIONS.md`、`CLAUDE.md`；暫時的檢查程式上傳前已刪），同時合併 D 的 12 筆（`102c160`），已 Push
-> - **本機還沒上傳**：`CLAUDE.md`（12-03 上傳後的交接更新）；**連續衝刺**（12-03 晚上）：`Player/PlayerDash.cs`、`Player/PlayerController.cs`（加 `Face`）、`Player/Player.prefab`（PlayerDash 的 `cooldown` 0、`maxAirDashes` -1、新欄位 `dashBuffer` 0.15，PowerShell 改的 3 行）、`Player/TUNING.md`。命令列編譯遊戲＋編輯器程式 0 錯誤，**使用者試過說「衝刺很好」**，12-03 晚上已把上傳清單（這 5 個檔案）和 commit 訊息給使用者，等上傳
+> - **上傳**：**連續衝刺**已上傳（`af870ad`「連續衝刺：拿掉衝刺後的僵直和冷卻」：`Player/PlayerDash.cs`、`Player/PlayerController.cs`、`Player/Player.prefab`、`Player/TUNING.md`；使用者試過說「衝刺很好」）。**二階段舊招加回去**（12-03 晚上，見隊友狀態 D 那一段）**使用者說「先傳上去」**，14 個檔案和這份 `CLAUDE.md` 一起上傳：
+>   - 程式：`Boss/BossController.cs`、`.Duel.cs`、`.RisingCut.cs`、`Boss/DuelSwordRig.cs`、新檔 `Boss/BossController.Melee.cs`＋`.meta`（Unity 產生的）、`Player/Testing/TestAHelper.cs`（按 4～9）
+>   - 圖：`Boss/Resources/DuelTrial/DuelMeleePoses.png`＋`.meta`（Claude 寫的）、`Boss/Reference~/DuelMelee_SheetA_Codex.png`、`DuelMelee_SheetB_Codex.png`
+>   - 其他：`Boss/PROMPTS.md`、`Boss/Tools~/build_duel_melee.ps1`
+>   - 上挑斬刀刃朝上、轉場瞬移＋慢慢拔劍是上傳前最後改的，**使用者還沒試**
 > - **弓的大招「幻想崩壞箭」完成**：能放、能打，**螺旋劍看得到了**（12-03 晚上第六輪：原因是共用的 `Sprites/Default` 材質，改用 URP 的 Sprite-Unlit-Default；使用者在 Main 確認，截圖是銀色的劍，大招把 Boss 打進二階段、之後打倒 Boss）。細節見「弓」一節
 >
 > **接手後先做**
+> 0. **二階段舊招加回去＋劍翻面＋新姿勢**（12-03 晚上，見隊友狀態 D 那一段）：請使用者先點 Unity 讓它讀新圖、產生 `BossController.Melee.cs.meta` → Test_A ▶ → Q 收弓 → B → 2 → 看拔劍、開場兩刀、待機時刀刃朝下 → 等它自己出招（舊招和 D 的招都會出）→ 按 3／4／5／6 個別看跳砍、突進斬、快斬、後跳（I＝無敵）→ Main 看拱門落劍。要調：比例 `legacyAttackChance`（Boss.prefab 的 Inspector）、劍的角度在 `BossController.Melee.cs`、握點在 `DuelSwordRig.Grips`。使用者試過刀刃朝下 OK，12-03 晚上說「先傳上去」已上傳（見上面「上傳」）。**還要做**：問使用者試上挑斬刀刃朝上（Test_A 二階段待機按 7）、轉場（瞬移＋慢慢拔劍，拉的時間 `SwordPullTime` 1.1 秒）；群組跟 D、C 講（12-03 寫了草稿，問使用者貼了沒）
 > 1. ✅ **螺旋劍看得到了**（12-03 晚上第六輪修好、使用者在 Main 確認；檢查程式已刪）。剩下：`Logs/BowUltimateCheck`（檢查時存的截圖，Logs 不會上傳）12-03 問過使用者要不要刪，看回答
-> 2. ✅ **搖桿回彈**：12-03 晚上使用者說試過了（沒回報問題）。另外**連續衝刺**（12-03 晚上改的，見「玩家」一節 `PlayerDash`）：✅ 使用者試過說「衝刺很好」→ 上傳上面「本機還沒上傳」的 5 個檔案；群組要講（每下無敵、空中無限會影響 Boss 的難度，C、D 設計招式時要知道）
+> 2. ✅ **搖桿回彈**：12-03 晚上使用者說試過了（沒回報問題）。另外**連續衝刺**（12-03 晚上改的，見「玩家」一節 `PlayerDash`）：✅ 使用者試過說「衝刺很好」，已上傳 `af870ad`；群組要講（每下無敵、空中無限會影響 Boss 的難度，C、D 設計招式時要知道）
 > 3. **弓的大招整體試玩**（劍看得到之後）：Test_A ▶ → **U**（左上角大招條 READY）→ **R** 或手把 R2；按 B 叫 Boss 再 U → R，Boss 血 300 → 210；施放中按 Q 收弓，大招條要退還；**T 重來**（以前是 R）。Main：選單 BossGame → D 試玩 → 拿弓直接進戰鬥 → 拉滿射 Boss 5 發 → HUD 的 SUPER READY → R2（鏡頭震動、頓幀、聲音要在 Main 才有）。要調就照 `TUNING.md` 的 Ultimate 表
 > 4. ✅ **上傳**：12-03 已上傳（`d264551`，合併 `102c160`）。**群組訊息**：12-03 Claude 寫好了（三段：弓的大招 R／R2、總傷害 90；手把 R2＝大招、改了 B 的 `Uchigatana.prefab`；SpriteRenderer 不要共用 `Sprites/Default` 的經驗），問使用者貼了沒
 > 5. ✅ **R2 大招**：12-03 已上傳（`d264551`），12-03 晚上使用者說試過了（沒回報問題）。以下是當時的紀錄：試法：開 Main → ▶ → **BossGame → D 試玩（Play 中）→ 拿打刀直接進戰鬥** → R1 砍 Boss 約 8 刀到大招條 READY → 按 R2 放四連斬（Inspector 確認：`Uchigatana.prefab` → Uchigatana Combo Attack → Tuning → Ultimate Action 有 R 和 Right Trigger）。OK 就上傳上面 4 個檔案，群組貼 12-03 寫的訊息：「手把配置更新：R2＝大招。打刀大招加了手把 R2（`Uchigatana.prefab` 的 Ultimate Action 多一個 Right Trigger），鍵盤 R 沒動；`TEAM_RULES.md` 的手把配置也改了。以後弓、大劍的大招也用 R2。」
 > 6. **12-03 Pull 進來、還沒在 Unity 看過的**（問使用者感覺）：D 的**連續彈刀**（D 試玩選單 →「讓 Boss 連射 3 發（全黃、測連續彈刀）」→ 跟著子彈連按右鍵／L1；不喜歡就 `Player.prefab` → Player Parry 取消勾 Chain After Success）；**Boss 新動畫**（Test_A 按 B → 2）；**勝利舞**（Main 打倒 Boss，或選單「Boss 直接打倒」）。還有 12-01 的**彈刀揮空硬直中轉向**（Test_A：Q 收弓 → 右鍵／L1 對空揮 → 馬上按反方向，要能轉身但不會走）
-> 7. **（12-03：D 換掉二階段選招後，突進斬、近身快斬、跳砍不會出了，這項先不用問，見隊友狀態）** 問使用者：突進斬、近身快斬的**黃光彈刀時機**（一閃後 0.15～0.35 秒按）、二階段**近戰比例**（12-01 改完後使用者還沒回報）。要調照待辦「12-01 Boss 二階段近戰」的欄位；**改了的數值要寫進 `Boss.prefab`**（見踩過的坑）
+> 7. **（12-03 晚上舊招加回二階段了，姿勢換成新圖，見第 0 項；試過第 0 項再問這項）** 問使用者：突進斬、近身快斬的**黃光彈刀時機**（一閃後 0.15～0.35 秒按）、二階段**近戰比例**（12-01 改完後使用者還沒回報）。要調照待辦「12-01 Boss 二階段近戰」的欄位；**改了的數值要寫進 `Boss.prefab`**（見踩過的坑）
 > 8. **C 的新 `BossBullet.cs`（`4e2a501`）**：彈回去打中 Boss 只扣原本傷害（一般 15、狙擊 20；以前 ×1.5 = 22.5／30），也不再讓 Boss 硬直 2 秒 → Boss 300 血要彈 20 發（以前 14 發）；D 的自動測試還是檢查「彈回去扣 22.5」（12-03 確認 D 沒改）。問使用者：群組訊息（12-01 草稿：Boss 改了什麼＋問 C 是不是故意的）有沒有貼、C 怎麼回。是 C 的檔案，C 說是漏掉的、或同意了才改回
 > 9. 問使用者群組結果：大劍要做還是砍（11/30 功能凍結的建議日已過）、B 彈刀動畫的小問題有沒有講（弓的大招已確定 A 做）
 > 10. **Boss 全紅子彈**（使用者 12-03 問「會不會連續放紅色彈」；**D 12-03 的改動後二階段不射子彈了，只剩一階段的扇形、連射、狙擊**）：會。每發各自擲骰子：一階段扇形每發 30% 紅、連射 50%（3 發全紅 12.5%）、二階段 5 發扇形 50%、彈幕 70%；狙擊一定黃。被打到後有 0.6 秒無敵，同一招最多扣 15（彈幕最多 30）。使用者擔心全紅躲不掉、想加「原地閃避」→ Claude 分析：扇形往 Boss 方向衝刺穿過（約 0.5 秒可以按）、連射用跳的；原地閃避如果一樣 0.2 秒無敵，時機反而比較難抓。建議先試現在的躲法，不夠再改成「每一招至少一發黃色」（只改 `BossController.cs`）。**使用者還沒決定**，接著改做弓的大招

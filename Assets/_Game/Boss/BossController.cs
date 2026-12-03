@@ -29,6 +29,8 @@ public enum BossState
 /// <summary>
 /// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
 /// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
+/// 之後 D 的招（上挑斬 ↔ 拱門落劍，血 25% 以下加銀線）和 A 12-01 的舊招（突進斬、近身快斬、跳砍、
+/// 後跳接突進斬、5 發扇形、彈幕、狙擊）混著出，比例看 legacyAttackChance（12-03 使用者：舊招直接加回去）。
 /// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（狙擊例外：紅線指哪裡就射哪裡）。
 /// 刀砍出手前手上「一閃」：看到就按彈刀，剛好彈到（三招都是一閃後 parryCueLead 秒砍到）。
 /// 受擊（硬直）動畫只在被彈開時播；刀砍沒被彈開時，收招停在「刀還伸在前面」那一格。
@@ -127,6 +129,8 @@ public partial class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float slashRecovery = 0.8f;
 
     [Header("Phase 2 Quick Slash 近身快斬")]
+    [Tooltip("二階段出舊招時：玩家比這個距離近，改選近身招式（近身快斬、跳砍、後跳接突進斬）")]
+    [SerializeField] private float closeRange = 2.5f;
     [Tooltip("蓄力姿勢維持幾秒才舉刀（手上一閃固定在砍到前 parryCueLead 秒）")]
     [SerializeField] private float quickSlashTelegraph = 0.4f;
     [Tooltip("判定圓的中心：Boss 前方多遠")]
@@ -163,6 +167,27 @@ public partial class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float jumpSlamRecovery = 1.0f;
     [Tooltip("落地後停在「刀砍進地面」那一格幾秒，之後換成起身拔刀（整個收招還是 jumpSlamRecovery 秒）")]
     [SerializeField] private float jumpImpactHold = 0.45f;
+
+    [Header("Phase 2 舊招（12-03 加回來）")]
+    [Tooltip("二階段每次出招，有多少機率出舊招（突進斬、近身快斬、跳砍、後跳、遠程，照下面的比例挑）；" +
+             "其餘出 D 的招（上挑斬 ↔ 拱門落劍，血 25% 以下加銀線）。銀線該出的時候一定出銀線。0 = 只出 D 的招")]
+    [SerializeField, Range(0f, 1f)] private float legacyAttackChance = 0.5f;
+    [Tooltip("舊招的比例（相對大小，不用加起來剛好 1）。玩家很近（closeRange 以內）：近身快斬")]
+    [SerializeField] private float closeQuickSlashWeight = 0.6f;
+    [Tooltip("玩家很近：後跳拉開，落地馬上突進斬衝回來（背後貼牆或冷卻中就不會選）")]
+    [SerializeField] private float closeBackstepWeight = 0.15f;
+    [Tooltip("玩家很近：跳砍")]
+    [SerializeField] private float closeJumpSlamWeight = 0.25f;
+    [Tooltip("玩家不近：突進斬")]
+    [SerializeField] private float dashSlashWeight = 0.4f;
+    [Tooltip("玩家不近：跳砍")]
+    [SerializeField] private float jumpSlamWeight = 0.35f;
+    [Tooltip("玩家不近：彈幕（3 波扇形）。剛出過遠程招式時不會選")]
+    [SerializeField] private float ultimateWeight = 0.08f;
+    [Tooltip("玩家不近：5 發扇形彈。剛出過遠程招式時不會選")]
+    [SerializeField] private float phase2SpreadWeight = 0.09f;
+    [Tooltip("玩家不近：狙擊。剛出過遠程招式時不會選")]
+    [SerializeField] private float phase2SnipeWeight = 0.08f;
 
     [Header("Arena 場地")]
     [Tooltip("Boss 移動時跟左右牆保持的距離")]
@@ -306,7 +331,7 @@ public partial class BossController : MonoBehaviour, IDamageable
             if (HoldForAttackPreview) yield break;
 #endif
             yield return new WaitForSeconds(phase2IdleDelay);
-            StartAttack(ChooseDuelAttack());
+            StartPhaseTwoAttack();
             yield break;
         }
         yield return new WaitForSeconds(firstAttackDone ? phase1IdleDelay : firstIdleDelay);
@@ -338,6 +363,77 @@ public partial class BossController : MonoBehaviour, IDamageable
         var options = new List<BossState> { BossState.Phase1Attack, BossState.SnipeAttack, BossState.BurstAttack };
         options.Remove(lastAttack);  // 不連續出同一招
         return options[Random.Range(0, options.Count)];
+    }
+
+    /// <summary>
+    /// 二階段選下一招（12-03 使用者：舊招直接加回去）：銀線該出就出銀線；
+    /// 否則照 legacyAttackChance 擲骰，出 A 的舊招或 D 的招。
+    /// 舊招不碰 D 的計數（上挑斬／落劍交替、銀線間隔都只在 ChooseDuelAttack 裡動），所以 D 的招本身的順序不變。
+    /// </summary>
+    private void StartPhaseTwoAttack()
+    {
+        bool threadDue = currentHealth <= maxHealth * .25f && normalAttacksBeforeSilverThread == 0;
+        BossState next = !threadDue && Random.value < legacyAttackChance
+            ? PickPhase2Attack(DistanceToPlayer())
+            : ChooseDuelAttack();
+        if (next == BossState.Backstep) TransitionToState(BossState.Backstep);
+        else StartAttack(next);
+    }
+
+    /// <summary>
+    /// 二階段的舊招（12-01 的選法）：玩家很近 → 近身快斬、跳砍、後跳接突進斬；
+    /// 不近 → 突進斬、跳砍為主，遠程為輔，而且剛出過遠程就不會再出遠程。
+    /// </summary>
+    private BossState PickPhase2Attack(float distance)
+    {
+        var options = new List<BossState>();
+        var weights = new List<float>();
+        if (distance < closeRange)
+        {
+            AddOption(options, weights, BossState.QuickSlash, closeQuickSlashWeight);
+            if (Time.time >= nextBackstepTime && CanBackstep())
+                AddOption(options, weights, BossState.Backstep, closeBackstepWeight);
+            AddOption(options, weights, BossState.JumpSlam, closeJumpSlamWeight);
+        }
+        else
+        {
+            AddOption(options, weights, BossState.Phase2SlashAttack, dashSlashWeight);
+            AddOption(options, weights, BossState.JumpSlam, jumpSlamWeight);
+            if (!IsRangedAttack(lastAttack))  // 遠程為輔：剛射過就換近戰
+            {
+                AddOption(options, weights, BossState.UltimateAttack, ultimateWeight);
+                AddOption(options, weights, BossState.Phase2Attack, phase2SpreadWeight);
+                AddOption(options, weights, BossState.SnipeAttack, phase2SnipeWeight);
+            }
+        }
+        return WeightedPick(options, weights, BossState.Phase2SlashAttack);
+    }
+
+    private static bool IsRangedAttack(BossState state)
+    {
+        return state == BossState.Phase1Attack || state == BossState.Phase2Attack || state == BossState.UltimateAttack ||
+               state == BossState.SnipeAttack || state == BossState.BurstAttack;
+    }
+
+    private void AddOption(List<BossState> options, List<float> weights, BossState state, float weight)
+    {
+        if (weight <= 0f || state == lastAttack) return;  // 不連續出同一招
+        options.Add(state);
+        weights.Add(weight);
+    }
+
+    private static BossState WeightedPick(List<BossState> options, List<float> weights, BossState fallback)
+    {
+        float total = 0f;
+        foreach (float w in weights) total += w;
+        if (options.Count == 0 || total <= 0f) return fallback;
+        float r = Random.value * total;
+        for (int i = 0; i < options.Count; i++)
+        {
+            r -= weights[i];
+            if (r <= 0f) return options[i];
+        }
+        return options[options.Count - 1];
     }
 
     private void StartAttack(BossState attack)
@@ -471,11 +567,14 @@ public partial class BossController : MonoBehaviour, IDamageable
         Vector2 from = transform.position;
         Vector2 to = new Vector2(ClampX(from.x + away * backstepDistance), groundY);
 
-        // 起跳前蹲一下（很短）
+        // 起跳前蹲一下（很短）。二階段拿著劍時：蹲 → 往後跳 → 落地（12-03 新姿勢）
         SetTint(0.3f);
+        HoldMeleePose(DuelSwordRig.Pose.HopLand, 80f);
         yield return new WaitForSeconds(0.12f);
         SetTint(0f);
+        HoldMeleePose(DuelSwordRig.Pose.HopBack, 110f);
         yield return MoveOverTime(from, to, backstepDuration, backstepHeight);
+        HoldMeleePose(DuelSwordRig.Pose.HopLand, 80f);
 
         FacePlayer();
         if (isPhase2) StartAttack(BossState.Phase2SlashAttack);  // 二階段近戰為主：拉開之後衝回來砍
@@ -518,7 +617,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         float dashToHit = slashDashDuration + slashHitDelay;  // 開始衝 → 砍到
         float hitTime = Time.time + Mathf.Max(slashTelegraph + dashToHit, parryCueLead);
         float cueTime = hitTime - parryCueLead;
-        StartCoroutine(ParryCueAt(cueTime, windupHandOffset, slashCanBeParried));
+        StartCoroutine(ParryCueAt(cueTime, CueOffset(windupHandOffset, DuelSwordRig.Pose.CutWindup), slashCanBeParried));
 
         // 預告：地上的框標出會被砍到的範圍
         SpriteRenderer mark = CreateGroundMark(targetX + facing * slashReach, slashHitRadius * 2f, slashCanBeParried);
@@ -551,7 +650,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         SetPose(PoseFrames("Slash", 1, SlashWindup, Mathf.Min(.16f, quickSlashTelegraph)));
         const float swingToHit = 1f / 12f + .02f;  // Original lead from the end of the tell to contact.
         float hitTime = Time.time + Mathf.Max(quickSlashTelegraph + swingToHit, parryCueLead);
-        StartCoroutine(ParryCueAt(hitTime - parryCueLead, windupHandOffset, slashCanBeParried));
+        StartCoroutine(ParryCueAt(hitTime - parryCueLead, CueOffset(windupHandOffset, DuelSwordRig.Pose.CutOverhead), slashCanBeParried));
         while (Time.time < hitTime - swingToHit) yield return null;
 
         SetPose(PoseFrames("Slash", SlashWindup, SlashBeforeHit, hitTime - Time.time));
@@ -597,7 +696,9 @@ public partial class BossController : MonoBehaviour, IDamageable
         float takeoffTime = Time.time + jumpCrouchTime;
         float hitTime = Time.time + Mathf.Max(jumpCrouchTime + jumpRiseTime + jumpTrackTime + jumpLockTime + jumpDropTime, parryCueLead);
         float cueTime = hitTime - parryCueLead;
-        StartCoroutine(ParryCueAt(cueTime, cueTime < takeoffTime ? jumpCrouchHandOffset : jumpHandOffset, jumpSlamCanBeParried));
+        StartCoroutine(ParryCueAt(cueTime, cueTime < takeoffTime
+            ? CueOffset(jumpCrouchHandOffset, DuelSwordRig.Pose.SlamCrouch)
+            : CueOffset(jumpHandOffset, DuelSwordRig.Pose.SlamApex), jumpSlamCanBeParried));
 
         // 此處的圖號對應原畫 PNG 檔名。補幀後的剪輯位置由上方常數指定。
         // 1. 蹲（第 1 格）：地上的框已經跟著玩家

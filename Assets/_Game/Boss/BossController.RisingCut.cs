@@ -66,6 +66,7 @@ public partial class BossController
             yield return null;
         }
         duel.HideForBlink(true);
+        duel.EdgeUp(true);  // 12-03 A（使用者）：上挑斬時刀刃朝上；在消失的時候換，看不到翻面
         // Sample body width while the collider still has valid bounds.
         float bossHalfWidth = bodyCollider ? bodyCollider.bounds.extents.x : .48f;
         if (bodyCollider) bodyCollider.enabled = false;
@@ -184,6 +185,7 @@ public partial class BossController
         SoundManager.Play(Resources.Load<AudioClip>("DuelTrial/StoneRelease"), .26f);
         yield return new WaitForSeconds(.27f);
         RisingBeat = "recover";
+        duel.EdgeUp(false);  // 12-03 A：收刀時換回刀刃朝下
         start = Time.time;
         while (Time.time - start < .34f)
         {

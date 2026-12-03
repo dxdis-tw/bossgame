@@ -74,6 +74,9 @@ public partial class BossController
         if (state != BossState.RisingCut) RisingBeat = state == BossState.Stagger && risingFx && risingFx.Broken ? "parry" : null;
         silverThread?.Clear();
         duel?.SteelReflection(0,0);
+        duel?.SinkBlade(false);  // 12-03 A：跳砍插地、揮刀拖尾、上挑斬的刀刃朝上，在換招式時收掉
+        duel?.Trail(false);
+        duel?.EdgeUp(false);
         EndRisingBlink();
         ClearArchfall();
         if (risingFx && !(state == BossState.Stagger && risingFx.Broken)) risingFx.Clear();
@@ -113,37 +116,34 @@ public partial class BossController
         awakening.Begin(duel, spriteRenderer, contact, dir);
         facing = dir;
         duel.Show(Pose.Pass,dir,0f);
-        yield return new WaitForSeconds(.38f);
-        float distance = Mathf.Abs(to-from);
-        float duration = Mathf.Clamp(distance / 2.7f,.12f,2.5f);
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            yield return new WaitForFixedUpdate();
-            elapsed += Time.fixedDeltaTime;
-            float t = Mathf.SmoothStep(0f,1f,elapsed/duration);
-            SetPosition(new Vector2(Mathf.Lerp(from,to,t),groundY));
-            int beat = Mathf.FloorToInt(distance*t/.22f)%4;
-            duel.Show(beat==0 ? Pose.StepA : beat==2 ? Pose.StepB : Pose.Pass,dir,0f);
-        }
-        yield return new WaitForFixedUpdate();
-        duel.Show(Pose.Reach,dir,0f);
+        yield return new WaitForSeconds(.3f);
+        // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
+        yield return BlinkToSword(from, to, floorY, dir);
         awakening.Grip();
         SoundManager.DuckForSwordDraw();
-        yield return new WaitForSeconds(.23f);
+        yield return new WaitForSeconds(.35f);
         duel.Equip();
         duel.Ring(.78f);
-        Pose[] lift = { Pose.Reach, Pose.PullA, Pose.PullB, Pose.PullC, Pose.Guard };
-        for (int i = 0; i < lift.Length; i++)
+        // 12-03 A（使用者）：慢慢拔起來。劍保持直的往上拉，身體跟著挪，讓拳頭一直在劍的正上方
+        Pose[] pull = { Pose.Reach, Pose.PullA, Pose.PullB, Pose.PullC };
+        float elapsed = 0f;
+        while (elapsed < SwordPullTime)
         {
-            float t = i / (float)(lift.Length - 1);
-            duel.Show(lift[i], dir, Mathf.LerpAngle(61f, dir * 83f, t));
-            if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || i == lift.Length - 1))
+            HoldHilt(pull[Mathf.Min(pull.Length - 1, Mathf.FloorToInt(elapsed / SwordPullTime * pull.Length))], dir);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        // 最後一甩把劍拔出來：劍尖離開地面那一刻放出（灰塵、碎石、聲音）
+        float[] swing = { 22f, 45f, 66f, 83f };
+        for (int i = 0; i < swing.Length; i++)
+        {
+            duel.Show(i < 2 ? Pose.PullC : Pose.Guard, dir, dir * swing[i]);
+            if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || i == swing.Length - 1))
             {
                 duel.ClearStone();
                 awakening.Release();
             }
-            yield return new WaitForSeconds(.084f);
+            yield return new WaitForSeconds(.07f);
         }
         FacePlayer();
         duel.Held(Pose.Call, facing, 74f);
@@ -157,6 +157,56 @@ public partial class BossController
         yield return new WaitForSeconds(DuelAwakeningFx.Pullback - .14f);
         isPhase2 = firstAttackDone = true;
         StartAttack(BossState.DuelOpening);
+    }
+
+    // 12-03 A：慢慢往上拔劍的秒數（握住劍柄之後、最後一甩之前）
+    const float SwordPullTime = 1.1f;
+
+    /// <summary>
+    /// 12-03 A（使用者）：二階段轉場瞬移到劍旁邊，借上挑斬的瞬移特效（RisingBlinkEffect）。
+    /// 只有人在瞬移，插在地上的劍不跟著變色、不跟著藏起來。出現時已經蹲下握住劍柄（Reach）。
+    /// </summary>
+    IEnumerator BlinkToSword(float from, float to, float floor, float dir)
+    {
+        if (!blinkFx) blinkFx = RisingBlinkEffect.Create(spriteRenderer);
+        float height = 1.90f * Mathf.Abs(spriteRenderer.transform.lossyScale.y);
+        var interpolation = body ? body.interpolation : RigidbodyInterpolation2D.None;
+        if (body) body.interpolation = RigidbodyInterpolation2D.None;
+        duel.SetBlinkMaterial(blinkFx.Silhouette, false);
+        blinkFx.Mark(from, floor, dir, height, false);
+        float start = Time.time;
+        while (Time.time - start < .105f)
+        {
+            blinkFx.Fold(from, floor, dir, height, Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            yield return null;
+        }
+        duel.HideForBlink(true, false);
+        yield return new WaitForSeconds(.16f);
+        blinkFx.Mark(to, floor, dir, height, true);
+        yield return new WaitForSeconds(.065f);
+        if (body) body.position = new Vector2(to, groundY);
+        transform.position = new Vector3(to, groundY, transform.position.z);
+        Physics2D.SyncTransforms();
+        duel.Show(Pose.Reach, dir, 0f);
+        blinkFx.Fold(to, floor, dir, height, 1);
+        duel.HideForBlink(false, false);
+        start = Time.time;
+        while (Time.time - start < .105f)
+        {
+            blinkFx.Fold(to, floor, dir, height, 1 - Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            yield return null;
+        }
+        duel.SetBlinkMaterial(null, false);
+        blinkFx.Clear();
+        if (body) body.interpolation = interpolation;
+    }
+
+    /// <summary>拔劍時拳頭一直在劍的正上方：依姿勢的握點把身體左右挪一點，劍保持直的（12-03 A）。</summary>
+    void HoldHilt(Pose pose, float dir)
+    {
+        float reach = duel.HandFor(pose, dir).x - transform.position.x;
+        SetPosition(new Vector2(ClampX(duel.plantedGrip.x - reach), groundY));
+        duel.Show(pose, dir, 0f);
     }
 
     IEnumerator DuelSequence(bool opening)
@@ -285,14 +335,7 @@ public partial class BossController
         if (clip=="Shoot")
             duel.Held(frame<=ShootAim ? Pose.Cast : Pose.Close,facing,76f);
         else
-        {
-            bool jump=clip=="JumpSlam";
-            int impact=jump ? JumpImpact : SlashImpact;
-            float u=Mathf.Clamp01((frame-1f)/(impact-1f));
-            Pose pose=frame>=impact+4 ? Pose.Guard : u<.6f ? Pose.Guard : u<.88f ? Pose.DriveA : Pose.Lunge;
-            float angle=u<.6f ? Mathf.Lerp(73f,157f,u/.6f) : Mathf.Lerp(157f,80f,(u-.6f)/.4f);
-            duel.Held(pose,facing,angle);
-        }
+            HoldMeleeFrame(clip,frame);  // 12-03 A：刀砍、跳砍改用 DuelMeleePoses 的新姿勢（BossController.Melee.cs）
     }
 
     SpriteRenderer Stroke(string label,float a,float b,float y,Color color,float width)

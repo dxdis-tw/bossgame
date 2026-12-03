@@ -3,11 +3,20 @@ using UnityEngine;
 // Artwork is anchored to the boots; the blade pivots about the grip in every pose.
 internal sealed class DuelSwordRig
 {
-    public enum Pose { StepA, Pass, StepB, Reach, Guard, Lunge, Cast, Snap, PullA, PullB, PullC, DriveA, DriveB, Call, Close }
+    public enum Pose { StepA, Pass, StepB, Reach, Guard, Lunge, Cast, Snap, PullA, PullB, PullC, DriveA, DriveB, Call, Close,
+        // 12-03 A：舊招（突進斬、近身快斬、後跳、跳砍）的姿勢，在第二張圖 DuelMeleePoses（每格 384×256，見 BossController.Melee.cs）
+        CutWindup, CutDash, CutSwing, CutStrike, CutRecover, CutOverhead, HopBack, HopLand,
+        SlamCrouch, SlamTakeoff, SlamRise, SlamApex, SlamChop, SlamImpact, SlamPull, SlamReady }
+    const int DuelPoseCount = 15, MeleeCellWidth = 384;
     static readonly Vector2[] Grips = {
         new Vector2(.026f,.704f), new Vector2(.005f,.724f), new Vector2(.041f,.719f),
         new Vector2(.219f,.388f), new Vector2(-.117f,.775f), new Vector2(.617f,.903f),
-        new Vector2(-.153f,.729f), new Vector2(-.153f,.719f), new Vector2(.135f,.485f), new Vector2(.05f,.58f), new Vector2(-.033f,.68f), new Vector2(.13f,.818f), new Vector2(.37f,.86f), new Vector2(.232f,.82f), new Vector2(-.153f,.724f)
+        new Vector2(-.153f,.729f), new Vector2(-.153f,.719f), new Vector2(.135f,.485f), new Vector2(.05f,.58f), new Vector2(-.033f,.68f), new Vector2(.13f,.818f), new Vector2(.37f,.86f), new Vector2(.232f,.82f), new Vector2(-.153f,.724f),
+        // 12-03 A：DuelMeleePoses 每格握拳的中心（從靴底中心算，單位）
+        new Vector2(-.48f,1.18f), new Vector2(-.65f,1.01f), new Vector2(.28f,1.01f), new Vector2(.55f,.87f),
+        new Vector2(-.15f,.75f), new Vector2(-.09f,1.80f), new Vector2(.30f,1.13f), new Vector2(.28f,.66f),
+        new Vector2(.15f,.56f), new Vector2(.25f,.92f), new Vector2(.37f,1.31f), new Vector2(-.40f,1.66f),
+        new Vector2(.15f,.63f), new Vector2(.25f,.21f), new Vector2(.20f,.48f), new Vector2(-.10f,.80f)
     };
     static Sprite[] poses, palms;
     static Sprite sword, reflection;
@@ -22,6 +31,10 @@ internal sealed class DuelSwordRig
     readonly Transform root;
     readonly SpriteRenderer original, actor, glove, blade, glint;
     readonly Material bladeMaterial;
+    readonly float floorY;
+    TrailRenderer trail;
+    Material trailMaterial;
+    bool edgeUp;
     public bool InHand { get; private set; }
     Pose pose;
     float facing = 1, relativeAngle;
@@ -56,11 +69,12 @@ internal sealed class DuelSwordRig
         actor.sharedMaterial = glove.sharedMaterial = original.sharedMaterial;
         bladeMaterial = new Material(Resources.Load<Shader>("DuelTrial/BladeFloor"));
         bladeMaterial.SetFloat("_Floor",floor+.012f);
+        floorY = floor;
         blade.sharedMaterial = bladeMaterial;
         blade.sprite = sword;
         plantedGrip = new Vector3(x,floor+.388f*sprite.transform.lossyScale.y,sprite.transform.position.z);
         baseBladeScale = blade.transform.localScale;
-        PlaceBlade(plantedGrip,61f,1f);
+        PlaceBlade(plantedGrip,0f,1f);  // 12-03 A（使用者）：劍直直插在地上（D 原本斜 61°）
         glint = Renderer("Guard reflection",blade.transform,sprite.sortingOrder+2);
         glint.sharedMaterial = original.sharedMaterial;
         glint.sprite = reflection;
@@ -83,14 +97,21 @@ internal sealed class DuelSwordRig
         var steel=Resources.Load<Texture2D>("DuelTrial/OathBlade");
         sword=Sprite.Create(steel,new Rect(0,0,256,512),new Vector2(125f/256f,397f/512f),221f,0,SpriteMeshType.FullRect);
         reflection=Sprite.Create(Resources.Load<Texture2D>("DuelTrial/HiltGlint"),new Rect(0,0,32,32),Vector2.one*.5f,82f,0,SpriteMeshType.FullRect);
+        var melee=Resources.Load<Texture2D>("DuelTrial/DuelMeleePoses");
+        if (melee==null) Debug.LogWarning("[Boss] 找不到 Resources/DuelTrial/DuelMeleePoses，二階段的舊招先用 Guard 姿勢");
         poses=new Sprite[Grips.Length]; palms=new Sprite[Grips.Length];
         for (int i=0;i<Grips.Length;i++)
         {
-            var cell=new Rect(i%4*256,(3-i/4)*256,256,256);
+            // 前 15 個在 D 的 DuelPoses（每格 256）；後面的在 A 的 DuelMeleePoses（每格 384，12-03）
+            bool extra=i>=DuelPoseCount;
+            if (extra && melee==null) { poses[i]=poses[(int)Pose.Guard]; palms[i]=palms[(int)Pose.Guard]; continue; }
+            int j=extra?i-DuelPoseCount:i, w=extra?MeleeCellWidth:256;
+            var tex=extra?melee:sheet;
+            var cell=new Rect(j%4*w,(3-j/4)*256,w,256);
             var pivot=new Vector2(.5f,33f/256f);
-            poses[i]=Sprite.Create(sheet,cell,pivot,100f,0,SpriteMeshType.FullRect);
-            var center=cell.position+new Vector2(128,33)+Grips[i]*100;
-            palms[i]=Sprite.Create(sheet,new Rect(Mathf.Round(center.x)-6,Mathf.Round(center.y)-5,12,10),Vector2.one*.5f,100f,0,SpriteMeshType.FullRect);
+            poses[i]=Sprite.Create(tex,cell,pivot,100f,0,SpriteMeshType.FullRect);
+            var center=cell.position+new Vector2(w*.5f,33)+Grips[i]*100;
+            palms[i]=Sprite.Create(tex,new Rect(Mathf.Round(center.x)-6,Mathf.Round(center.y)-5,12,10),Vector2.one*.5f,100f,0,SpriteMeshType.FullRect);
         }
         for (int i = 0; i < castingPoses.Length; i++)
         {
@@ -171,7 +192,12 @@ internal sealed class DuelSwordRig
     {
         blade.transform.SetPositionAndRotation(grip,Quaternion.Euler(0,0,angle));
         var scale=baseBladeScale;
-        scale.x *= sign * (freeOfStone ? 1.34f : 1f);
+        // 12-03 A 改（使用者：刀刃朝下）：OathBlade 的刀刃畫在圖的右側，多鏡像一次 →
+        // 拿刀時刀刃朝下、刀尖往上翹。Tip 用 TransformPoint 算，會自動跟著鏡像。
+        // 要取絕對值：Equip() 拔劍時會把「插在地上時已經鏡像過的縮放」記成 baseBladeScale，
+        // 直接再乘 -1 會負負得正、拔出來又翻回去（12-03 使用者截圖發現）。
+        // edgeUp（上挑斬）：不鏡像 = D 原本的方向，往上揮時刀刃在前面。
+        scale.x = Mathf.Abs(scale.x) * (edgeUp ? sign : -sign) * (freeOfStone ? 1.34f : 1f);
         if (freeOfStone) scale.y *= 1.07f;
         blade.transform.localScale=scale;
         blade.enabled=true;
@@ -201,15 +227,17 @@ internal sealed class DuelSwordRig
         bladeMaterial.SetFloat("_Drawn",1);
     }
 
-    public void SetBlinkMaterial(Material material)
+    // includeBlade = false：只有人在瞬移，劍不跟著（12-03 A：二階段轉場瞬移到插在地上的劍旁邊）
+    public void SetBlinkMaterial(Material material, bool includeBlade = true)
     {
         actor.sharedMaterial = glove.sharedMaterial = material ? material : original.sharedMaterial;
-        blade.sharedMaterial = material ? material : bladeMaterial;
+        if (includeBlade) blade.sharedMaterial = material ? material : bladeMaterial;
     }
 
-    public void HideForBlink(bool hidden)
+    public void HideForBlink(bool hidden, bool includeBlade = true)
     {
-        actor.forceRenderingOff = blade.forceRenderingOff = glove.forceRenderingOff = hidden;
+        actor.forceRenderingOff = glove.forceRenderingOff = hidden;
+        if (includeBlade) blade.forceRenderingOff = hidden;
     }
 
     public bool HiddenForBlink => actor.forceRenderingOff && blade.forceRenderingOff && glove.forceRenderingOff;
@@ -250,6 +278,47 @@ internal sealed class DuelSwordRig
         PlaceBlade(nativeHand,sign*angle,sign);
     }
 
+    // ───── 12-03 A：二階段的舊招（突進斬、近身快斬、跳砍、後跳）用的小工具 ─────
+
+    /// <summary>上挑斬時刀刃朝上（12-03 使用者）。下一次擺劍（Held／Show）才會生效。</summary>
+    public void EdgeUp(bool up) => edgeUp = up;
+
+    /// <summary>某個姿勢握劍的手在世界座標的位置（一閃要閃在這裡）。</summary>
+    public Vector3 HandFor(Pose p, float sign) => root.TransformPoint(new Vector3(Grips[(int)p].x * sign, Grips[(int)p].y, 0f));
+
+    /// <summary>跳砍插地：地面以下的劍身剪掉，看起來劍插在地上。拔出石頭之前（一階段）不理會。</summary>
+    public void SinkBlade(bool sunk)
+    {
+        if (bladeMaterial != null && freeOfStone) bladeMaterial.SetFloat("_Floor", sunk ? floorY + .012f : -100000f);
+    }
+
+    /// <summary>揮刀時劍尖的拖尾（取代舊圖上畫的紅色刀光）。材質用 Sprites/Default（拖尾沒有每個物件不同的圖，見 CLAUDE.md 踩過的坑）。</summary>
+    public void Trail(bool on)
+    {
+        if (trail == null)
+        {
+            if (!on || blade == null) return;
+            var tip = new GameObject("Blade trail");
+            tip.transform.SetParent(blade.transform, false);
+            tip.transform.localPosition = new Vector3(-31f / 221f, -320f / 221f, 0f);  // 跟 Tip 同一點
+            trail = tip.AddComponent<TrailRenderer>();
+            trail.time = .1f;
+            trail.minVertexDistance = .02f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, .18f), new Keyframe(1f, 0f));
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(new Color(1f, .95f, .9f), 0f), new GradientColorKey(new Color(1f, .3f, .25f), .4f), new GradientColorKey(new Color(.8f, .1f, .1f), 1f) },
+                new[] { new GradientAlphaKey(.9f, 0f), new GradientAlphaKey(.5f, .4f), new GradientAlphaKey(0f, 1f) });
+            trail.colorGradient = gradient;
+            trailMaterial = new Material(Shader.Find("Sprites/Default"));
+            trail.sharedMaterial = trailMaterial;
+            trail.sortingLayerID = original.sortingLayerID;
+            trail.sortingOrder = original.sortingOrder + 1;
+            trail.emitting = false;
+        }
+        trail.emitting = on;
+    }
+
     public void ShowNative()
     {
         original.forceRenderingOff=false;
@@ -261,6 +330,7 @@ internal sealed class DuelSwordRig
         if (original!=null) original.forceRenderingOff=false;
         if (blade!=null) Object.Destroy(blade.gameObject);
         if (bladeMaterial!=null) Object.Destroy(bladeMaterial);
+        if (trailMaterial!=null) Object.Destroy(trailMaterial);
         if (root!=null) Object.Destroy(root.gameObject);
     }
 }

@@ -89,3 +89,114 @@ Strict side view facing RIGHT in all 8 frames, like image 1. The character is th
 - 一閃的位置 `jumpHandOffset` = (0.45, 0.88)：第 4 格兩個拳頭的中心（畫布 205, 92）
 - `.meta` 是手寫的（照 `Boss_Slash_08.png.meta`，新的 GUID），`Boss.controller` 加了 `JumpSlam` 狀態（`&1102005`，複製 Death 狀態的格式）
 - 程式時間表：蹲第 1 格 → 起跳前 30% 第 2 格、之後第 3 格 → 在頭上跟著＋鎖定第 4 格（一閃）→ 往下砸前 0.08 秒第 5 格 → 往下掉第 6 格 → 落地第 7 格停 `jumpImpactHold` 0.45 秒 → 第 8 格到收招結束（`jumpSlamRecovery` 1 秒）
+- **12-03 起二階段不用這 8 張了**：拿著劍時改用下面的 DuelMelee 姿勢。一階段用 Test_A 按 3 叫跳砍時，還是這 8 張
+
+## 二階段舊招拿劍的姿勢 DuelMelee（2026-12-03，16 格，Codex 生）
+
+**為什麼要新圖**：12-03 D 把二階段改成「拿劍決鬥」：Boss 本體的圖藏起來，改顯示 `Resources/DuelTrial/DuelPoses.png`（沒畫劍），再由程式疊一把劍 `OathBlade.png`。同一天使用者決定把 A 12-01 的舊招（突進斬、近身快斬、跳砍、後跳接突進斬）加回二階段，並說「圖要重生、要一直握著刀」。舊圖的劍是畫在圖上的，跟 D 的劍不一樣，所以照 D 的做法重生：**圖上不畫劍，握劍的手畫成空拳，劍由 `DuelSwordRig` 疊上去**。同一天也把劍翻面成刀刃朝下（`DuelSwordRig.PlaceBlade` 多鏡像一次）。
+
+**成品**：
+- 圖：`Resources/DuelTrial/DuelMeleePoses.png`
+  - 1536×1024，4×4 格
+  - 每格 384×256，比 D 的 256 寬：弓步、衝刺伸出去的手和斗篷才不會被裁掉
+  - 中心點在格子正中間、靴底第 223 列；PPU 100
+  - `.meta` 照弓的大招圖的寫法：單張 Sprite、不壓縮、沒 mipmap、新 GUID
+- 程式：
+  - `DuelSwordRig`：`Pose.CutWindup`～`Pose.SlamReady`、`Grips`
+  - `BossController.Melee.cs`：把動畫的格數換成姿勢和劍的角度
+
+| 格 | 姿勢 | 用在 | 握拳（格內像素） | 劍的角度 |
+|---|---|---|---|---|
+| 1 | 低身蓄力，拳頭在頭後 | 突進斬蓄力（一閃在這裡） | (144, 105) | 71→230 |
+| 2 | 往前衝 | 突進斬衝刺中 | (127, 122) | 260 |
+| 3 | 揮到胸前 | 揮刀中（兩招共用） | (220, 122) | 140 |
+| 4 | 弓步、手臂伸直 | 砍到＋砍完停住 | (247, 136) | 80→62 |
+| 5 | 站起收刀 | 收刀，接 D 的 Guard | (177, 148) | 62→71 |
+| 6 | 拳頭舉過頭 | 近身快斬舉刀（一閃在這裡） | (183, 43) | 71→220 |
+| 7 | 往後跳 | 後跳中 | (222, 110) | 110 |
+| 8 | 落地蹲低 | 後跳起跳前、落地 | (220, 157) | 80 |
+| 9 | 深蹲 | 跳砍蹲（紅光提早時閃在這裡） | (207, 167) | 75 |
+| 10 | 蹬地 | 起跳前半 | (217, 131) | 170 |
+| 11 | 空中上升 | 起跳後半 | (229, 92) | 200 |
+| 12 | 頂點，拳頭舉過頭 | 頂點（紅光在這裡） | (152, 57) | 235→215 |
+| 13 | 往下劈 | 往下砸 | (207, 160) | 140→40 |
+| 14 | 落地深蹲 | 插地：地面以下的劍身剪掉 | (217, 202) | 20 |
+| 15 | 起身 | 拔刀（劍還埋在地裡） | (212, 175) | 35 |
+| 16 | 站好 | 收招結束，接 Guard | (182, 143) | 71 |
+
+- 角度：0 = 刀尖朝下、90 = 朝前、180 = 朝上、超過 180 = 往後
+- `Grips` 的換算：((x − 192) ÷ 100, (223 − y) ÷ 100)
+- 揮刀的時候（刀砍格 8～12、跳砍 11～14），劍尖有紅白拖尾，取代舊圖上畫的紅色刀光
+- 遠程招式（扇形、彈幕、狙擊）不用新圖，用 D 的 Cast／Close
+
+### 怎麼生（Codex，12-03 第一次用）
+
+1. 參考圖：把 D 的 `DuelPoses.png` 透明處清成白色（深色角色放在透明背景上，AI 看不清楚），放進 `C:\Users\NICK\Desktop\project\codex-art`
+2. Claude 在 PowerShell 跑兩次，第一張是格 1～8，第二張是格 9～16。提示詞要用單引號，不然 PowerShell 會把 `$imagegen` 當成變數：
+   `& "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" exec --skip-git-repo-check -C <codex-art> -i <參考圖> -o <回覆存檔> '<提示詞>'`
+3. 圖存在 `C:\Users\NICK\.codex\generated_images\<編號>\`。Codex 在 Windows 上是唯讀模式，不能自己存進資料夾。12-03 的原圖已複製到 `Reference~/DuelMelee_SheetA_Codex.png`、`Reference~/DuelMelee_SheetB_Codex.png`
+4. **額度**：兩次 Codex 都自己多畫了一次，共用掉 4 張。它的理由是背景有霧、人物太大，但其實：
+   - 背景是透明的：alpha 0 的像素還留著顏色，看起來才像霧
+   - 人物大小切圖工具會自己縮
+   - 下次提示詞最後加一句 `Generate the image only once; do not make a second attempt.`
+
+第一張（格 1～8）：
+
+```
+$imagegen Image 1 is the pose sheet of the boss in my 2D side-scrolling game (15 poses on a 4x4 grid). In these poses the boss holds NO sword: the game draws the sword as a separate sprite inside his clenched sword hand. Draw 8 NEW poses for this exact same character, for his sword attacks.
+
+Keep EXACTLY the same character design and art style as image 1: small chibi proportions, dark hood with gold trim, white hair, dark face mask, red scarf, long tattered dark cloak with gold embroidery and red lining, dark armour, dark boots, the same painterly look, colours, line weight and level of detail. Same body size as in image 1.
+
+VERY IMPORTANT: draw NO sword, NO blade, NO hilt and NO weapon at all. The sword hand is an empty clenched fist, as if it were gripping a sword hilt. No slash trails, no glow, no effects.
+
+Layout: 8 frames in a grid of 2 rows x 4 columns, read left to right, top row first. One character per cell, evenly spaced, not overlapping, each one centred in its cell, the same size in all 8 frames. Strict side view facing RIGHT in all frames, like image 1.
+
+1. WIND-UP: low forward-leaning stance, knees bent, the sword fist pulled up and back behind the rear shoulder, the other hand reaching forward for balance.
+2. DASH: lunging forward fast, body leaning far forward, legs in a long running stride, the sword fist still held back behind the shoulder, cloak and scarf streaming back.
+3. SWING: mid-swing, the sword arm sweeping forward and down from above the shoulder, the fist in front of the chest at shoulder height, torso twisting forward.
+4. STRIKE: deep forward lunge, front knee bent, the sword arm fully extended straight forward at chest height, the other arm back.
+5. RECOVER: standing up from the lunge, the sword fist coming back to the chest, a ready stance like the guard pose in image 1.
+6. OVERHEAD: standing, the sword fist raised high above the head, ready to chop down.
+7. BACKSTEP: hopping backward (to the LEFT), both feet off the ground, body leaning back, the sword fist held forward in front of the chest, cloak flowing forward.
+8. LANDING: landing from the backstep in a low crouch, knees bent, the sword fist forward at waist height.
+
+Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), no ground line, no shadow, no text, no labels, no frame numbers, no borders.
+```
+
+第二張（格 9～16）：
+
+```
+$imagegen Image 1 is the pose sheet of the boss in my 2D side-scrolling game (15 poses on a 4x4 grid). In these poses the boss holds NO sword: the game draws the sword as a separate sprite inside his clenched sword hand. Draw 8 NEW poses for this exact same character: a JUMP SLAM (he crouches, leaps high and chops straight down onto the ground below him).
+
+Keep EXACTLY the same character design and art style as image 1: small chibi proportions, dark hood with gold trim, white hair, dark face mask, red scarf, long tattered dark cloak with gold embroidery and red lining, dark armour, dark boots, the same painterly look, colours, line weight and level of detail. Same body size as in image 1.
+
+VERY IMPORTANT: draw NO sword, NO blade, NO hilt and NO weapon at all. The sword hand is an empty clenched fist, as if it were gripping a sword hilt. No slash trails, no glow, no dust, no effects.
+
+Layout: 8 frames in a grid of 2 rows x 4 columns, read left to right, top row first. One character per cell, evenly spaced, not overlapping, the same size in all 8 frames. Draw every frame in place, centred in its cell: do not move the character up or down between cells. Strict side view facing RIGHT in all frames, like image 1.
+
+1. CROUCH: deep crouch before the jump, knees deeply bent, the sword fist low at the rear hip.
+2. TAKE-OFF: springing up, legs pushing off and stretching, the sword fist lifting in front of the chest.
+3. RISING: in the air, knees tucked up, the sword fist raised above the head.
+4. APEX: top of the jump, body upright, the sword fist held high behind the head as if holding a blade up and back, cloak and scarf floating upward.
+5. CHOP: falling, body leaning forward, the sword arm swung straight down in front of the body, the fist at knee height.
+6. IMPACT: landed in a deep crouch, the sword arm extended down in front, the fist just above the ground in front of the feet, as if the blade were stuck in the ground.
+7. PULL OUT: rising from the crouch, the sword fist still low in front of the body.
+8. READY: standing in the guard pose of image 1, the sword fist at the chest.
+
+Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), no ground line, no shadow, no text, no labels, no frame numbers, no borders.
+```
+
+### 切圖、量握拳
+
+```
+& Assets\_Game\Boss\Tools~\build_duel_melee.ps1 -SheetA <第一張> -SheetB <第二張> -PosesPath Assets\_Game\Boss\Resources\DuelTrial\DuelPoses.png -OutSheet <先輸出到 scratchpad> -PreviewPath <預覽圖>
+```
+
+- **縮放**：每張用站姿（格 5、16）縮到跟 D 的 Guard 一樣高（168 像素）。12-03 是 0.585、0.625
+- **水平**：頭（白頭髮）對齊 D 的 Guard 的頭。D 的姿勢也是頭固定，腿和斗篷往兩邊伸；12-03 一開始用後腳對齊，弓步的手會被裁掉、蹲姿把斗篷尖當成腳
+- **垂直**：地上的格靴底對齊第 223 列；空中的格（7、11、12、13）頭對齊
+- alpha 32 以下的淡霧會濾掉；某格要微調水平位置用 `-XShift "格:像素"`
+- **換了姿勢要重量握拳，再挑角度**：
+  1. 放大加格線讀座標
+  2. 在 scratchpad 疊劍預覽，照 `DuelSwordRig.PlaceBlade` 的比例：劍 PPU 221、拔出石頭後寬 ×1.34、長 ×1.07，再鏡像一次（刀刃朝下）
+  3. 改 `DuelSwordRig.Grips` 和 `BossController.Melee.cs` 的角度

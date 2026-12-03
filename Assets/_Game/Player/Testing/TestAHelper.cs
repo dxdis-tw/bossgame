@@ -16,6 +16,8 @@ using UnityEngine.SceneManagement;
 ///     射擊台會先關掉；左上角顯示 Boss 血量
 ///   - 按 2：Boss 還在一階段時直接扣到剩一半血 → 進二階段（測跳砍、近身快斬、突進斬用，12-01 加）
 ///   - 按 3：叫 Boss 馬上跳砍（看 12-01 新的跳砍動畫用，一階段也可以）
+///   - 按 4／5／6：叫 Boss 馬上突進斬／近身快斬／後跳（12-03 舊招加回二階段時加的，一階段也可以）
+///   - 按 7／8／9：叫 Boss 馬上上挑斬／拱門落劍／銀線（D 的招，用 D 的 Preview；只有二階段 Boss 站著待機時有反應，12-03 加）
 ///   - 按 I：無敵開關。被打到照常判定（彈刀、衝刺躲開都照舊），只是馬上補滿血、不會死；
 ///     左上角顯示「被打到了」，看得出有沒有躲掉（測 Boss 招式用，12-01 加）
 ///   - 【手把測試】左上角顯示 Unity 讀到的手把、剛按的手把鍵、彈刀按鍵對應到哪些鍵；
@@ -93,7 +95,13 @@ public class TestAHelper : MonoBehaviour
         if (keyboard != null && keyboard.uKey.wasPressedThisFrame) FillUltimate();
         if (keyboard != null && keyboard.bKey.wasPressedThisFrame) SpawnBoss();
         if (keyboard != null && keyboard.digit2Key.wasPressedThisFrame) ForcePhaseTwo();
-        if (keyboard != null && keyboard.digit3Key.wasPressedThisFrame) ForceJumpSlam();
+        if (keyboard != null && keyboard.digit3Key.wasPressedThisFrame) ForceBossAttack(BossState.JumpSlam);
+        if (keyboard != null && keyboard.digit4Key.wasPressedThisFrame) ForceBossAttack(BossState.Phase2SlashAttack);
+        if (keyboard != null && keyboard.digit5Key.wasPressedThisFrame) ForceBossAttack(BossState.QuickSlash);
+        if (keyboard != null && keyboard.digit6Key.wasPressedThisFrame) ForceBossAttack(BossState.Backstep);
+        if (keyboard != null && keyboard.digit7Key.wasPressedThisFrame) PreviewDuelAttack(7);
+        if (keyboard != null && keyboard.digit8Key.wasPressedThisFrame) PreviewDuelAttack(8);
+        if (keyboard != null && keyboard.digit9Key.wasPressedThisFrame) PreviewDuelAttack(9);
         if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
         {
             godMode = !godMode;
@@ -177,11 +185,21 @@ public class TestAHelper : MonoBehaviour
         player.Heal(lost);
     }
 
-    /// <summary>按 3：叫 Boss 馬上跳砍（進二階段的紅光演出中按沒反應，等演出完再按）</summary>
-    void ForceJumpSlam()
+    /// <summary>按 3／4／5／6：叫 Boss 馬上出某一招（進二階段的拔劍演出中按沒反應，等演出完再按）</summary>
+    void ForceBossAttack(BossState attack)
     {
         var boss = FindAnyObjectByType<BossController>();
-        if (boss != null) boss.ForceAttack(BossState.JumpSlam);
+        if (boss != null) boss.ForceAttack(attack);
+    }
+
+    /// <summary>按 7／8／9：D 的上挑斬／拱門落劍／銀線（D 的 Preview 只在二階段 Boss 站著待機時有反應）</summary>
+    void PreviewDuelAttack(int key)
+    {
+        var boss = FindAnyObjectByType<BossController>();
+        if (boss == null) return;
+        if (key == 7) boss.PreviewRisingCut();
+        else if (key == 8) boss.PreviewArchfall();
+        else boss.PreviewSilverThread();
     }
 
     /// <summary>按 U：弓的大招條直接加滿（弓收起來時也可以按，拿出弓就能放）</summary>
@@ -211,7 +229,9 @@ public class TestAHelper : MonoBehaviour
         string text = player == null
             ? "找不到玩家"
             : $"血量 {player.CurrentHealth:0} / {player.maxHealth:0}";
-        text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段　3：Boss 馬上跳砍";
+        text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段";
+        text += "\nBoss 馬上出招　3：跳砍　4：突進斬　5：近身快斬　6：後跳";
+        text += "\n二階段待機時　7：上挑斬　8：拱門落劍　9：銀線";
         text += "\nU：大招條加滿　R 或手把 R2：放大招（要拿著弓）";
         if (GameEvents.UltimateCharge.HasValue)
         {
