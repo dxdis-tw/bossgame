@@ -46,6 +46,7 @@ internal sealed class PhaseTwoQuickstart : MonoBehaviour
             yield return null; yield return null;
             if (!current || flow.ActiveBoss != current) continue;
             var boss = current.GetComponent<BossController>();
+            boss.HoldForAttackPreview = true;
             var player = flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
             var rb = player.GetComponent<Rigidbody2D>();
             rb.position = new Vector2(boss.transform.position.x - 3f, rb.position.y);

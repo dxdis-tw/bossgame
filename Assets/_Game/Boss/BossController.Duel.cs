@@ -4,6 +4,26 @@ using Pose = DuelSwordRig.Pose;
 
 public partial class BossController
 {
+    BossState nextDuelAttack = BossState.RisingCut;
+    int normalAttacksBeforeSilverThread;
+#if PHASE_TWO_TRIAL
+    internal bool HoldForAttackPreview { get; set; }
+#endif
+
+    BossState ChooseDuelAttack()
+    {
+        if (currentHealth <= maxHealth * .25f && normalAttacksBeforeSilverThread == 0)
+        {
+            normalAttacksBeforeSilverThread = 2;
+            return BossState.SilverThread;
+        }
+
+        normalAttacksBeforeSilverThread = Mathf.Max(0, normalAttacksBeforeSilverThread - 1);
+        BossState attack = nextDuelAttack;
+        nextDuelAttack = attack == BossState.RisingCut ? BossState.Archfall : BossState.RisingCut;
+        return attack;
+    }
+
     DuelSwordRig duel;
     DuelAwakeningFx awakening;
     DuelThunderTrail thunder;

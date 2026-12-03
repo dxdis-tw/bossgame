@@ -51,7 +51,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     [SerializeField] private float firstIdleDelay = 0.75f;
     [Tooltip("一階段每招之間站著不動的秒數")]
     [SerializeField] private float phase1IdleDelay = 1.0f;
-    [Tooltip("二階開場第一衝收刀後，到回身第二衝起手前的間隔")]
+    [Tooltip("二階段的持刀待機時間，也用於開場兩次衝斬之間")]
     [SerializeField] private float phase2IdleDelay = 0.6f;
 
     [Header("Ranged Attack 射擊")]
@@ -300,7 +300,15 @@ public partial class BossController : MonoBehaviour, IDamageable
     private IEnumerator IdleRoutine()
     {
         FacePlayer();
-        if (isPhase2) yield break;
+        if (isPhase2)
+        {
+#if PHASE_TWO_TRIAL
+            if (HoldForAttackPreview) yield break;
+#endif
+            yield return new WaitForSeconds(phase2IdleDelay);
+            StartAttack(ChooseDuelAttack());
+            yield break;
+        }
         yield return new WaitForSeconds(firstAttackDone ? phase1IdleDelay : firstIdleDelay);
         ChoosePhaseOneAttack();
     }
