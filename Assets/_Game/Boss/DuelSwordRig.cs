@@ -11,6 +11,12 @@ internal sealed class DuelSwordRig
     };
     static Sprite[] poses, palms;
     static Sprite sword, reflection;
+    static readonly Sprite[] castingPalms = new Sprite[3];
+    // Centers of the spell hand, measured from the top-left of each 256 px pose.
+    static readonly Vector2Int[] palmPixels = {
+        new Vector2Int(186,115), new Vector2Int(186,100), new Vector2Int(186,100)
+    };
+    static readonly Pose[] castingPoses = { Pose.Call, Pose.Cast, Pose.Close };
     static AudioClip chime;
     public readonly Vector3 plantedGrip;
     readonly Transform root;
@@ -73,8 +79,38 @@ internal sealed class DuelSwordRig
             var center=cell.position+new Vector2(128,33)+Grips[i]*100;
             palms[i]=Sprite.Create(sheet,new Rect(Mathf.Round(center.x)-6,Mathf.Round(center.y)-5,12,10),Vector2.one*.5f,100f,0,SpriteMeshType.FullRect);
         }
+        for (int i = 0; i < castingPoses.Length; i++)
+        {
+            int cell = (int)castingPoses[i];
+            Vector2Int center = palmPixels[i];
+            var crop = new Rect(cell % 4 * 256 + center.x - 25,
+                (3 - cell / 4) * 256 + 256 - center.y - 25, 50, 50);
+            castingPalms[i] = Sprite.Create(sheet, crop, Vector2.one * .5f, 100f, 0, SpriteMeshType.FullRect);
+        }
         chime=Resources.Load<AudioClip>("DuelTrial/GuardChime");
     }
+    public bool TryGetCastingPalm(out Sprite patch, out Vector3 center, out float sign)
+    {
+        int index = System.Array.IndexOf(castingPoses, pose);
+        sign = facing;
+        if (index < 0)
+        {
+            patch = null;
+            center = default;
+            return false;
+        }
+        var pixel = palmPixels[index];
+        patch = castingPalms[index];
+        center = root.TransformPoint(new Vector3((pixel.x - 128) * facing / 100f, (223 - pixel.y) / 100f));
+        return true;
+    }
+
+    public void SteelReflection(float position, float strength)
+    {
+        if (bladeMaterial != null)
+            bladeMaterial.SetVector("_Reflection", new Vector4(position, strength, 0f, 0f));
+    }
+
     public void Ring(float volume) => SoundManager.Play(chime,volume);
     public void Show(Pose next,float sign,float angle)
     {

@@ -67,9 +67,11 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool fixedScar=true;Vector3 scarPosition=Vector3.zero;float scarWidth=0;
         float beforeEcho=0;float snapT=-1;
         float originalSize=cam.orthographicSize, minSize=originalSize, releaseClearance=0;
-        int introBeats=0;
+        int introBeats=0, litPalmFrames=0;
+        bool glowAfterDraw=true;
+        SpriteRenderer castingLight=null;
         bool restored=false, releaseSeen=false;
-        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip"};
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm"};
         Action<int> phase=n=>{if(n==2)phaseEvents++;};
         GameEvents.BossPhaseChanged+=phase;
         var endFrame=new WaitForEndOfFrame();
@@ -89,6 +91,13 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 var tell=GameObject.Find("Duel Tell");
                 var beat=boss.IntroBeat;
                 introBeats |= 1 << (int)beat;
+                if(beat!=DuelAwakeningFx.Beat.Dormant && !castingLight)
+                    castingLight=boss.transform.Find("Sword awakening/Casting palm light").GetComponent<SpriteRenderer>();
+                bool palmLit=castingLight && castingLight.enabled;
+                if(palmLit) {
+                    litPalmFrames++;
+                    glowAfterDraw &= boss.DuelSwordDrawn && (beat==DuelAwakeningFx.Beat.Release || beat==DuelAwakeningFx.Beat.Return);
+                }
                 minSize=Mathf.Min(minSize,cam.orthographicSize);
                 if(beat==DuelAwakeningFx.Beat.Release && !releaseSeen) {
                     releaseSeen=true; releaseClearance=boss.DuelTipClearance;
@@ -105,7 +114,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
                 var sv=cam.WorldToViewportPoint(planted);
-                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3}"));
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)}"));
                 RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
                 var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
                 var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
@@ -122,6 +131,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         GameEvents.BossPhaseChanged-=phase;
         Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
         Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");
+        Check(litPalmFrames>4 && glowAfterDraw,"the spell lights the open palm after pickup");
         Check(restored,"first parry tell has the original camera and no intro effects");
         Check(fan,"original phase-one fan fires");
         Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");

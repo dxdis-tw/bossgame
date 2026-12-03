@@ -1,24 +1,25 @@
 using UnityEngine;
 
-// A world-space projection anchored to the stone, with the final wisp anchored to the casting hand.
+// Ground effects stay at the sword socket. The ember uses the hand pixels from the current pose.
 internal sealed class DuelAwakeningFx : MonoBehaviour
 {
     internal enum Beat { Dormant, Answer, Grip, Release, Return }
     internal Beat Current { get; private set; }
     internal const float Pullback = .52f;
     static Sprite[] ink;
-    static Sprite slate;
+
     static Material pigment;
     static AudioClip stone;
-    readonly SpriteRenderer[] rose = new SpriteRenderer[4];
-    readonly SpriteRenderer[] splinters = new SpriteRenderer[6];
+    readonly SpriteRenderer[] splinters = new SpriteRenderer[3];
     readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
-    SpriteRenderer seal, dust, ribbon;
+    SpriteRenderer dust, palm;
+    Material stageMaterial;
+    float ignition;
     DuelSwordRig rig;
     Camera shot;
     CameraShake shake;
     Vector3 floor, cameraStart;
-    float start, gripAt, releaseAt, returnAt, originalSize, facing, height;
+    float start, releaseAt, returnAt, originalSize, facing, height;
     int layer, order;
     static float Ease(float t) => Mathf.SmoothStep(0, 1, Mathf.Clamp01(t));
 
@@ -36,9 +37,6 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             var rect = new Rect(i % 2 * size, (1 - i / 2) * size, size, size);
             ink[i] = Sprite.Create(atlas, rect, Vector2.one * .5f, size, 0, SpriteMeshType.FullRect);
         }
-        // Isolate the long piece of slate at the top of the dust painting.
-        var chip = new Rect(size * (1 + 226f/512f), size * 266f/512f, size * 95f/512f, size * 239f/512f);
-        slate = Sprite.Create(atlas, chip, Vector2.one * .5f, chip.width, 0, SpriteMeshType.FullRect);
     }
 
     public void Begin(DuelSwordRig sword, SpriteRenderer actor, Vector3 stonePoint, float direction)
@@ -49,17 +47,13 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         height = Mathf.Abs(actor.transform.lossyScale.y);
         layer = actor.sortingLayerID;
         order = actor.sortingOrder;
-        for (int i = 0; i < rose.Length; i++) rose[i] = Layer("Rose tracery", 0, -2);
-        seal = Layer("Seal in the stone", 1, -1);
-        ribbon = Layer("Left-hand ember", 2, 3);
-        dust = Layer("Scattered slate", 3, 3);
+        stageMaterial = actor.sharedMaterial;
+        dust = Layer("Socket dust", ink[0], -1);
         for (int i = 0; i < splinters.Length; i++)
-        {
-            var chip = Layer("Loose slate", 3, 2);
-            chip.sprite = slate;
-            chip.enabled = false;
-            splinters[i] = chip;
-        }
+            splinters[i] = Layer("Loose slate", ink[i + 1], 1);
+        palm = Layer("Casting palm light", null, 3);
+        palm.sharedMaterial = pigment;
+        ignition = -1f;
         shot = Camera.main;
         if (shot != null && shot.orthographic)
         {
@@ -74,13 +68,14 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         LateUpdate();
     }
 
-    SpriteRenderer Layer(string label, int cell, int offset)
+    SpriteRenderer Layer(string label, Sprite sprite, int offset)
     {
         var go = new GameObject(label);
         go.transform.SetParent(transform, false);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = ink[cell];
-        sr.sharedMaterial = pigment;
+        sr.enabled = false;
+        sr.sprite = sprite;
+        sr.sharedMaterial = stageMaterial;
         sr.sortingLayerID = layer;
         sr.sortingOrder = order + offset;
         return sr;
@@ -88,7 +83,6 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
 
     public void Grip()
     {
-        gripAt = Time.time;
         Current = Beat.Grip;
     }
 
@@ -96,7 +90,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     {
         releaseAt = Time.time;
         Current = Beat.Release;
-        SoundManager.Play(stone, .76f);
+        SoundManager.Play(stone, .50f);
     }
 
     public void ReturnToCombat()
@@ -105,78 +99,83 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         Current = Beat.Return;
     }
 
-    void Draw(SpriteRenderer sr, Vector3 pos, Vector2 size, float angle, float alpha, int mode, float reveal, int section = 0)
-    {
-        sr.enabled = alpha > .008f;
-        if (!sr.enabled) return;
-        sr.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, 0, angle));
-        var parentScale = transform.lossyScale;
-        sr.transform.localScale = new Vector3(size.x / parentScale.x, size.y / parentScale.y, 1);
-        sr.color = new Color(1, 1, 1, Mathf.Clamp01(alpha));
-        sr.GetPropertyBlock(properties);
-        properties.SetFloat("_Mode",mode);
-        properties.SetFloat("_Section",section);
-        properties.SetFloat("_Reveal",Mathf.Clamp01(reveal));
-        sr.SetPropertyBlock(properties);
-    }
-
     void LateUpdate()
     {
         if (Current == Beat.Dormant) return;
         float age = Time.time - start;
-        bool held = Current >= Beat.Grip, freed = Current >= Beat.Release;
-        float grip = held ? Ease((Time.time - gripAt) / .24f) : 0;
-        float after = freed ? Mathf.Max(0,Time.time - releaseAt) : 0;
-        float burst = 1 - Mathf.Exp(-6 * after);
+        bool freed = Current >= Beat.Release;
+        float after = freed ? Time.time - releaseAt : 0;
         float clear = Current == Beat.Return ? 1 - Ease((Time.time - returnAt) / Pullback) : 1;
 
-        Vector3 center = floor + Vector3.up * (1.34f * height);
-        float diameter = (1.85f + .38f * Ease(age / .72f) - .19f * grip) * height;
-        for (int i = 0; i < rose.Length; i++)
-        {
-            float azimuth = (45 + i * 90) * Mathf.Deg2Rad;
-            var outward = new Vector3(Mathf.Sin(azimuth), Mathf.Cos(azimuth), 0);
-            var drift = outward * (burst * .42f * height) + Vector3.up * (.16f * burst);
-            float twist = facing * (5 - 8 * Ease(age / 1.2f) + (i % 2 == 0 ? 14 : -10) * burst);
-            Draw(rose[i], center + drift, Vector2.one * diameter, twist,
-                (.76f + .24f * grip) * (1 - Ease(after / .55f)) * clear, 0, (age - .10f) / .71f, i);
-        }
-        float width = (1.60f + .68f * Ease(age / .7f) + .45f * burst) * height;
-        Draw(seal, floor + Vector3.up * (.045f * height), new Vector2(width, .31f * height), 0,
-            (1 - Ease(after / .72f)) * clear, 1, age / .50f);
-
+        // Two short reflections on the steel itself: the planted sword, then the exposed edge.
+        float sweep = freed ? after / .26f : (age - .08f) / .48f;
+        float strength = sweep > 0 && sweep < 1 ? Mathf.Sin(Mathf.PI * sweep) : 0;
+        rig.SteelReflection(Mathf.Lerp(.21f, .76f, Ease(sweep)), strength);
         if (freed)
         {
-            ScatterSlate(after, clear);
-            float fan = Ease(after / .31f);
-            float plumeHeight = (.12f + .69f * fan) * height;
-            Draw(dust, floor + Vector3.up * (plumeHeight * .48f), new Vector2((.55f + fan * 1.63f) * height, plumeHeight), 0,
-                (1 - Ease((after - .08f) / .44f)) * clear, 3, 1);
-            float collect = Ease((after - .06f) / .40f);
-            Vector3 source = Vector3.Lerp(rig.Tip, rig.CastingHand, collect);
-            float curl = Mathf.Lerp(.97f,.48f,collect) * height;
-            Draw(ribbon, source, new Vector2(curl * .94f, curl), facing * (20 - 74 * collect - after * 12),
-                Ease(after / .10f) * (1 - Ease((after - .39f) / .47f)) * clear, 2, after / .23f);
+            ScatterSlate(after);
+            LightCastingHand();
         }
-        else dust.enabled = ribbon.enabled = false;
         FrameShot(age, after, clear);
     }
 
-    void ScatterSlate(float after, float clear)
+    void Place(SpriteRenderer sr, Vector3 pos, Vector2 size, float angle)
     {
-        // Pairs travel different distances and drop back into the seam under gravity.
+        sr.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, 0, angle));
+        var parentScale = transform.lossyScale;
+        sr.transform.localScale = new Vector3(size.x / parentScale.x, size.y / parentScale.y, 1);
+    }
+
+    void ScatterSlate(float after)
+    {
+        float haze = Mathf.Clamp01(after / .42f);
+        dust.enabled = haze > 0 && haze < 1;
+        if (dust.enabled)
+        {
+            float spread = 1 - (1 - haze) * (1 - haze);
+            float rise = Mathf.Lerp(.045f, .16f, spread) * height;
+            var center = floor + new Vector3(facing * .11f * spread * height, rise * .47f);
+            Place(dust, center, new Vector2((.26f + .34f * spread) * height, rise), 0);
+            dust.color = new Color(.70f,.68f,.62f, .50f * Ease(haze / .13f) * (1 - Ease(haze)));
+        }
+
         for (int i = 0; i < splinters.Length; i++)
         {
-            int pair = i / 2;
-            float t = Mathf.Clamp01((after - pair * .021f) / (.42f + pair * .065f));
-            float side = i % 2 == 0 ? -1 : 1;
-            float x = side * (.08f + t * (.72f + pair * .26f));
-            float y = (.86f + .14f * (i % 3)) * 4 * t * (1 - t);
-            float width = (.072f + .012f * (i % 3)) * height;
-            Draw(splinters[i], floor + new Vector3(x, y + .04f, 0) * height,
-                Vector2.one * width, side * (24 + 131 * t + 37 * pair),
-                Ease(t / .08f) * (1 - Ease((t - .62f) / .38f)) * clear, 3, 1);
+            float t = Mathf.Clamp01((after - i * .017f) / (.24f + .055f * i));
+            var chip = splinters[i];
+            chip.enabled = t > 0 && t < 1;
+            if (!chip.enabled) continue;
+            float throwX = i == 1 ? -.23f : .28f + .09f * i;
+            float peak = .13f + .033f * i;
+            var offset = new Vector3(facing * throwX * t, .024f + 4 * peak * t * (1 - t));
+            float scale = (.045f + .008f * i) * height;
+            Place(chip, floor + offset * height, new Vector2(scale, scale * 1.55f), facing * (29 + t * 102 - 33 * i));
+            chip.color = new Color(.74f,.75f,.72f, 1 - Ease((t - .67f) / .33f));
         }
+    }
+
+    void LightCastingHand()
+    {
+        if (!rig.TryGetCastingPalm(out var patch, out var center, out float sign))
+        {
+            palm.enabled = false;
+            return;
+        }
+        if (ignition < 0f) ignition = Time.time;
+        float age = Time.time - ignition;
+        float strength = Ease(age / .16f);
+        if (Current == Beat.Return) strength *= 1 - Ease((Time.time - returnAt) / .14f);
+        palm.enabled = strength > .005f;
+        if (!palm.enabled) return;
+        palm.sprite = patch;
+        Place(palm, center, new Vector2(sign * height, height), 0);
+        var rect = patch.textureRect;
+        var tex = patch.texture;
+        properties.SetVector("_Patch", new Vector4(rect.x / tex.width, rect.y / tex.height,
+            tex.width / rect.width, tex.height / rect.height));
+        properties.SetFloat("_Heat", strength);
+        properties.SetFloat("_Age", age);
+        palm.SetPropertyBlock(properties);
     }
 
     void FrameShot(float age, float after, float clear)
@@ -218,6 +217,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             shot.transform.position = cameraStart;
             shot.orthographicSize = originalSize;
         }
+        if (rig != null) rig.SteelReflection(0, 0);
         if (shake != null) shake.enabled = true;
         Current = Beat.Dormant;
     }
