@@ -465,11 +465,36 @@ public sealed class GameHud : MonoBehaviour
         TitlePrint(column, "Sword", titleSword, new Vector2(161, 30), 322f);
 
         startButton = TitleOption(column, "Start", "Enter the corridor", -68f, flow.StartRun);
-        var quit = TitleOption(column, "Quit", "Quit game", -138f, Application.Quit);
-        var nav = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = quit, selectOnDown = quit };
-        startButton.navigation = nav;
-        nav.selectOnUp = nav.selectOnDown = startButton;
-        quit.navigation = nav;
+        // 難度（12-04 A 加）：左右鍵／手把十字鍵切換，滑鼠點一下換下一級。只影響 Boss（Boss/BossDifficulty.cs）
+        TitleMenuButton difficulty = null;
+        difficulty = (TitleMenuButton)TitleOption(column, "Difficulty", DifficultyLabel(), -138f, () => ChangeDifficulty(difficulty, 1, false));
+        difficulty.onHorizontal = step => ChangeDifficulty(difficulty, step, true);
+        var quit = TitleOption(column, "Quit", "Quit game", -208f, Application.Quit);
+        LinkMenuLoop(startButton, difficulty, quit);
+    }
+
+    static string DifficultyLabel() => $"◀  {BossDifficulty.Current}  ▶";
+
+    /// <summary>難度那一列換一級（12-04 A 加）。滑鼠點的時候 TitleOption 已經播過點擊聲，左右鍵要自己播</summary>
+    static void ChangeDifficulty(Button row, int step, bool playClick)
+    {
+        BossDifficulty.Step(step);
+        if (playClick) SoundManager.PlayClick();
+        if (row != null && row.targetGraphic is Text label) label.text = DifficultyLabel();
+    }
+
+    /// <summary>上下鍵在幾個選項之間循環（12-04 A 加：標題畫面變成三列）</summary>
+    static void LinkMenuLoop(params Button[] buttons)
+    {
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttons[i].navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = buttons[(i + buttons.Length - 1) % buttons.Length],
+                selectOnDown = buttons[(i + 1) % buttons.Length]
+            };
+        }
     }
 
     RawImage TitlePrint(Transform parent, string name, Texture2D texture, Vector2 position, float width)

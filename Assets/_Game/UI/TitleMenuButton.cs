@@ -5,6 +5,20 @@ public sealed class TitleMenuButton : Button
 {
     public RawImage selectionMark;
 
+    /// <summary>左右鍵（12-04 A 加，標題畫面「難度」那一列用）：+1 = 右、-1 = 左。其他列是 null，照原本的上下導覽</summary>
+    public System.Action<int> onHorizontal;
+
+    public override void OnMove(AxisEventData eventData)
+    {
+        if (onHorizontal != null && (eventData.moveDir == MoveDirection.Left || eventData.moveDir == MoveDirection.Right))
+        {
+            onHorizontal(eventData.moveDir == MoveDirection.Right ? 1 : -1);
+            eventData.Use();
+            return;
+        }
+        base.OnMove(eventData);
+    }
+
     public override void OnPointerEnter(PointerEventData data)
     {
         base.OnPointerEnter(data);

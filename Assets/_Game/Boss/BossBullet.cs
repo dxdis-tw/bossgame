@@ -647,6 +647,28 @@ public class BossBullet : MonoBehaviour, IParryable
     // 自動生成五種音效
     // ========================================
 
+    /// <summary>
+    /// Boss 的雷射開火時借用紅色子彈的發射聲（12-04 A 加，C 同意 A 代改 Boss/）：雷射沒有子彈，不會自己出聲。
+    /// 音調壓低一點，聽起來比較重。
+    /// </summary>
+    public static void PlayLaserSound(Vector3 position, float volume)
+    {
+        EnsureAudio();
+        if (redFire == null)
+            return;
+
+        GameObject sound = new GameObject("Boss SFX（雷射）");
+        sound.transform.position = position;
+        AudioSource source = sound.AddComponent<AudioSource>();
+        source.clip = redFire;
+        source.volume = volume;
+        source.spatialBlend = 0f;
+        source.pitch = 0.75f;
+        source.playOnAwake = false;
+        source.Play();
+        Destroy(sound, redFire.length / source.pitch + 0.1f);
+    }
+
     private static void EnsureAudio()
     {
         if (yellowFire == null)

@@ -198,5 +198,7 @@ Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), n
 - alpha 32 以下的淡霧會濾掉；某格要微調水平位置用 `-XShift "格:像素"`
 - **換了姿勢要重量握拳，再挑角度**：
   1. 放大加格線讀座標
-  2. 在 scratchpad 疊劍預覽，照 `DuelSwordRig.PlaceBlade` 的比例：劍 PPU 221、拔出石頭後寬 ×1.34、長 ×1.07，再鏡像一次（刀刃朝下）
+  2. 疊劍預覽（照 `DuelSwordRig.PlaceBlade` 的比例畫：劍 PPU 221、拔出石頭後寬 ×1.34、長 ×1.07、鏡像＝刀刃朝下）：
+     `& Assets\_Game\Boss\Tools~\preview_duel_blade.ps1 -Spec "格:x:y:角度;格:x:y:角度" -Out <scratchpad>\blade.png`
+     上挑斬那種刀刃朝上的加 `-EdgeUp`；第一格固定放 D 的 Guard 當對照
   3. 改 `DuelSwordRig.Grips` 和 `BossController.Melee.cs` 的角度

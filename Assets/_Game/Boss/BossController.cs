@@ -27,11 +27,12 @@ public enum BossState
 }
 
 /// <summary>
-/// C 的 Boss。一階段：扇形彈、狙擊、連射，玩家太近會後跳；
+/// C 的 Boss。一階段：扇形彈、雷射（原本的狙擊，12-04 改）、連射，玩家太近會後跳；
 /// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
 /// 之後 D 的招（上挑斬 ↔ 拱門落劍，血 25% 以下加銀線）和 A 12-01 的舊招（突進斬、近身快斬、跳砍、
 /// 後跳接突進斬、5 發扇形、彈幕、狙擊）混著出，比例看 legacyAttackChance（12-03 使用者：舊招直接加回去）。
-/// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（狙擊例外：紅線指哪裡就射哪裡）。
+/// 扇形彈、連射、彈幕往出招時面向的方向射，不追玩家（雷射例外：紅線一直跟著玩家，開火前一刻才停）。
+/// 難度（12-04，BossDifficulty）：越難招式之間的空檔、收招越短；二階段近戰砍完有機會馬上接彈幕（TryFollowUp）。
 /// 刀砍出手前手上「一閃」：看到就按彈刀，剛好彈到（三招都是一閃後 parryCueLead 秒砍到）。
 /// 受擊（硬直）動畫只在被彈開時播；刀砍沒被彈開時，收招停在「刀還伸在前面」那一格。
 /// 黃色 = 可以彈（突進斬、近身快斬，跟黃色子彈一樣）；紅色 = 不能彈、要用衝刺躲開（跳砍，12-01 使用者改的）。
@@ -56,6 +57,18 @@ public partial class BossController : MonoBehaviour, IDamageable
     [Tooltip("二階段的持刀待機時間，也用於開場兩次衝斬之間")]
     [SerializeField] private float phase2IdleDelay = 0.6f;
 
+    [Header("Difficulty 難度（12-04：標題畫面選，每次 Play 從 Normal 開始）")]
+    [Tooltip("Easy：招式之間的空檔變長、收招變慢；二階段砍完不接彈幕")]
+    [SerializeField] private BossDifficultyTuning easyTuning = new BossDifficultyTuning(1.5f, 1.3f, 0f, false);
+    [Tooltip("Normal：空檔、收招跟原本一樣；二階段砍完 25% 接 5 發扇形")]
+    [SerializeField] private BossDifficultyTuning normalTuning = new BossDifficultyTuning(1f, 1f, 0.25f, false);
+    [Tooltip("Hard：空檔 0.6 倍、收招 0.7 倍；二階段砍完 40% 接 3 波彈幕")]
+    [SerializeField] private BossDifficultyTuning hardTuning = new BossDifficultyTuning(0.6f, 0.7f, 0.4f, true);
+    [Tooltip("Hell：不休息（空檔 0）、收招 0.4 倍；二階段砍完 70% 接 3 波彈幕")]
+    [SerializeField] private BossDifficultyTuning hellTuning = new BossDifficultyTuning(0f, 0.4f, 0.7f, true);
+    [Tooltip("二階段砍完要接彈幕時，玩家比這個距離（單位）近，Boss 會先往後跳開再射；背後是牆跳不開就不接（不會貼臉開槍）")]
+    [SerializeField] private float followUpMinDistance = 2.5f;
+
     [Header("Ranged Attack 射擊")]
     [SerializeField] private Transform firePoint;
     [SerializeField] private float bulletSpeed = 9f;
@@ -70,18 +83,25 @@ public partial class BossController : MonoBehaviour, IDamageable
              "狙擊不受影響（紅線指哪裡就射哪裡）")]
     [SerializeField] private bool aimBulletsAtPlayer = false;
 
-    [Header("Snipe 狙擊（一階段第 2 招）")]
-    [Tooltip("紅色瞄準線跟著玩家移動的秒數")]
-    [SerializeField] private float snipeTrackTime = 0.55f;
-    [Tooltip("瞄準線停住、閃爍到開槍的秒數（玩家要在這段時間躲開或準備彈刀）")]
-    [SerializeField] private float snipeLockTime = 0.4f;
-    [SerializeField] private float snipeBulletSpeed = 18f;
-    [SerializeField] private float snipeDamage = 20f;
-    [Tooltip("狙擊彈的大小（一般子彈是 0.5）")]
-    [SerializeField] private float snipeBulletScale = 0.85f;
-    [Tooltip("狙擊彈能不能彈刀（能彈的是黃色）")]
-    [SerializeField] private bool snipeCanBeParried = true;
-    [SerializeField] private float snipeRecovery = 1.0f;
+    [Header("Laser 雷射（原本的狙擊，一階段第 2 招；12-04 改）")]
+    [Tooltip("紅色瞄準線跟著玩家的秒數（一直跟到開火前一刻，看到停住才走開已經來不及）")]
+    [SerializeField] private float laserTrackTime = 0.85f;
+    [Tooltip("瞄準線停住、閃爍到開火的秒數。很短：只能看手上的紅光抓時機衝刺躲。用跳的也常躲掉的話調成 0.05")]
+    [SerializeField] private float laserLockTime = 0.1f;
+    [Tooltip("打中扣多少血（不能彈刀）")]
+    [SerializeField] private float laserDamage = 20f;
+    [Tooltip("雷射的粗細（單位），判定也是這麼粗")]
+    [SerializeField] private float laserWidth = 0.35f;
+    [Tooltip("雷射亮著幾秒。只有開火那一瞬間判定一次，之後只是畫面淡掉")]
+    [SerializeField] private float laserFlashTime = 0.12f;
+    [Tooltip("雷射外圈的顏色（中間是白色）")]
+    [SerializeField] private Color laserColor = new Color(1f, 0.15f, 0.1f, 1f);
+    [Tooltip("開火時鏡頭震動的強度")]
+    [SerializeField] private float laserShake = 0.15f;
+    [Tooltip("開火聲的音量（借紅色子彈的發射聲，音調壓低）")]
+    [SerializeField] private float laserSoundVolume = 0.5f;
+    [Tooltip("開火後收招幾秒（會再乘上難度的收招倍率）")]
+    [SerializeField] private float laserRecovery = 1.0f;
 
     [Header("Burst 連射（一階段第 3 招）")]
     [SerializeField] private int burstCount = 3;
@@ -237,6 +257,8 @@ public partial class BossController : MonoBehaviour, IDamageable
     private bool firstAttackDone;
     private BossState lastAttack = BossState.Idle;
     private float nextBackstepTime;
+    private BossState endedState = BossState.Idle;     // 剛結束的招（轉回 Idle 時記下；砍完接彈幕用，12-04）
+    private BossState afterBackstep = BossState.Idle;  // 後跳落地後要出的招（砍完接彈幕、玩家太近時先跳開）；Idle = 照原本
     private readonly List<GameObject> telegraphs = new List<GameObject>();
     private bool started;           // Start 跑完、groundY 設好之後才是 true
     private BossSlashAttack slashSource;  // 刀砍的攻擊來源（被彈刀時由它通知 Boss）
@@ -246,6 +268,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     private static Sprite ringSprite;    // 一閃外面往外擴散的光環
     private static Sprite softSprite;    // 中間最亮的柔光圓（跳砍落地的衝擊波）
     private const int FlashSortingOrder = 30;  // 一閃畫在玩家（10）、武器（12）前面，貼身時也看得到
+    private const int LaserSortingOrder = 26;  // 雷射畫在玩家、武器前面，一閃後面
 
     private void Awake()
     {
@@ -288,6 +311,8 @@ public partial class BossController : MonoBehaviour, IDamageable
     {
         if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut || nextState==BossState.SilverThread) && !DuelSwordDrawn)) return;
 
+        if (nextState == BossState.Idle) endedState = currentState;  // 砍完接彈幕要知道剛結束的是哪一招（12-04）
+        if (nextState != BossState.Backstep) afterBackstep = BossState.Idle;
         currentState = nextState;
         StopAllCoroutines();
         attackPose = null;
@@ -305,9 +330,9 @@ public partial class BossController : MonoBehaviour, IDamageable
             case BossState.DuelOpening: StartCoroutine(DuelSequence(opening:true)); break;
             case BossState.DuelAftercut: StartCoroutine(DuelSequence(opening:false)); break;
             case BossState.Idle: StartCoroutine(IdleRoutine()); break;
-            case BossState.Phase1Attack: StartCoroutine(SpreadRoutine(3, 25f, 0.7f, 2.0f)); break;
+            case BossState.Phase1Attack: StartCoroutine(SpreadRoutine(3, 25f, 0.7f, Rec(2.0f))); break;
             case BossState.Phase2Transition: StartCoroutine(Phase2TransitionRoutine()); break;
-            case BossState.Phase2Attack: StartCoroutine(SpreadRoutine(5, 40f, 0.5f, 1.4f)); break;
+            case BossState.Phase2Attack: StartCoroutine(SpreadRoutine(5, 40f, 0.5f, Rec(1.4f))); break;
             case BossState.Phase2SlashAttack: StartCoroutine(DashSlashRoutine()); break;
             case BossState.UltimateAttack: StartCoroutine(UltimateAttackRoutine()); break;
             case BossState.SnipeAttack: StartCoroutine(SnipeRoutine()); break;
@@ -330,11 +355,12 @@ public partial class BossController : MonoBehaviour, IDamageable
 #if PHASE_TWO_TRIAL
             if (HoldForAttackPreview) yield break;
 #endif
-            yield return new WaitForSeconds(phase2IdleDelay);
+            if (TryFollowUp()) yield break;  // 12-04：近戰砍完有機會馬上接彈幕（機率看難度）
+            yield return new WaitForSeconds(phase2IdleDelay * Tuning.idleScale);
             StartPhaseTwoAttack();
             yield break;
         }
-        yield return new WaitForSeconds(firstAttackDone ? phase1IdleDelay : firstIdleDelay);
+        yield return new WaitForSeconds((firstAttackDone ? phase1IdleDelay : firstIdleDelay) * Tuning.idleScale);
         ChoosePhaseOneAttack();
     }
 
@@ -415,6 +441,52 @@ public partial class BossController : MonoBehaviour, IDamageable
                state == BossState.SnipeAttack || state == BossState.BurstAttack;
     }
 
+    /// <summary>目前難度的數值（BossDifficulty.Current 由標題畫面、Test_A 按 0 改）</summary>
+    private BossDifficultyTuning Tuning
+    {
+        get
+        {
+            switch (BossDifficulty.Current)
+            {
+                case BossDifficultyLevel.Easy: return easyTuning;
+                case BossDifficultyLevel.Hard: return hardTuning;
+                case BossDifficultyLevel.Hell: return hellTuning;
+                default: return normalTuning;
+            }
+        }
+    }
+
+    /// <summary>收招時間乘上難度的倍率（A、C 的招才用；D 的招裡面的時間不動）</summary>
+    private float Rec(float seconds) => seconds * Mathf.Max(0f, Tuning.recoveryScale);
+
+    /// <summary>
+    /// 二階段：近戰（近身快斬、突進斬、跳砍、上挑斬）砍完，照難度的機率馬上接彈幕（12-04 使用者）。
+    /// 玩家太近（followUpMinDistance）時先後跳拉開再射；背後是牆跳不開就不接。
+    /// 硬直、開場兩刀、D 的拱門／銀線、遠程招之後都不接（C 的測試要開場兩刀後待機、沒有子彈）。
+    /// 不經過 StartPhaseTwoAttack／ChooseDuelAttack，D 的輪替計數不變；
+    /// 接的是遠程招，lastAttack 會讓下一招不再出遠程，所以不會一直接下去。
+    /// </summary>
+    private bool TryFollowUp()
+    {
+        BossState ended = endedState;
+        endedState = BossState.Idle;
+        bool melee = ended == BossState.QuickSlash || ended == BossState.Phase2SlashAttack ||
+                     ended == BossState.JumpSlam || ended == BossState.RisingCut;
+        BossDifficultyTuning tuning = Tuning;
+        if (!melee || tuning.followUpChance <= 0f || Random.value >= tuning.followUpChance) return false;
+
+        BossState shot = tuning.followUpBarrage ? BossState.UltimateAttack : BossState.Phase2Attack;
+        if (DistanceToPlayer() < followUpMinDistance)
+        {
+            if (!CanBackstep()) return false;
+            afterBackstep = shot;  // BackstepRoutine 落地後出這一招
+            TransitionToState(BossState.Backstep);
+            return true;
+        }
+        StartAttack(shot);
+        return true;
+    }
+
     private void AddOption(List<BossState> options, List<float> weights, BossState state, float weight)
     {
         if (weight <= 0f || state == lastAttack) return;  // 不連續出同一招
@@ -446,6 +518,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     public void ForceAttack(BossState attack)
     {
         if (currentState == BossState.Phase2Transition || currentState == BossState.Death) return;
+        afterBackstep = BossState.Idle;  // 接彈幕的後跳途中按 6，新的後跳不要沿用排好的射擊（Codex 審查建議）
         StartAttack(attack);
     }
 
@@ -504,41 +577,53 @@ public partial class BossController : MonoBehaviour, IDamageable
         TransitionToState(BossState.Idle);
     }
 
-    /// <summary>狙擊：紅線跟著玩家 → 停住閃爍 → 一發又快又大的子彈。</summary>
+    /// <summary>
+    /// 雷射（原本的狙擊；12-04 使用者：不能彈、只能閃、射一瞬間、要有紅光）：
+    /// 紅線一直跟著玩家 → 開火前 parryCueLead 秒手上閃紅光 → 紅線停住閃一下（很短）→ 雷射一瞬間打出去（FireLaser）。
+    /// 紅線跟到最後一刻，走開來不及，要看紅光抓時機衝刺（衝刺無敵 0.2 秒 → 紅光後 0.15～0.35 秒按）。
+    /// </summary>
     private IEnumerator SnipeRoutine()
     {
+        const float aimPoseDuration = .185f;
         FacePlayer();
-        SpriteRenderer line = CreateTelegraph("Snipe Aim Line", new Vector2(0f, 0.5f), aimLineColor, 3);
+        SpriteRenderer line = CreateTelegraph("Laser Aim Line", new Vector2(0f, 0.5f), aimLineColor, 3);
         Vector2 aim = AimAtPlayer();
+        float lockTime = Time.time + laserTrackTime;
+        float fireTime = lockTime + laserLockTime;
+        float aimPoseTime = fireTime - parryCueLead - aimPoseDuration;  // 紅光出現時剛好舉到瞄準格（手就在 firePoint）
+        bool aiming = false;
+        StartCoroutine(ParryCueAt(fireTime - parryCueLead, firePointOffset, false));  // 紅光 = 不能彈，要衝刺躲
 
-        float t = 0f;
-        while (t < snipeTrackTime)
+        // 1. 紅線跟著玩家（一直跟到開火前一刻）
+        while (Time.time < lockTime)
         {
-            t += Time.deltaTime;
             FacePlayer();
             aim = AimAtPlayer();
             DrawLine(line, aim, 0.05f, 1f);
+            if (!aiming && Time.time >= aimPoseTime)
+            {
+                aiming = true;
+                SetPose(PoseFrames("Shoot", 1, ShootAim, aimPoseDuration));
+            }
             yield return null;
         }
+        if (!aiming) SetPose(PoseFrames("Shoot", 1, ShootAim, aimPoseDuration));
 
-        SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
-        t = 0f;
-        while (t < snipeLockTime)
+        // 2. 紅線停住、閃（laserLockTime 很短，看到停住才走開已經來不及）
+        while (Time.time < fireTime)
         {
-            t += Time.deltaTime;
-            bool on = Mathf.Repeat(t * 12f, 1f) < 0.6f;
+            bool on = Mathf.Repeat((Time.time - lockTime) * 12f, 1f) < 0.6f;
             DrawLine(line, aim, 0.1f, on ? 1f : 0.25f);
             SetTint(on ? 0.6f : 0f);
             yield return null;
         }
         SetTint(0f);
-        CleanupTelegraphs();
+        RemoveTelegraph(line.gameObject);  // 只拿掉瞄準線（不用 CleanupTelegraphs：紅光、雷射的圖也在 telegraphs 裡）
 
-        BossBullet bullet = Fire(aim * snipeBulletSpeed, snipeDamage, snipeCanBeParried);
+        // 3. 雷射一瞬間打出去
+        FireLaser(aim);
         SetPose(RecoilPose(true));
-        if (bullet != null) bullet.transform.localScale = Vector3.one * snipeBulletScale;
-
-        yield return new WaitForSeconds(snipeRecovery);
+        yield return new WaitForSeconds(Rec(laserRecovery));
         TransitionToState(BossState.Idle);
     }
 
@@ -554,7 +639,7 @@ public partial class BossController : MonoBehaviour, IDamageable
             SetPose(RecoilPose(i == burstCount - 1));
             if (i < burstCount - 1) yield return new WaitForSeconds(burstInterval);
         }
-        yield return new WaitForSeconds(burstRecovery);
+        yield return new WaitForSeconds(Rec(burstRecovery));
         TransitionToState(BossState.Idle);
     }
 
@@ -577,7 +662,15 @@ public partial class BossController : MonoBehaviour, IDamageable
         HoldMeleePose(DuelSwordRig.Pose.HopLand, 80f);
 
         FacePlayer();
-        if (isPhase2) StartAttack(BossState.Phase2SlashAttack);  // 二階段近戰為主：拉開之後衝回來砍
+        if (afterBackstep != BossState.Idle)  // 12-04：砍完接彈幕時玩家太近 → 先跳開，落地出那一招
+        {
+            BossState next = afterBackstep;
+            afterBackstep = BossState.Idle;
+            // 跳完還是太近（玩家追上來、或背後的牆讓 Boss 跳不遠）就不射，照一般待機（不會貼臉開槍；Codex 審查建議）
+            if (DistanceToPlayer() >= followUpMinDistance) StartAttack(next);
+            else TransitionToState(BossState.Idle);
+        }
+        else if (isPhase2) StartAttack(BossState.Phase2SlashAttack);  // 二階段近戰為主：拉開之後衝回來砍
         else StartAttack(Random.value < 0.5f ? BossState.SnipeAttack : BossState.BurstAttack);
     }
 
@@ -591,9 +684,9 @@ public partial class BossController : MonoBehaviour, IDamageable
         {
             ShootSpreadBullets(5, 60f, 0.3f);
             SetPose(RecoilPose(wave == 2));
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(wave == 2 ? Rec(0.4f) : 0.4f);  // 最後一波後面的 0.4 秒也算收招（Codex 審查建議）
         }
-        yield return new WaitForSeconds(1.6f);
+        yield return new WaitForSeconds(Rec(1.6f));
         TransitionToState(BossState.Idle);
     }
 
@@ -639,7 +732,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         SlashHitAt(new Vector2(targetX + facing * slashReach, groundY), slashHitRadius, slashDamage, slashCanBeParried);
         if (currentState != BossState.Phase2SlashAttack) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return SlashRecovery(slashRecovery);
+        yield return SlashRecovery(Rec(slashRecovery));
         TransitionToState(BossState.Idle);
     }
 
@@ -660,7 +753,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         SlashHitAt(here + Vector2.right * (facing * quickSlashReach), quickSlashRadius, quickSlashDamage, slashCanBeParried);
         if (currentState != BossState.QuickSlash) yield break;  // 被彈開了：已經在硬直、播受擊動畫，下面都不做
 
-        yield return SlashRecovery(quickSlashRecovery);
+        yield return SlashRecovery(Rec(quickSlashRecovery));
         CleanupTelegraphs();
         TransitionToState(BossState.Idle);
     }
@@ -781,9 +874,12 @@ public partial class BossController : MonoBehaviour, IDamageable
         StartCoroutine(SlamShockwave(x));
         SlashHitAt(new Vector2(x, groundY), jumpSlamRadius, jumpSlamDamage, jumpSlamCanBeParried);
 
-        yield return new WaitForSeconds(jumpImpactHold);
-        SetPose(PoseFrames("JumpSlam", JumpImpact, JumpRest, jumpSlamRecovery - jumpImpactHold));
-        yield return new WaitForSeconds(Mathf.Max(0f, jumpSlamRecovery - jumpImpactHold));
+        // 收招時間乘上難度倍率（Normal 跟原本一樣）；刀插地那一格最多停整個收招那麼久
+        float recovery = Rec(jumpSlamRecovery);
+        float impactHold = Mathf.Min(jumpImpactHold, recovery);
+        yield return new WaitForSeconds(impactHold);
+        SetPose(PoseFrames("JumpSlam", JumpImpact, JumpRest, recovery - impactHold));
+        yield return new WaitForSeconds(Mathf.Max(0f, recovery - impactHold));
         TransitionToState(BossState.Idle);
     }
 
@@ -1232,6 +1328,87 @@ public partial class BossController : MonoBehaviour, IDamageable
         line.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         line.transform.localScale = new Vector3(30f, thickness, 1f);
         Color c = aimLineColor; c.a *= alpha; line.color = c;
+    }
+
+    /// <summary>雷射：從 firePoint 照 dir 打出去，碰到牆、地面就停；只在這一刻判定一次，不能彈（12-04）</summary>
+    private void FireLaser(Vector2 dir)
+    {
+        if (firePoint == null) return;
+        Vector2 origin = firePoint.position;
+        float radius = laserWidth * 0.5f;
+        float length = LaserLength(origin, dir, radius);
+
+        if (player != null && length > 0f)
+        {
+            // 沿著雷射掃一個圓（粗細 = laserWidth）。雷射本身沒有碰撞框：箭、弓的大招碰不到它
+            foreach (RaycastHit2D hit in Physics2D.CircleCastAll(origin, radius, dir, length, slashHitLayers))
+            {
+                if (hit.distance >= length) continue;  // 跟擋住雷射的牆、地面一樣遠（或更遠）：被擋住了
+                Collider2D col = hit.collider;
+                if (col == null || (col.transform != player && !col.transform.IsChildOf(player))) continue;
+                IDamageable target = player.GetComponent<IDamageable>();
+                if (target == null) target = player.GetComponentInChildren<IDamageable>();
+                if (target != null) target.TakeDamage(new DamageInfo(laserDamage, gameObject, false));
+                break;  // 玩家有好幾個碰撞框時也只打一次
+            }
+        }
+
+        StartCoroutine(LaserFlash(origin, dir, length));
+        CameraShake.Shake(laserShake);
+        BossBullet.PlayLaserSound(origin, laserSoundVolume);
+    }
+
+    /// <summary>
+    /// 雷射能打多遠：碰到最近的牆、地面就停（略過的東西跟 FindWall 一樣），沒碰到就 30。
+    /// 用跟判定一樣粗的圓去掃（Codex 審查建議）：細線找牆的話，雷射邊緣會穿過薄牆、擦過平台邊緣
+    /// </summary>
+    private float LaserLength(Vector2 origin, Vector2 dir, float radius)
+    {
+        float best = 30f;
+        foreach (RaycastHit2D hit in Physics2D.CircleCastAll(origin, radius, dir, best))
+        {
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            // 一開始就碰到的（Boss 貼牆、發射點卡在牆裡）不算，不然雷射長度變 0、整招打不出去
+            if (hit.distance <= 0.01f) continue;
+            Transform t = hit.collider.transform;
+            if (t == transform || t.IsChildOf(transform)) continue;
+            if (player != null && (t == player || t.IsChildOf(player))) continue;
+            if (hit.collider.GetComponentInParent<IDamageable>() != null) continue;
+            if (hit.distance < best) best = hit.distance;
+        }
+        return best;
+    }
+
+    /// <summary>雷射的樣子：紅色外光＋白色核心（同一張白色圖），一出現最粗最亮，laserFlashTime 秒內變細、淡掉</summary>
+    private IEnumerator LaserFlash(Vector2 origin, Vector2 dir, float length)
+    {
+        SpriteRenderer glow = CreateTelegraph("Laser Glow", new Vector2(0f, 0.5f), laserColor, LaserSortingOrder);
+        SpriteRenderer core = CreateTelegraph("Laser Core", new Vector2(0f, 0.5f), Color.white, LaserSortingOrder + 1);
+        Quaternion rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+        glow.transform.SetPositionAndRotation(origin, rotation);
+        core.transform.SetPositionAndRotation(origin, rotation);
+
+        float t = 0f;
+        while (t < laserFlashTime)
+        {
+            if (glow == null || core == null) yield break;  // 換招時 CleanupTelegraphs 已經刪掉了
+            float k = t / laserFlashTime;
+            glow.transform.localScale = new Vector3(length, laserWidth * Mathf.Lerp(1.5f, 0.6f, k), 1f);
+            glow.color = WithAlpha(laserColor, 0.9f * (1f - k));
+            core.transform.localScale = new Vector3(length, laserWidth * 0.4f * (1f - k), 1f);
+            core.color = new Color(1f, 1f, 1f, 1f - k);
+            yield return null;
+            t += Time.deltaTime;
+        }
+        if (glow != null) RemoveTelegraph(glow.gameObject);
+        if (core != null) RemoveTelegraph(core.gameObject);
+    }
+
+    /// <summary>只刪掉一個預告圖形（其他的留著）</summary>
+    private void RemoveTelegraph(GameObject go)
+    {
+        telegraphs.Remove(go);
+        if (go != null) Destroy(go);
     }
 
     private void CleanupTelegraphs()
