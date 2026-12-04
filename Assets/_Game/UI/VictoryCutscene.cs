@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class VictoryCutscene : MonoBehaviour
 {
     const int Columns = 12, Rows = 10;
-    const int FramesPerSecond = 48, PageCount = 4;
+    const int FramesPerSecond = 60, PageCount = 5;
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
     const float PushInDuration = .9f, PullbackDuration = .65f;
@@ -17,7 +17,8 @@ public sealed class VictoryCutscene : MonoBehaviour
     Camera shot;
     CameraShake shake;
     Vector3 originalCamera, closeCamera, startFeet, floorFeet;
-    float originalSize, closeSize, startTime;
+    float originalSize, closeSize;
+    double startTime;
     Text hint;
     AudioSource music;
     public bool IsFinished { get; private set; }
@@ -110,7 +111,7 @@ public sealed class VictoryCutscene : MonoBehaviour
             music.volume = SoundManager.MusicVolume;
             music.Play();
         }
-        startTime = Time.unscaledTime;
+        startTime = Time.unscaledTimeAsDouble;
     }
 
     void BuildHint(Font font)
@@ -142,7 +143,7 @@ public sealed class VictoryCutscene : MonoBehaviour
     void LateUpdate()
     {
         if (IsFinished) return;
-        float t = Time.unscaledTime - startTime;
+        float t = (float)(Time.unscaledTimeAsDouble - startTime);
         if (shot == null || t >= Duration || (t >= .4f && SkipPressed())) { Finish(); return; }
         Sample(t);
     }
