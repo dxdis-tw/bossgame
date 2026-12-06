@@ -382,8 +382,8 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         boss=flow.ActiveBoss.GetComponent<BossController>();
         float deadline=Time.time+13f; // First-phase attack, collapse and recovery before the grip.
         while(boss.IntroBeat!=DuelAwakeningFx.Beat.Grip && Time.time<deadline) yield return null;
-        Check(Time.time - (deadline - 13f) < 6f && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
-            "retry reaches the grip after the short collapse");
+        Check(boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
+            "retry reaches the grip after the full awakening");
         bool atGrip=boss.IntroBeat==DuelAwakeningFx.Beat.Grip;
         flow.TogglePause();
         yield return null;

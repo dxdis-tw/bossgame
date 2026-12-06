@@ -61,7 +61,6 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         var flow = FindAnyObjectByType<GameFlowController>();
         Check(flow && SceneManager.GetActiveScene().name == "Main" && !flow.simulationMode &&
               flow.State == GameFlowState.Title && !flow.ActiveBoss, "retail Main opens on the title screen");
-        flow.playVictoryCutscene = false;
         flow.StartRun();
         var selection = flow.ActiveStage.GetComponentInChildren<CorridorWeaponSelection>();
         flow.SelectWeapon(selection.weaponPrefabs.First(w => w && w.name.Contains("Uchigatana")));
@@ -125,12 +124,15 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         Check(casts.SequenceEqual(expected), "automatic casts: " + string.Join(", ", casts));
         Check(allArmed && paused && !replayed && phaseEvents == 1, "guard cycles retain the sword without replaying the opening");
         boss.TakeDamage(new DamageInfo(max, health.gameObject));
-        deadline = Time.unscaledTime + 16;
-        while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline) yield return null;
-        Check(flow.State == GameFlowState.Victory, "defeating the casting boss reaches victory");
-        var retry = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "Retry" && b.isActiveAndEnabled);
-        Check(retry && retry.interactable, "Fight again is available on the victory screen");
-        if (retry) retry.onClick.Invoke();
+        bool sawVictoryDance = false;
+        deadline = Time.unscaledTime + 40f;
+        while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline)
+        {
+            sawVictoryDance |= flow.IsPlayingVictoryCutscene;
+            yield return null;
+        }
+        Check(sawVictoryDance && flow.State == GameFlowState.Victory, "victory dance finishes on the result screen");
+        PressFightAgain();
         yield return null; yield return null;
         var next = flow.ActiveBoss ? flow.ActiveBoss.GetComponent<BossController>() : null;
         Check(next && next != boss && !next.DuelSwordDrawn && GameEvents.BossPhase == 1 &&
@@ -144,6 +146,14 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
             yield return new WaitForSeconds(retryHealth.hurtInvincibleDuration + Time.fixedDeltaTime);
             yield return CheckBurst(next, retryHealth, true);
             yield return CheckRetryCollapse(next, retryHealth);
+            // Finish this fight with a defeat and retry via the other result screen.
+            retryHealth.TakeDamage(new DamageInfo(retryHealth.maxHealth, next.gameObject));
+            Check(flow.State == GameFlowState.Defeat, "defeat opens the result screen");
+            PressFightAgain();
+            yield return null; yield return null;
+            if (flow.ActiveBoss && flow.ActiveBoss.GetComponent<BossController>() != next)
+                yield return CheckRetryCollapse(flow.ActiveBoss.GetComponent<BossController>(), flow.ActiveStage.GetComponentInChildren<PlayerHealth>());
+            else Check(false, "defeat retry creates a new boss");
         }
         GameEvents.BossPhaseChanged -= CountPhase;
         File.AppendAllText(resultPath, failed ? "FAILED" : "ALL PASS");
@@ -152,6 +162,13 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
 #else
         Application.Quit(failed ? 1 : 0);
 #endif
+    }
+
+    void PressFightAgain()
+    {
+        var retry = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "Retry" && b.isActiveAndEnabled);
+        Check(retry && retry.interactable, "Fight again is available on the result screen");
+        if (retry && retry.interactable) retry.onClick.Invoke();
     }
 
     IEnumerator CheckBurst(BossController boss, PlayerHealth health, bool protectMiddleShot)
@@ -194,21 +211,35 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         boss.TakeDamage(new DamageInfo(GameEvents.BossHealth.Maximum * .5f, health.gameObject));
         var frames = new HashSet<int>();
         float proneTime = 0f;
-        float deadline = Time.time + 6f;
+        float deadline = Time.time + 15f;
+        bool sawCloseup = false, sawRise = false, sawReach = false;
+        var camera = Camera.main;
+        RawImage closeup = null;
         while (boss.IntroBeat != DuelAwakeningFx.Beat.Grip && Time.time < deadline)
         {
             yield return null;
+            if (!closeup)
+                closeup = GameObject.Find("Phase-two cinematic (A)/Close-up")?.GetComponent<RawImage>();
+            bool showingEyes = closeup && closeup.isActiveAndEnabled && closeup.canvas.isActiveAndEnabled &&
+                closeup.texture && closeup.texture.name == "CutinAwaken" && closeup.color.a > .9f;
+            sawCloseup |= proneTime > 0f && showingEyes;
+            var viewport = camera.WorldToViewportPoint(actor.bounds.center);
+            if (viewport.z <= 0f || viewport.x <= 0f || viewport.x >= 1f || viewport.y <= .11f || viewport.y >= .89f) continue;
             var sprite = actor.sprite;
             if (!actor.enabled || actor.forceRenderingOff || !sprite || sprite.texture.name != "AwakeningMotion") continue;
             var rect = sprite.rect;
             int frame = 12 * Mathf.RoundToInt((sprite.texture.height - rect.yMax) / rect.height) +
                         Mathf.RoundToInt(rect.x / rect.width);
             if (frame <= DuelSwordRig.RiseStartFrame) frames.Add(frame);
-            if (frame == DuelSwordRig.RiseStartFrame) proneTime += Time.deltaTime;
+            if (frame == DuelSwordRig.RiseStartFrame && !showingEyes) proneTime += Time.deltaTime;
+            if (sawCloseup && frame > DuelSwordRig.NoticeFrame && frame < DuelSwordRig.ReachFrame) sawRise = true;
+            if (sawRise && frame >= DuelSwordRig.ReachFrame && frame < DuelSwordRig.RecoveryFrames - 1) sawReach = true;
         }
         Check(frames.Count >= 12 && proneTime >= .25f && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
               "retry shows the fall and holds the prone pose before the grip: " + frames.Count +
               " distinct collapse cels, last collapse cel " + (frames.Count > 0 ? frames.Max() : -1) + ", prone " + proneTime.ToString("F2") + "s");
+        Check(sawCloseup && sawRise && sawReach && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
+              "retry plays the awake close-up, rises, reaches and grips in order: " + sawCloseup + ", " + sawRise + ", " + sawReach);
         health.ExtraInvincible = false;
     }
 }

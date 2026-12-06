@@ -37,12 +37,6 @@ public partial class BossController
     internal bool DuelBladeAtHand => duel != null && duel.BladeAtHand;
     internal bool DuelSwordDrawn => duel != null && duel.InHand;
     static Sprite duelingStroke;
-    [Tooltip("重打時完整播到趴地，看到劍發光後瞬移拔劍。關掉會在每場播放完整起身演出。")]
-    [SerializeField] bool shortIntroOnRepeat = true;
-    static bool introPlayedThisSession;
-    const float ShortIntroNoticeHold = .3f;
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetIntroMemory() => introPlayedThisSession = false; // Domain Reload 關著，每次 Play 要自己重設
     const float BlinkOutTime = .105f, BlinkHiddenTime = .16f, BlinkMarkTime = .065f, BlinkInTime = .105f, GripSettleTime = .35f;
     const float EchoDelay = .82f;
     const float CutHalfHeight = .23f;
@@ -123,14 +117,12 @@ public partial class BossController
         facing = dir;
         duel.ShowNative();
         spriteRenderer.flipX = dir < 0f;
-        bool shortIntro = shortIntroOnRepeat && introPlayedThisSession;
-        introPlayedThisSession = true;
         if (!duel.RecoveryLoad.isDone) yield return duel.RecoveryLoad;
         if (!duel.DrawLoad.isDone) yield return duel.DrawLoad;
         if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
-        BeginTransitionCinematic(fx, floorY, shortIntro);
-        int lastRecovery = shortIntro ? DuelSwordRig.RiseStartFrame : DuelSwordRig.RecoveryFrames - 1;
-        float recoveryTime = (lastRecovery + 1f) / DuelSwordRig.MotionFps + (shortIntro ? ShortIntroNoticeHold : 0f);
+        BeginTransitionCinematic(fx, floorY);
+        const int lastRecovery = DuelSwordRig.RecoveryFrames - 1;
+        const float recoveryTime = DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps;
         float shotDuration = recoveryTime + BlinkOutTime + BlinkHiddenTime + BlinkMarkTime + BlinkInTime + GripSettleTime
             + DuelSwordRig.DrawDuration + DuelSwordRig.ControlsTime + (cinematic ? cinematic.ShotHoldTime : 0f);
         awakening.Begin(duel, spriteRenderer, contact, dir, shotDuration);
@@ -148,12 +140,6 @@ public partial class BossController
             yield return null;
             float shown = AwakeningClock(Time.time - recoveryStart);
             if (frame == lastRecovery && shown >= (lastRecovery + 1) / (float)DuelSwordRig.MotionFps) break;
-        }
-        if (!noticed)
-        {
-            // 短版停在趴地姿勢，讓劍光出現後再瞬移。
-            awakening.NoticeSword();
-            yield return new WaitForSeconds(ShortIntroNoticeHold);
         }
         // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
         yield return BlinkToSword(from, to, floorY, dir);

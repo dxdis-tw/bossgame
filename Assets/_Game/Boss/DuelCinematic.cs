@@ -29,7 +29,7 @@ internal sealed class DuelCinematic : MonoBehaviour
 {
     internal struct Settings
     {
-        public bool lockPlayer, shortIntro;
+        public bool lockPlayer;
         public float darkness;   // 場景最暗時的黑色不透明度（0～1）
         public float callTime;   // 趴平後，劍的月光照過來（停格）的秒數
         public float cutinTime;  // 每張特寫的秒數（含淡入淡出），0 = 不放
@@ -73,7 +73,7 @@ internal sealed class DuelCinematic : MonoBehaviour
     /// <summary>每張特寫實際的秒數（含淡入淡出）：0 = 不放；太短的會拉長到 MinCutin</summary>
     float CutinLength => settings.cutinTime <= 0f ? 0f : Mathf.Max(settings.cutinTime, MinCutin);
 
-    float ProneHold => settings.shortIntro ? 0f : settings.callTime + (awakenArt ? CutinLength - FadeOut : 0f);
+    float ProneHold => settings.callTime + (awakenArt ? CutinLength - FadeOut : 0f);
     float OathHold => oathArt ? CutinLength - FadeIn - FadeOut : 0f;
     public float ShotHoldTime => ProneHold + OathHold;
 
@@ -89,7 +89,7 @@ internal sealed class DuelCinematic : MonoBehaviour
         begun = Time.time;
         if (CutinLength > 0f)
         {
-            if (!s.shortIntro) awakenArt = Resources.Load<Texture2D>("DuelTrial/CutinAwaken");
+            awakenArt = Resources.Load<Texture2D>("DuelTrial/CutinAwaken");
             oathArt = Resources.Load<Texture2D>("DuelTrial/CutinOath");
         }
         // 先把畫面上的東西都建好（出錯會丟例外，這時還沒鎖玩家、還沒改 Boss 的顏色），最後才鎖玩家
@@ -136,7 +136,7 @@ internal sealed class DuelCinematic : MonoBehaviour
         float keep = endedAt < 0f ? 1f : 1f - Ease((now - endedAt) / .55f);  // 收掉過場時 1 → 0
         float since = ignitedAt < 0f ? -1f : now - ignitedAt;                 // 拔出來之後幾秒（還沒 = -1）
         float t = now - begun;
-        float r = settings.shortIntro ? Mathf.Min(t + .5f, HoldAt + settings.callTime) : Mathf.Max(0f, awakeRaw);
+        float r = Mathf.Max(0f, awakeRaw);
         float call = Ease(Mathf.InverseLerp(.55f, HoldAt + settings.callTime, r));         // 插著的劍亮起來
         float wash = Ease(Mathf.InverseLerp(HoldAt - .1f, HoldAt + settings.callTime, r));  // 月光照到 Boss
         if (!chimed && r >= .9f) { chimed = true; rig.Ring(.42f); }  // 劍在呼喚（D 的劍鳴聲）

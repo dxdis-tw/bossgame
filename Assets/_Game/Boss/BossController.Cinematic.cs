@@ -24,7 +24,7 @@ public partial class BossController
     DuelCinematic cinematic;
 
     /// <summary>轉場一開始呼叫（D 建好 DuelAwakeningFx 之後）。演出元件掛在同一個物件上，轉場結束時一起被刪掉</summary>
-    void BeginTransitionCinematic(GameObject stage, float floorY, bool shortIntro)
+    void BeginTransitionCinematic(GameObject stage, float floorY)
     {
         if (!transitionCinematic) return;
         cinematic = stage.AddComponent<DuelCinematic>();
@@ -33,7 +33,6 @@ public partial class BossController
             cinematic.Begin(duel, stage.GetComponent<DuelAwakeningFx>(), spriteRenderer, player, floorY,
                 new DuelCinematic.Settings
                 {
-                    shortIntro = shortIntro,
                     lockPlayer = lockPlayerInTransition,
                     darkness = transitionDarkness,
                     callTime = moonlightCallTime,
