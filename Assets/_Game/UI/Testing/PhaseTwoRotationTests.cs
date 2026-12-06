@@ -6,8 +6,9 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-// Runs in Main using normal arena entry, damage, recovery and AI. No force-attack or preview calls.
+// Runs the normal rotation in Main, then stages repeatable projectile contacts in the rematch.
 internal sealed class PhaseTwoRotationTests : MonoBehaviour
 {
     readonly List<string> results = new List<string>();
@@ -93,7 +94,9 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         var casts = new List<BossState>();
         BossState? previous = null;
         bool paused = false, replayed = false, allArmed = true;
-        deadline = Time.time + 52;
+        // Legacy attacks can interleave with the duel rotation. Time out a stalled rotation per move.
+        const float maxWaitPerDuelAttack = 52f;
+        deadline = Time.time + maxWaitPerDuelAttack;
         while (casts.Count < 8 && Time.time < deadline)
         {
             if (health.CurrentHealth < health.maxHealth) health.Heal(health.maxHealth);
@@ -101,6 +104,7 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
             if (cast.HasValue && cast != previous)
             {
                 casts.Add(cast.Value);
+                deadline = Time.time + maxWaitPerDuelAttack;
                 if (casts.Count == 4) boss.TakeDamage(new DamageInfo(1f, health.gameObject));
             }
             if (cast.HasValue) allArmed &= boss.DuelBladeAtHand;
@@ -124,11 +128,23 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         deadline = Time.unscaledTime + 16;
         while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline) yield return null;
         Check(flow.State == GameFlowState.Victory, "defeating the casting boss reaches victory");
-        flow.RetryBattle(); yield return null; yield return null;
-        var next = flow.ActiveBoss.GetComponent<BossController>();
+        var retry = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "Retry" && b.isActiveAndEnabled);
+        Check(retry && retry.interactable, "Fight again is available on the victory screen");
+        if (retry) retry.onClick.Invoke();
+        yield return null; yield return null;
+        var next = flow.ActiveBoss ? flow.ActiveBoss.GetComponent<BossController>() : null;
         Check(next && next != boss && !next.DuelSwordDrawn && GameEvents.BossPhase == 1 &&
               GameEvents.BossHealth.Current == max && !GameObject.Find("Archfall blades"),
               "retry creates a fresh first-phase boss with full health and a planted sword");
+        if (next && next != boss)
+        {
+            var retryHealth = flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
+            yield return CheckBurst(next, retryHealth, false);
+            retryHealth.Heal(retryHealth.maxHealth);
+            yield return new WaitForSeconds(retryHealth.hurtInvincibleDuration + Time.fixedDeltaTime);
+            yield return CheckBurst(next, retryHealth, true);
+            yield return CheckRetryCollapse(next, retryHealth);
+        }
         GameEvents.BossPhaseChanged -= CountPhase;
         File.AppendAllText(resultPath, failed ? "FAILED" : "ALL PASS");
 #if UNITY_EDITOR
@@ -136,6 +152,75 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
 #else
         Application.Quit(failed ? 1 : 0);
 #endif
+    }
+
+    IEnumerator CheckBurst(BossController boss, PlayerHealth health, bool protectMiddleShot)
+    {
+        var body = health.GetComponent<Rigidbody2D>();
+        body.position = new Vector2(boss.transform.position.x - 3.5f, body.position.y);
+        health.transform.position = body.position;
+        Physics2D.SyncTransforms();
+        if (!health.TryGetComponent<BurstContactCounter>(out var contacts))
+            contacts = health.gameObject.AddComponent<BurstContactCounter>();
+        contacts.Shots.Clear();
+        float startingHealth = health.CurrentHealth;
+        var healthAfterEachShot = new List<float>();
+        boss.ForceAttack(BossState.BurstAttack);
+        float deadline = Time.time + 3f;
+        while (contacts.Shots.Count < 3 && Time.time < deadline)
+        {
+            int previousCount = contacts.Shots.Count;
+            yield return null;
+            if (contacts.Shots.Count == previousCount) continue;
+            healthAfterEachShot.Add(health.CurrentHealth);
+            health.ExtraInvincible = protectMiddleShot && contacts.Shots.Count == 1;
+        }
+        health.ExtraInvincible = false;
+        float afterFirst = startingHealth - 15f;
+        float afterSecond = protectMiddleShot ? afterFirst : afterFirst - 15f;
+        var expected = new[] { afterFirst, afterSecond, afterSecond - 15f };
+        Check(healthAfterEachShot.SequenceEqual(expected),
+              (protectMiddleShot ? "protecting the middle bullet" : "three unguarded bullets") +
+              ": " + contacts.Shots.Count + " projectile contacts, HP " + startingHealth + " -> " + string.Join(" -> ", healthAfterEachShot));
+        float after = health.CurrentHealth;
+        health.TakeDamage(new DamageInfo(1f, boss.gameObject));
+        Check(health.CurrentHealth == after, "ordinary damage still respects the post-hit grace period");
+    }
+
+    IEnumerator CheckRetryCollapse(BossController boss, PlayerHealth health)
+    {
+        health.ExtraInvincible = true;
+        var actor = boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
+        boss.TakeDamage(new DamageInfo(GameEvents.BossHealth.Maximum * .5f, health.gameObject));
+        var frames = new HashSet<int>();
+        float proneTime = 0f;
+        float deadline = Time.time + 6f;
+        while (boss.IntroBeat != DuelAwakeningFx.Beat.Grip && Time.time < deadline)
+        {
+            yield return null;
+            var sprite = actor.sprite;
+            if (!actor.enabled || actor.forceRenderingOff || !sprite || sprite.texture.name != "AwakeningMotion") continue;
+            var rect = sprite.rect;
+            int frame = 12 * Mathf.RoundToInt((sprite.texture.height - rect.yMax) / rect.height) +
+                        Mathf.RoundToInt(rect.x / rect.width);
+            if (frame <= DuelSwordRig.RiseStartFrame) frames.Add(frame);
+            if (frame == DuelSwordRig.RiseStartFrame) proneTime += Time.deltaTime;
+        }
+        Check(frames.Count >= 12 && proneTime >= .25f && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
+              "retry shows the fall and holds the prone pose before the grip: " + frames.Count +
+              " distinct collapse cels, last collapse cel " + (frames.Count > 0 ? frames.Max() : -1) + ", prone " + proneTime.ToString("F2") + "s");
+        health.ExtraInvincible = false;
+    }
+}
+
+// Count distinct physical projectiles even when player invulnerability prevents a health event.
+internal sealed class BurstContactCounter : MonoBehaviour
+{
+    internal readonly HashSet<BossBullet> Shots = new HashSet<BossBullet>();
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.TryGetComponent<BossBullet>(out var bullet)) Shots.Add(bullet);
     }
 }
 #endif

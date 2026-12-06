@@ -39,6 +39,7 @@ public class BossBullet : MonoBehaviour, IParryable
     private bool canBeParried;
     private bool isParried;
     private bool consumed;
+    internal object Burst { private get; set; }
 
     private GameObject owner;
     private GameObject ignoreTarget;
@@ -443,7 +444,7 @@ public class BossBullet : MonoBehaviour, IParryable
                 new DamageInfo(
                     damage,
                     gameObject,
-                    canBeParried));
+                    canBeParried) { burst = Burst });
 
             // 玩家可能在 TakeDamage 內完成彈反
             // 此時不可刪除子彈

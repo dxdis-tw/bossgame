@@ -14,10 +14,14 @@ public struct DamageInfo
     /// <summary>這個攻擊能不能被彈刀</summary>
     public bool canBeParried;
 
+    // Only separate bullets in one burst share this token. Unrelated hits leave it null.
+    internal object burst;
+
     public DamageInfo(float amount, GameObject source, bool canBeParried = false)
     {
         this.amount = amount;
         this.source = source;
         this.canBeParried = canBeParried;
+        burst = null;
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine;
 /// 玩家血量。受傷時依序檢查：
 ///   1. 衝刺無敵中、或其他程式要求無敵（ExtraInvincible，弓的大招施放中）→ 不受傷
 ///   2. 彈刀窗口中且攻擊可彈 → 彈刀成功，不受傷
-///   3. 受傷後的短暫無敵中 → 不受傷
+///   3. 受傷後的短暫無敵中 → 只有同一輪連射的後續子彈能再扣血
 ///   4. 扣血
 /// </summary>
 public class PlayerHealth : MonoBehaviour, IDamageable
@@ -31,6 +31,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     PlayerDash dash;
     PlayerParry parry;
     float hurtInvincibleTimer;
+    object lastDamagingBurst;
 
     void Awake()
     {
@@ -63,10 +64,12 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             return;
         }
 
-        if (hurtInvincibleTimer > 0f) return;
+        bool sameBurst = info.burst != null && ReferenceEquals(info.burst, lastDamagingBurst);
+        if (hurtInvincibleTimer > 0f && !sameBurst) return;
 
         CurrentHealth = Mathf.Max(CurrentHealth - info.amount, 0f);
         hurtInvincibleTimer = hurtInvincibleDuration;
+        lastDamagingBurst = info.burst;
         GameEvents.RaisePlayerHealthChanged(CurrentHealth, maxHealth);
 
         if (spriteToFlash != null) StartCoroutine(FlashRoutine());

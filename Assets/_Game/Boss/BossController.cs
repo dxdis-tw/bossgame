@@ -633,9 +633,11 @@ public partial class BossController : MonoBehaviour, IDamageable
         FacePlayer();
         SetPose(PoseFrames("Shoot", 1, ShootAim, .185f));
         yield return new WaitForSeconds(shootWindup);
+        var burst = new object();
         for (int i = 0; i < burstCount; i++)
         {
-            Fire(BulletAim() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
+            var bullet = Fire(BulletAim() * burstBulletSpeed, bulletDamage, Random.value < burstParryChance);
+            if (bullet) bullet.Burst = burst;
             SetPose(RecoilPose(i == burstCount - 1));
             if (i < burstCount - 1) yield return new WaitForSeconds(burstInterval);
         }
