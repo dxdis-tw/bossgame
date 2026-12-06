@@ -18,7 +18,7 @@ internal sealed class DuelSwordRig
         new Vector2(.15f,.56f), new Vector2(.25f,.92f), new Vector2(.37f,1.31f), new Vector2(-.40f,1.66f),
         new Vector2(.15f,.63f), new Vector2(.25f,.21f), new Vector2(.20f,.48f), new Vector2(-.10f,.80f)
     };
-    static Sprite[] poses, palms;
+    static Sprite[] poses, palms, awakeningPoses;
     static Sprite sword, reflection;
     static readonly Sprite[] castingPalms = new Sprite[3];
     // Centers of the spell hand, measured from the top-left of each 256 px pose.
@@ -93,6 +93,8 @@ internal sealed class DuelSwordRig
     static void Load()
     {
         if (sword != null) return;
+        awakeningPoses = Resources.LoadAll<Sprite>("DuelTrial/BossAwakening");
+        System.Array.Sort(awakeningPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
         var sheet=Resources.Load<Texture2D>("DuelTrial/DuelPoses");
         var steel=Resources.Load<Texture2D>("DuelTrial/OathBlade");
         sword=Sprite.Create(steel,new Rect(0,0,256,512),new Vector2(125f/256f,397f/512f),221f,0,SpriteMeshType.FullRect);
@@ -177,6 +179,16 @@ internal sealed class DuelSwordRig
     }
 
     public void Ring(float volume) => SoundManager.Play(chime,volume);
+    // The planted blade has its own renderer. Only switch the unarmed silhouette here.
+    public void ShowAwakening(int frame, float sign)
+    {
+        original.forceRenderingOff = true;
+        actor.enabled = true;
+        actor.flipX = sign < 0f;
+        actor.sprite = awakeningPoses[frame];
+        glove.enabled = false;
+    }
+
     public void Show(Pose next,float sign,float angle)
     {
         followingReaction=false;

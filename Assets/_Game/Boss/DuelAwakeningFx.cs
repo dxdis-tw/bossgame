@@ -20,6 +20,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     CameraShake shake;
     Vector3 floor, cameraStart;
     float start, releaseAt, returnAt, originalSize, facing, height;
+    float noticedAt = float.PositiveInfinity, focusX;
     int layer, order;
     static float Ease(float t) => Mathf.SmoothStep(0, 1, Mathf.Clamp01(t));
 
@@ -69,6 +70,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             cameraStart = shot.transform.position;
         }
         start = Time.time;
+        focusX = transform.position.x;
         Current = Beat.Answer;
         LateUpdate();
     }
@@ -85,6 +87,8 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         sr.sortingOrder = order + offset;
         return sr;
     }
+
+    public void NoticeSword() => noticedAt = Time.time;
 
     public void Grip()
     {
@@ -113,7 +117,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         float clear = Current == Beat.Return ? 1 - Ease((Time.time - returnAt) / Pullback) : 1;
 
         // Two short reflections on the steel itself: the planted sword, then the exposed edge.
-        float sweep = freed ? after / .26f : (age - .08f) / .48f;
+        float sweep = freed ? after / .26f : (Time.time - noticedAt) / .48f;
         float strength = sweep > 0 && sweep < 1 ? Mathf.Sin(Mathf.PI * sweep) : 0;
         rig.SteelReflection(Mathf.Lerp(.21f, .76f, Ease(sweep)), strength);
         if (freed)
@@ -187,8 +191,15 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     {
         if (shot == null || originalSize <= 0) return;
         float mix = Ease(age / .95f) * clear;
-        float size = Mathf.Lerp(originalSize, Mathf.Min(originalSize, Mathf.Max(originalSize * .55f,height * 1.85f)), mix);
+        float closeSize = Mathf.Max(originalSize * .30f, height * 1.12f);
+        float drawSize = Mathf.Max(originalSize * .55f, height * 1.85f);
+        float framing = Mathf.Lerp(closeSize, drawSize, Ease(after / .42f));
+        float size = Mathf.Lerp(originalSize, Mathf.Min(originalSize, framing), mix);
         Vector3 target = floor + Vector3.up * (height * 1.04f);
+        // Leave room in front of the gaze, then follow the body as it springs to the hilt.
+        focusX = Mathf.Lerp(focusX, Mathf.Lerp(transform.position.x, floor.x, .2f),
+            1f - Mathf.Exp(-7f * Time.deltaTime));
+        target.x = focusX;
         float margin = originalSize - size;
         Vector3 pos = Vector3.Lerp(cameraStart, target, mix);
         pos.x = Mathf.Clamp(pos.x, cameraStart.x - margin * shot.aspect, cameraStart.x + margin * shot.aspect);

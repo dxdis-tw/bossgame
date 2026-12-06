@@ -26,8 +26,8 @@ public class BossAnimatorController : MonoBehaviour
             case BossState.JumpSlam: clip = "Idle"; break;
             case BossState.Backstep: clip = "Idle"; break;
             case BossState.Stagger: clip = "Stagger"; break;
+            case BossState.Phase2Transition:
             case BossState.Death: clip = "Death"; break;
-            case BossState.Phase2Transition: clip = "Stagger"; break;
         }
         PlayClip(clip);
     }

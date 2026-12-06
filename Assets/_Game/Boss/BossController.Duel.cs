@@ -97,6 +97,9 @@ public partial class BossController
         else duel.Held(Pose.Guard,facing,71f);
     }
 
+    // Stir, look, push up, kneel, reach, spring. Hold the gaze; release the last beat quickly.
+    static readonly float[] AwakeningHolds = { .44f, .64f, .38f, .64f, .42f, .16f };
+
     IEnumerator Phase2TransitionRoutine()
     {
         GameEvents.RaiseBossPhaseChanged(2);
@@ -115,8 +118,16 @@ public partial class BossController
         awakening = fx.AddComponent<DuelAwakeningFx>();
         awakening.Begin(duel, spriteRenderer, contact, dir);
         facing = dir;
-        duel.Show(Pose.Pass,dir,0f);
-        yield return new WaitForSeconds(.3f);
+        duel.ShowNative();
+        spriteRenderer.flipX = dir < 0f;
+        // PlayState has already started the eight-frame collapse without triggering defeat.
+        yield return new WaitForSeconds(.78f);
+        for (int i = 0; i < AwakeningHolds.Length; i++)
+        {
+            duel.ShowAwakening(i, dir);
+            if (i == 1) awakening.NoticeSword();
+            yield return new WaitForSeconds(AwakeningHolds[i]);
+        }
         // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
         yield return BlinkToSword(from, to, floorY, dir);
         awakening.Grip();

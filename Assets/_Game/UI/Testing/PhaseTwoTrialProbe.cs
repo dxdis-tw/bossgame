@@ -70,6 +70,8 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         var feedback=flow.GetComponent<HitFeedback>();if(feedback){feedback.hitStop=false;feedback.rumble=false;}
         yield return null;yield return null;
         var blade=GameObject.Find("Oath blade").GetComponent<SpriteRenderer>();
+        var duelist=boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
+        var recovery=new List<string>();
         Vector3 planted=blade.transform.position;float startX=boss.transform.position.x;
         Check(!boss.DuelSwordDrawn && blade.enabled && GameEvents.BossPhase==1,"blade visible and planted in phase one");
         var ft=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
@@ -99,9 +101,15 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         using(var frames=File.Create(Path.Combine(dir,"arena.rgb")))
         using(var sound=new BinaryWriter(File.Create(Path.Combine(dir,"game.f32"))))
         {
-            while(count<580)
+            while(count<750)
             {
                 yield return endFrame;
+                if(duelist.enabled && !duelist.forceRenderingOff && duelist.sprite &&
+                    duelist.sprite.texture.name=="BossAwakening" && !boss.DuelSwordDrawn)
+                {
+                    string pose=duelist.sprite.name;
+                    if(recovery.Count==0 || recovery[recovery.Count-1]!=pose) recovery.Add(pose);
+                }
                 if(GameEvents.BossPhase==1 && FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length>=3)fan=true;
                 if(!boss.DuelSwordDrawn) {
                     staticBlade&=Vector3.Distance(blade.transform.position,planted)<.015f;
@@ -163,6 +171,8 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         File.WriteAllLines(Path.Combine(dir,"frames.csv"),times);
         File.WriteAllText(Path.Combine(dir,"audio.txt"),AudioSettings.outputSampleRate+" "+channels);
         GameEvents.BossPhaseChanged-=phase;
+        Check(recovery.SequenceEqual(new[]{"01_Stir","02_Look","03_PushUp","04_Kneel","05_Reach","06_Spring"}),
+            "all six unarmed recovery poses precede the sword pickup");
         Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
         Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");
         Check(litPalmFrames>4 && glowAfterDraw,"the spell lights the open palm after pickup");
@@ -178,7 +188,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Check(boss.HoldingPhaseTwoGuard && boss.DuelBladeAtHand && boss.ThunderCut==0 && !GameObject.Find("Duel Tell"),"further damage does not restart the opener");
         Check(cutRifts==2 && seenRupture,"both opening strokes cut space and the delayed snap reopens the fixed scar");
         Check(fan,"original phase-one fan fires");
-        Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one walk and pickup from anchored sword");
+        Check(walked && staticBlade && boss.DuelSwordDrawn && phaseEvents==1,"half health triggers one approach to the planted sword and pickup");
         Check(opening&&echo&&fixedScar&&snap,"opening then fixed echo; stationary player takes echo damage");
         Check(Mathf.Abs(beforeEcho-hp.CurrentHealth-18)<.1f,"echo deals exactly 18 damage");
         // Leave the old mark after it appears and let the snap finish.
@@ -257,7 +267,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         flow.SelectWeapon(rack.weaponPrefabs.First(x=>x && x.name.Contains("Uchigatana")));
         flow.BeginBattle();
         boss=flow.ActiveBoss.GetComponent<BossController>();
-        float deadline=Time.time+5f;
+        float deadline=Time.time+8f; // Includes the first-phase attack, collapse and six unarmed poses.
         while(boss.IntroBeat!=DuelAwakeningFx.Beat.Grip && Time.time<deadline) yield return null;
         bool atGrip=boss.IntroBeat==DuelAwakeningFx.Beat.Grip;
         flow.TogglePause();
