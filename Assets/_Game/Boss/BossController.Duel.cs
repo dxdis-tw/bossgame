@@ -172,7 +172,7 @@ public partial class BossController
     IEnumerator MoonSalute(float dir)
     {
         if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
-        var moon = awakening.BeginMoon(duel, spriteRenderer, dir, groundY - feetOffset);
+        var moon = awakening.BeginMoon(duel, spriteRenderer, dir);
         float start = Time.time;
         int previousFrame = -1;
         while (true)

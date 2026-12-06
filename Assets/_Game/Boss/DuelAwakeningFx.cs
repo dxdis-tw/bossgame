@@ -32,6 +32,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
 
     public static void Preload()
     {
+        DuelMoonlight.Preload();
         if (pigment && ink != null && ink[0]) return;
         var atlas = Resources.Load<Texture2D>("DuelTrial/AwakeningFx");
         var shader = Resources.Load<Shader>("DuelTrial/AwakeningInk");
@@ -91,10 +92,10 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
 
     public void NoticeSword() => noticedAt = Time.time;
 
-    public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction, float ground)
+    public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction)
     {
         moon = gameObject.AddComponent<DuelMoonlight>();
-        moon.Begin(sword, actor, direction, ground);
+        moon.Begin(sword, actor, direction);
         return moon;
     }
 

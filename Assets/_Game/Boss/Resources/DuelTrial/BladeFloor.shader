@@ -20,7 +20,7 @@ SubShader {
      float band = 1 - smoothstep(.012,.085,abs(i.uv.y-_Reflection.x));
      steel.rgb += float3(.44,.48,.50)*band*_Reflection.y*smoothstep(.02,.4,steel.a);
      float silver = (1-smoothstep(.71,.82,i.uv.y))*smoothstep(.03,.18,steel.a);
-     steel.rgb = lerp(steel.rgb, float3(.70,.92,1) + edge*.25, silver*_Moonlight*.93);
+     steel.rgb = lerp(steel.rgb, float3(.21,.67,.52) + edge*.19, silver*_Moonlight*.54);
      return steel;}
  ENDCG
  }

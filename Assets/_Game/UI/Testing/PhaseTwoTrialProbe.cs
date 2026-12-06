@@ -77,7 +77,11 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool highBeforeCut=false, moonPassed=false, waveTravelled=false;
         int waves=0;
         float lastWaveX=0;
-        SpriteRenderer crown=null, crescent=null;
+        SpriteRenderer crown=null, crescent=null, sweep=null, mote=null;
+        var auraCels=new HashSet<Sprite>();
+        var sweepCels=new HashSet<Sprite>();
+        var waveCels=new List<int>();
+        bool aligned=true, ordered=true, shedsMotes=false;
         Vector3 planted=blade.transform.position;float startX=boss.transform.position.x;
         Check(!boss.DuelSwordDrawn && blade.enabled && GameEvents.BossPhase==1,"blade visible and planted in phase one");
         var ft=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
@@ -117,9 +121,28 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                     if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn) draw.Add(sprite);
                     if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand) salute.Add(sprite);
                 }
-                if(!crown) crown=GameObject.Find("Moon at sword tip")?.GetComponent<SpriteRenderer>();
+                if(!crown) crown=GameObject.Find("Moon blade aura")?.GetComponent<SpriteRenderer>();
                 if(!crescent) crescent=GameObject.Find("Moonlight great slash")?.GetComponent<SpriteRenderer>();
+                if(!sweep) sweep=GameObject.Find("Moonlit blade sweep")?.GetComponent<SpriteRenderer>();
+                if(!mote) mote=GameObject.Find("Moon mote 8")?.GetComponent<SpriteRenderer>();
                 bool lit=crown && crown.enabled, wave=crescent && crescent.enabled;
+                if(lit)
+                {
+                    auraCels.Add(crown.sprite);
+                    var grip=blade.transform.position;
+                    var tip=blade.transform.TransformPoint(new Vector3(-31f/221f,-320f/221f));
+                    aligned &= Vector3.Dot(crown.transform.up,(tip-grip).normalized)>.998f
+                        && Vector3.Distance(Vector3.Lerp(grip,tip,.12f),crown.transform.position)<.03f;
+                }
+                if(sweep && sweep.enabled) { ordered &= auraCels.Count>0; sweepCels.Add(sweep.sprite); }
+                if(wave)
+                {
+                    ordered &= sweepCels.Count>0;
+                    Rect cell=crescent.sprite.rect;
+                    int index=(3-Mathf.RoundToInt(cell.y/cell.height))*2+Mathf.RoundToInt(cell.x/cell.width)+1;
+                    if(waveCels.Count==0 || waveCels[waveCels.Count-1]!=index)waveCels.Add(index);
+                }
+                if(mote && mote.enabled){ordered &= waveCels.Count>0; shedsMotes=true;}
                 if(lit && !wave && waves==0 && boss.DuelTipClearance>2.65f) highBeforeCut=true;
                 if(wave && !moonPassed){waves++;lastWaveX=crescent.transform.position.x;}
                 if(wave && Mathf.Abs(crescent.transform.position.x-lastWaveX)>1f) waveTravelled=true;
@@ -188,6 +211,9 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count==DuelSwordRig.DrawFrames &&
             salute.Count==DuelSwordRig.SaluteFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}, salute {salute.Count}");
         Check(highBeforeCut && waveTravelled && waves==1, "raised tip gathers light before the single crescent crosses the arena");
+        Check(aligned && auraCels.Count==4 && sweepCels.Count==8, $"blade-registered charge {auraCels.Count}/4 and swing {sweepCels.Count}/8");
+        Check(waveCels.SequenceEqual(new[]{1,2,3,4,5,6,3,4,5,6,7,8}) && ordered && shedsMotes,
+            "charge, swing, travelling moonwave and wake in sequence: "+string.Join(",",waveCels));
         Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
         Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");
         Check(litPalmFrames>4 && glowAfterDraw,"the spell lights the open palm after pickup");
@@ -300,7 +326,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         SpriteRenderer tipLight=null;
         while ((!tipLight || !tipLight.enabled) && Time.time<deadline)
         {
-            tipLight=GameObject.Find("Moon at sword tip")?.GetComponent<SpriteRenderer>();
+            tipLight=GameObject.Find("Moon blade aura")?.GetComponent<SpriteRenderer>();
             yield return null;
         }
         flow.TogglePause();
