@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class VictoryCutscene : MonoBehaviour
 {
     const int Columns = 12, Rows = 10;
-    const int FramesPerSecond = 60, PageCount = 5;
+    const int FramesPerSecond = 60, PageCount = 6;
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
     const float PushInDuration = .9f, PullbackDuration = .65f;
