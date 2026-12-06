@@ -3,8 +3,8 @@ using UnityEngine;
 // The phase-change film owns these visuals. Its scaled clock also freezes the flying motes on pause.
 internal sealed class DuelMoonlight : MonoBehaviour
 {
-    const float StrikeTime = (float)DuelSwordRig.StrikeFrame / DuelSwordRig.MotionFps;
-    const float SweepStart = (float)DuelSwordRig.SweepFrame / DuelSwordRig.MotionFps;
+    const float StrikeTime = DuelSwordRig.StrikeTime;
+    const float SweepStart = DuelSwordRig.SweepTime;
     const float WaveTick = .082f;
     const float DissolveTime = .33f;
     const float MoteInterval = .049f;
@@ -24,12 +24,10 @@ internal sealed class DuelMoonlight : MonoBehaviour
     DuelMoonwaveContact contact;
     Vector3 release, brokenAt;
     float arenaEdge, distance, flightTime, breakTime = -1;
-    public float BattleView { get; private set; }
+    public bool CounterplayOpen { get; private set; }
     public bool Settled { get; private set; }
     float sign, scale, waveDrop;
     bool rang, struck;
-    public float Lift { get; private set; }
-    public float Lead { get; private set; }
 
     public static void Preload()
     {
@@ -113,9 +111,8 @@ internal sealed class DuelMoonlight : MonoBehaviour
         float gather = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.4f, 2.22f, time));
         float charge = gather * (1f - Mathf.SmoothStep(0, 1, (u + .15f) / .34f));
         if (!rang && time >= 1.75f) { rig.Ring(.40f); rang = true; }
-        Lift = gather * (1f - Mathf.SmoothStep(0, 1, (u + .27f) / .56f));
         rig.Moonlight(charge);
-        BattleView = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2.58f, 3.31f, time));
+        CounterplayOpen = time >= DuelSwordRig.ControlsTime;
 
         Vector3 axis = rig.Tip - rig.Hand;
         float length = axis.magnitude;
@@ -154,9 +151,6 @@ internal sealed class DuelMoonlight : MonoBehaviour
             flightTime = (2 + cycles * 4) * WaveTick;
             SoundManager.PlayEffect(SoundManager.SwordHeavy, .85f);
         }
-        float life = flightTime + DissolveTime;
-        float progress = Mathf.Clamp01(u / life);
-        Lead = sign * 1.45f * Mathf.Sin(Mathf.PI * progress);
         float grow = Mathf.SmoothStep(0, 1, u / .29f);
         float height = scale * Mathf.Lerp(3.4f, 11.5f, grow);
         float birthOffset = .20f * (1 - Mathf.Clamp01(u / WaveTick)) * waveFrames[0].bounds.size.x * height;
@@ -246,7 +240,6 @@ internal sealed class DuelMoonlight : MonoBehaviour
         contact.Clear();
         aura.enabled = swing.enabled = wave.enabled = false;
         foreach (var mote in motes) mote.enabled = false;
-        Lift = Lead = 0f;
         rig.Moonlight(0f);
     }
 }

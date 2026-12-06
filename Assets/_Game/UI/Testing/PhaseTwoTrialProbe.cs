@@ -50,6 +50,22 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Destroy(capture);RenderTexture.ReleaseTemporary(target);
     }
 
+    static int CelIndex(Sprite sprite)
+    {
+        var rect = sprite.rect;
+        return 12 * Mathf.RoundToInt((sprite.texture.height - rect.yMax) / rect.height) + Mathf.RoundToInt(rect.x / rect.width);
+    }
+
+    static int ExpectedDrawFrames(int fps)
+    {
+        var seen=new HashSet<int>();
+        for(int k=0;;k++)
+        {
+            int f=Mathf.Min((int)(DuelSwordRig.DrawSourceSeconds(k/(float)fps)*DuelSwordRig.MotionFps),DuelSwordRig.DrawFrames-1);
+            seen.Add(f);
+            if(f==DuelSwordRig.DrawFrames-1) return seen.Count;
+        }
+    }
     void Place(float x)
     {
         var rb=hp.GetComponent<Rigidbody2D>();
@@ -71,6 +87,12 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         yield return null;yield return null;
         var blade=GameObject.Find("Oath blade").GetComponent<SpriteRenderer>();
         var duelist=boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
+        int reachSample = -1, firstSettle = -1, rearSamples = 0;
+        int firstRiseMovement = -1;
+        Sprite beforeBlink = null;
+        bool matchedBlink = false, afterBlink = false, singlePull = true;
+        Vector3 combatCenter = cam.transform.position, lastCenter = combatCenter;
+        float lastSize = cam.orthographicSize;
         var recovery=new HashSet<Sprite>();
         var draw=new HashSet<Sprite>();
         int lastDrawSample=-1, firstSaluteSample=-1;
@@ -119,7 +141,19 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 if(duelist.enabled && !duelist.forceRenderingOff && duelist.sprite)
                 {
                     var sprite=duelist.sprite;
-                    if(sprite.texture.name=="AwakeningMotion" && !boss.DuelSwordDrawn) recovery.Add(sprite);
+                    if(sprite.texture.name=="AwakeningMotion" && !boss.DuelSwordDrawn)
+                    {
+                        recovery.Add(sprite);
+                        int cel = CelIndex(sprite);
+                        if(cel > DuelSwordRig.RiseStartFrame && firstRiseMovement < 0) firstRiseMovement = count;
+                        if(cel == DuelSwordRig.ReachFrame && reachSample < 0) reachSample = count;
+                        if(cel > DuelSwordRig.ReachFrame && firstSettle < 0) firstSettle = count;
+                        if(cel == DuelSwordRig.RecoveryFrames - 1)
+                        {
+                            if(!afterBlink) beforeBlink = sprite;
+                            else matchedBlink |= sprite == beforeBlink;
+                        }
+                    }
                     if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn)
                     {
                         draw.Add(sprite);
@@ -130,9 +164,20 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                     if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand)
                     {
                         salute.Add(sprite);
+                        if(CelIndex(sprite) == DuelSwordRig.SweepFrame) rearSamples++;
                         if(firstSaluteSample<0)firstSaluteSample=count;
                     }
                 }
+                if(beforeBlink && duelist.forceRenderingOff) afterBlink = true;
+                if(firstRiseMovement >= 0 && boss.IntroBeat != DuelAwakeningFx.Beat.Dormant)
+                {
+                    float step = cam.orthographicSize - lastSize;
+                    float frameTime = 1f / Time.captureFramerate;
+                    singlePull &= step >= -.001f && step < originalSize * .35f * frameTime
+                        && Vector3.Distance(lastCenter,cam.transform.position) < originalSize * .65f * frameTime;
+                }
+                lastSize = cam.orthographicSize;
+                lastCenter = cam.transform.position;
                 if(!crown) crown=GameObject.Find("Moon blade aura")?.GetComponent<SpriteRenderer>();
                 if(!crescent) crescent=GameObject.Find("Moonlight great slash")?.GetComponent<SpriteRenderer>();
                 if(!sweep) sweep=GameObject.Find("Moonlit blade sweep")?.GetComponent<SpriteRenderer>();
@@ -150,7 +195,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 if(wave)
                 {
                     ordered &= sweepCels.Count>0;
-                    combatFramed &= Mathf.Abs(cam.orthographicSize-originalSize)<.03f;
+                    combatFramed &= Mathf.Abs(cam.orthographicSize-originalSize)<.03f && Vector3.Distance(cam.transform.position,combatCenter)<.03f;
                     Rect cell=crescent.sprite.rect;
                     int index=(3-Mathf.RoundToInt(cell.y/cell.height))*2+Mathf.RoundToInt(cell.x/cell.width)+1;
                     if(waveCels.Count==0 || waveCels[waveCels.Count-1]!=index)waveCels.Add(index);
@@ -221,8 +266,17 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         File.WriteAllLines(Path.Combine(dir,"frames.csv"),times);
         File.WriteAllText(Path.Combine(dir,"audio.txt"),AudioSettings.outputSampleRate+" "+channels);
         GameEvents.BossPhaseChanged-=phase;
-        Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count==DuelSwordRig.DrawFrames &&
-            salute.Count==DuelSwordRig.SaluteFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}, salute {salute.Count}");
+        // Fast extraction can skip samples on the recording clock.
+        int expectedDraw=ExpectedDrawFrames(Time.captureFramerate);
+        Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count>=expectedDraw-1 && draw.Count<=DuelSwordRig.DrawFrames &&
+            salute.Count==DuelSwordRig.SalutePlayedFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}/{expectedDraw}, salute {salute.Count}");
+        float riseSeconds = (firstSettle - firstRiseMovement + 1f) / Time.captureFramerate;
+        float braceSeconds = rearSamples / (float)Time.captureFramerate;
+        Check(firstRiseMovement >= 0 && reachSample > firstRiseMovement && riseSeconds >= 2.5f && riseSeconds <= 3f,
+            $"prone-to-reach movement lasts {riseSeconds:F2}s after the portrait");
+        Check(matchedBlink, "identical planted grip drawing on both sides of the blink");
+        Check(singlePull && combatFramed, "one continuous pullback in size and position through the draw, salute and wave");
+        Check(braceSeconds >= .2f && braceSeconds <= .3f, $"rear anticipation on screen for {braceSeconds:F3}s");
         Check(highBeforeCut && waveTravelled && waves==1, "raised tip gathers light before the single crescent crosses the arena");
         Check(lastDrawSample>=0 && firstSaluteSample==lastDrawSample+1, "draw and raised-sword sequence meet on consecutive rendered frames");
         Check(plantedDraw && combatFramed,"fixed footing through draw and battle framing before impact");
@@ -328,6 +382,8 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         boss=flow.ActiveBoss.GetComponent<BossController>();
         float deadline=Time.time+13f; // First-phase attack, collapse and recovery before the grip.
         while(boss.IntroBeat!=DuelAwakeningFx.Beat.Grip && Time.time<deadline) yield return null;
+        Check(Time.time - (deadline - 13f) < 6f && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
+            "retry reaches the grip via the short kneeling intro");
         bool atGrip=boss.IntroBeat==DuelAwakeningFx.Beat.Grip;
         flow.TogglePause();
         yield return null;

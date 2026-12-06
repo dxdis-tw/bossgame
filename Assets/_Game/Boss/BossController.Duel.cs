@@ -37,6 +37,15 @@ public partial class BossController
     internal bool DuelBladeAtHand => duel != null && duel.BladeAtHand;
     internal bool DuelSwordDrawn => duel != null && duel.InHand;
     static Sprite duelingStroke;
+    // 12-06 轉場：同一次開遊戲裡第二次以後（重打）播短版：跪下 → 看到劍發光 → 直接瞬移拔劍，略過倒地起身的長版演出
+    [Tooltip("重打時（同一次開遊戲第二次以後進二階段）播短版轉場：跪下就看到劍發光、直接瞬移拔劍。關掉 = 每次都播完整版")]
+    [SerializeField] bool shortIntroOnRepeat = true;
+    static bool introPlayedThisSession;
+    const int ShortIntroKneelFrame = 8;      // 倒地起身那張的第 8 格＝雙膝跪地
+    const float ShortIntroNoticeHold = .3f;  // 跪著看劍發光停多久再瞬移
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetIntroMemory() => introPlayedThisSession = false; // Domain Reload 關著，每次 Play 要自己重設
+    const float BlinkOutTime = .105f, BlinkHiddenTime = .16f, BlinkMarkTime = .065f, BlinkInTime = .105f, GripSettleTime = .35f;
     const float EchoDelay = .82f;
     const float CutHalfHeight = .23f;
 
@@ -113,38 +122,54 @@ public partial class BossController
         var fx = new GameObject("Sword awakening");
         fx.transform.SetParent(transform, false);
         awakening = fx.AddComponent<DuelAwakeningFx>();
-        awakening.Begin(duel, spriteRenderer, contact, dir);
-        BeginTransitionCinematic(fx, floorY);  // 12-06 A：過場演出（黑邊、暗場、劍的月光、特寫），見 BossController.Cinematic.cs
         facing = dir;
         duel.ShowNative();
         spriteRenderer.flipX = dir < 0f;
-        // Collapse and recovery share their prone drawing and foot baseline.
+        bool shortIntro = shortIntroOnRepeat && introPlayedThisSession;
+        introPlayedThisSession = true;
         if (!duel.RecoveryLoad.isDone) yield return duel.RecoveryLoad;
+        if (!duel.DrawLoad.isDone) yield return duel.DrawLoad;
+        if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
+        BeginTransitionCinematic(fx, floorY, shortIntro);
+        float recoveryTime = shortIntro ? (ShortIntroKneelFrame + 1f) / DuelSwordRig.MotionFps + ShortIntroNoticeHold
+                                       : DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps;
+        float shotDuration = recoveryTime + BlinkOutTime + BlinkHiddenTime + BlinkMarkTime + BlinkInTime + GripSettleTime
+            + DuelSwordRig.DrawDuration + DuelSwordRig.ControlsTime + (cinematic ? cinematic.ShotHoldTime : 0f);
+        awakening.Begin(duel, spriteRenderer, contact, dir, shotDuration);
+        // Collapse and recovery share their prone drawing and foot baseline.
         bool noticed = false;
         float recoveryStart = Time.time;
         int lastFrame = -1;
+        int lastRecovery = shortIntro ? ShortIntroKneelFrame : DuelSwordRig.RecoveryFrames - 1;
         while (true)
         {
-            // 12-06 A：AwakeningClock = 趴平時停一下，讓劍的月光照過來、放特寫（沒開過場演出時就是原本的時間）
-            int frame = Mathf.Min((int)(AwakeningClock(Time.time - recoveryStart) * DuelSwordRig.MotionFps), DuelSwordRig.RecoveryFrames - 1);
+            float source = AwakeningClock(Time.time - recoveryStart);
+            int frame = Mathf.Min((int)(source * DuelSwordRig.MotionFps), lastRecovery);
             if (frame != lastFrame) duel.ShowAwakening(frame, dir);
             if (!noticed && frame >= DuelSwordRig.NoticeFrame) { awakening.NoticeSword(); noticed = true; }
             lastFrame = frame;
             yield return null;
-            if (frame == DuelSwordRig.RecoveryFrames - 1 && AwakeningClock(Time.time - recoveryStart) >= DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps) break;
+            float shown = AwakeningClock(Time.time - recoveryStart);
+            if (frame == lastRecovery && shown >= (lastRecovery + 1) / (float)DuelSwordRig.MotionFps) break;
+        }
+        if (!noticed)
+        {
+            // 短版：跪著看到劍發光，停一下就瞬移過去
+            awakening.NoticeSword();
+            yield return new WaitForSeconds(ShortIntroNoticeHold);
         }
         // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
         yield return BlinkToSword(from, to, floorY, dir);
         awakening.Grip();
         SoundManager.DuckForSwordDraw();
-        yield return new WaitForSeconds(.35f);
+        yield return new WaitForSeconds(GripSettleTime);
         duel.Equip();
         duel.Ring(.78f);
-        if (!duel.DrawLoad.isDone) yield return duel.DrawLoad;
         float drawStart = Time.time;
         while (true)
         {
-            int frame = Mathf.Min((int)((Time.time - drawStart) * DuelSwordRig.MotionFps), DuelSwordRig.DrawFrames - 1);
+            float source = DuelSwordRig.DrawSourceSeconds(Time.time - drawStart);
+            int frame = Mathf.Min((int)(source * DuelSwordRig.MotionFps), DuelSwordRig.DrawFrames - 1);
             duel.ShowDraw(frame, dir);
             if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || frame == DuelSwordRig.DrawFrames - 1))
             {
@@ -152,7 +177,8 @@ public partial class BossController
                 awakening.Release();
             }
             yield return null;
-            if (frame == DuelSwordRig.DrawFrames - 1 && Time.time - drawStart >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
+            float shown = DuelSwordRig.DrawSourceSeconds(Time.time - drawStart);
+            if (frame == DuelSwordRig.DrawFrames - 1 && shown >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
         }
         yield return MoonSalute();
         duel.Held(Pose.Call, facing, 74f);
@@ -170,7 +196,6 @@ public partial class BossController
 
     IEnumerator MoonSalute()
     {
-        if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
         // The last draw cel and first salute cel match. Mirror the body and hilt together on that cut.
         FacePlayer();
         float dir = facing;
@@ -181,10 +206,10 @@ public partial class BossController
         int previousFrame = -1;
         while (true)
         {
-            float seconds = SaluteClock(Time.time - start);  // 12-06 A：劍舉到最高時停一下放特寫（沒開過場演出時就是原本的時間）
-            int frame = Mathf.Min((int)(seconds * DuelSwordRig.MotionFps), DuelSwordRig.SaluteFrames - 1);
+            float seconds = SaluteClock(Time.time - start);
+            int frame = DuelSwordRig.SaluteFrameAt(seconds);
             if (frame != previousFrame) duel.ShowSalute(frame, dir);
-            if (!warned && frame >= DuelSwordRig.StrikeFrame - 10)
+            if (!warned && seconds >= DuelSwordRig.StrikeTime - 1f / 3f)
             {
                 warned = true;
                 Vector3 hand = duel.Hand - transform.position;
@@ -193,14 +218,14 @@ public partial class BossController
             moon.Sample(seconds);
             previousFrame = frame;
             yield return null;
-            if (frame == DuelSwordRig.SaluteFrames - 1 && moon.Settled && SaluteClock(Time.time - start) >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
+            if (frame == DuelSwordRig.SalutePlayedFrames - 1 && moon.Settled) break;
         }
         moon.Finish();
     }
 
     /// <summary>
     /// 12-03 A（使用者）：二階段轉場瞬移到劍旁邊，借上挑斬的瞬移特效（RisingBlinkEffect）。
-    /// 只有人在瞬移，插在地上的劍不跟著變色、不跟著藏起來。出現時已經蹲下握住劍柄（Reach）。
+    /// 只有人在瞬移，插在地上的劍不跟著變色、不跟著藏起來。出現時沿用完整起身片段的最後一張握劍姿勢。
     /// </summary>
     IEnumerator BlinkToSword(float from, float to, float floor, float dir)
     {
@@ -210,25 +235,25 @@ public partial class BossController
         if (body) body.interpolation = RigidbodyInterpolation2D.None;
         blinkFx.Mark(from, floor, dir, height, false);
         float start = Time.time;
-        while (Time.time - start < .105f)
+        while (Time.time - start < BlinkOutTime)
         {
-            blinkFx.Fold(from, floor, dir, height, Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            blinkFx.Fold(from, floor, dir, height, Mathf.SmoothStep(0, 1, (Time.time - start) / BlinkOutTime));
             yield return null;
         }
         duel.HideForBlink(true, false);
-        yield return new WaitForSeconds(.16f);
+        yield return new WaitForSeconds(BlinkHiddenTime);
         blinkFx.Mark(to, floor, dir, height, true);
-        yield return new WaitForSeconds(.065f);
+        yield return new WaitForSeconds(BlinkMarkTime);
         if (body) body.position = new Vector2(to, groundY);
         transform.position = new Vector3(to, groundY, transform.position.z);
         Physics2D.SyncTransforms();
-        duel.Show(Pose.Reach, dir, 0f);
+        duel.ShowAwakening(DuelSwordRig.RecoveryFrames - 1, dir);
         blinkFx.Fold(to, floor, dir, height, 1);
         duel.HideForBlink(false, false);
         start = Time.time;
-        while (Time.time - start < .105f)
+        while (Time.time - start < BlinkInTime)
         {
-            blinkFx.Fold(to, floor, dir, height, 1 - Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
+            blinkFx.Fold(to, floor, dir, height, 1 - Mathf.SmoothStep(0, 1, (Time.time - start) / BlinkInTime));
             yield return null;
         }
         blinkFx.Clear();
