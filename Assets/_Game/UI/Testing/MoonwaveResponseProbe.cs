@@ -1,6 +1,7 @@
 #if PHASE_TWO_ROTATION_TEST
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -67,6 +68,8 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
             float before = hp.CurrentHealth;
             boss.TakeDamage(new DamageInfo(GameEvents.BossHealth.Maximum * .5f, hp.gameObject));
             DuelMoonwaveContact front = null;
+            var actor = boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
+            var turning = new HashSet<Sprite>();
             bool seen = false, sent = false, release = false, broken = false, parried = false, paused = false;
             int presses = 0;
             float lastGap = 0;
@@ -75,6 +78,8 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
             while (Time.unscaledTime < deadline)
             {
                 yield return endOfFrame;
+                if (actor.enabled && actor.sprite && actor.sprite.texture.name == "MoonTurnMotion" && boss.DuelBladeAtHand)
+                    turning.Add(actor.sprite);
                 if (!front) front = FindAnyObjectByType<DuelMoonwaveContact>();
                 if (!front) { if (seen) break; continue; }
                 var box = front.GetComponent<BoxCollider2D>();
@@ -109,6 +114,8 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
                 }
             }
             float damage = before - hp.CurrentHealth;
+            int expectedTurn = sign < 0 ? DuelSwordRig.TurnFrames : 0;
+            Check(turning.Count == expectedTurn, response + " tracked turn cels " + turning.Count + "/" + expectedTurn);
             Check(seen && pc.FacingDirection == -sign, response + " encountered rim facing " + pc.FacingDirection);
             bool correct = response == Response.None ? !broken && Mathf.Approximately(damage, 24) :
                 presses == 1 && broken && parried == (response == Response.Parry) && Mathf.Approximately(damage, 0);

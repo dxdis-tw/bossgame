@@ -94,9 +94,7 @@ internal sealed partial class DuelSwordRig
     static void Load()
     {
         if (sword != null) return;
-        recoveryMotion = new MotionStrip("AwakeningMotion", RecoveryFrames);
-        drawMotion = new MotionStrip("SwordDrawMotion", DrawFrames);
-        saluteMotion = new MotionStrip("MoonSaluteMotion", SaluteFrames);
+        LoadMoonMotion();
         var sheet=Resources.Load<Texture2D>("DuelTrial/DuelPoses");
         var steel=Resources.Load<Texture2D>("DuelTrial/OathBlade");
         sword=Sprite.Create(steel,new Rect(0,0,256,512),new Vector2(125f/256f,397f/512f),221f,0,SpriteMeshType.FullRect);

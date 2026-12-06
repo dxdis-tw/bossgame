@@ -1,65 +1,55 @@
+using System.IO;
 using UnityEngine;
 
 internal sealed partial class DuelSwordRig
 {
-    internal const int MotionFps = 24;
-    internal const int RecoveryFrames = 144, DrawFrames = 48, SaluteFrames = 120;
-    internal const int NoticeFrame = 17, StrikeFrame = 86;
-    static MotionStrip recoveryMotion, drawMotion, saluteMotion;
+    internal const int MotionFps = 30;
+    internal const int RecoveryFrames = 204, DrawFrames = 66, TurnFrames = 22, SaluteFrames = 150;
+    internal const int NoticeFrame = 43, SweepFrame = 98, StrikeFrame = 108;
+    static MotionStrip recoveryMotion, drawMotion, turnMotion, saluteMotion;
     public ResourceRequest RecoveryLoad => recoveryMotion.Load;
     public ResourceRequest DrawLoad => drawMotion.Load;
+    public ResourceRequest TurnLoad => turnMotion.Load;
     public ResourceRequest SaluteLoad => saluteMotion.Load;
 
-    // The wrist coordinates and rotation keys follow the same eased timing as the baked drawings.
-    static readonly int[] saluteKeys = { 0, 20, 30, 42, 65, 80, 83, 86, 90, 97, 104, 112, 119 };
-    static readonly Vector2[] wrists = {
-        new Vector2(.0095f,.8286f), new Vector2(.2619f,1.3667f), new Vector2(.306f,1.4784f),
-        new Vector2(.1857f,1.781f), new Vector2(.1713f,1.8066f), new Vector2(-.4f,1.7429f),
-        new Vector2(.4267f,1.6767f), new Vector2(.7026f,1.3405f), new Vector2(.8048f,1.181f),
-        new Vector2(.9267f,.7888f), new Vector2(.9619f,.6143f), new Vector2(.569f,.8491f),
-        new Vector2(.0095f,.8286f)
-    };
-    static readonly float[] angles = { 83f, 131f, 149f, 169f, 177f, 218f, 176f, 135f, 101f, 77f, 66f, 69f, 79f };
-
-    static readonly int[] drawKeys = { 0, 12, 25, 38, 47 };
-    static readonly Pose[] drawPoses = { Pose.Reach, Pose.PullA, Pose.PullB, Pose.PullC, Pose.Guard };
-
-    static float Segment(int frame, int[] keys, out int key)
+    static void LoadMoonMotion()
     {
-        key = 0;
-        while (key < keys.Length - 2 && frame > keys[key + 1]) key++;
-        return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(keys[key], keys[key+1], frame));
+        recoveryMotion = new MotionStrip("AwakeningMotion", RecoveryFrames, 224);
+        // These signed little-endian triples register each drawing's fist and blade:
+        // local X and Y in 1/10000 world units, then rotation in hundredths of a degree.
+        var data = Resources.Load<TextAsset>("DuelTrial/MoonGripMotion");
+        using (var reader = new BinaryReader(new MemoryStream(data.bytes)))
+        {
+            drawMotion = new MotionStrip("SwordDrawMotion", DrawFrames, 256, reader);
+            turnMotion = new MotionStrip("MoonTurnMotion", TurnFrames, 256, reader);
+            saluteMotion = new MotionStrip("MoonSaluteMotion", SaluteFrames, 288, reader);
+        }
     }
 
-    public void ShowDraw(int frame, float sign)
+    public void ShowDraw(int frame, float sign) => ShowTracked(drawMotion, frame, sign);
+    public void ShowSalute(int frame, float sign) => ShowTracked(saluteMotion, frame, sign);
+
+    public void ShowTurn(int frame, float from)
     {
-        float t = Segment(frame, drawKeys, out int key);
-        Vector2 wrist = Vector2.Lerp(Grips[(int)drawPoses[key]], Grips[(int)drawPoses[key+1]], t);
-        // The painted arm reaches for the fixed socket while both boots remain planted.
-        wrist.x = Mathf.Lerp(Grips[(int)Pose.Reach].x, wrist.x, Mathf.SmoothStep(0, 1, (frame - 43f) / 4f));
-        ShowTracked(drawMotion.Frame(frame), wrist, sign, key == drawKeys.Length-2 ? 83f*t : 0f);
+        ShowTracked(turnMotion, frame, from);
+        // Turn the steel through depth. In profile its projected length shortens with the wrist rotation.
+        float yaw = 180f * Mathf.SmoothStep(0, 1, frame / (float)(TurnFrames - 1));
+        blade.transform.rotation = Quaternion.AngleAxis(from * yaw, Vector3.up) * blade.transform.rotation;
     }
 
-    public void ShowSalute(int frame, float sign)
+    void ShowTracked(MotionStrip strip, int frame, float sign)
     {
-        float t = Segment(frame, saluteKeys, out int key);
-        Vector2 wrist = Vector2.Lerp(wrists[key], wrists[key+1], t);
-        ShowTracked(saluteMotion.Frame(frame), wrist, sign, Mathf.Lerp(angles[key], angles[key+1], t));
-    }
-
-    void ShowTracked(Sprite drawing, Vector2 wrist, float sign, float angle)
-    {
-        trackedHand = new Vector3(sign * wrist.x, wrist.y, 0);
+        Vector3 grip = strip.Grips[frame];
+        trackedHand = new Vector3(sign * grip.x, grip.y, 0);
         facing = sign;
         pose = Pose.Guard;
         original.forceRenderingOff = true;
         actor.enabled = true;
         actor.flipX = sign < 0;
-        actor.sprite = drawing;
+        actor.sprite = strip.Frame(frame);
         glove.enabled = false;
-        // The fist is painted closed; the real hilt passes behind its knuckles.
         blade.sortingOrder = original.sortingOrder - 1;
-        PlaceBlade(Hand, sign * angle, sign);
+        PlaceBlade(Hand, sign * grip.z, sign);
     }
 
     public void Moonlight(float strength)
@@ -69,24 +59,30 @@ internal sealed partial class DuelSwordRig
 
     sealed class MotionStrip
     {
-        const int Columns = 12, Cell = 320;
-        public ResourceRequest Load { get; }
+        const int Columns = 12, Width = 320;
+        readonly int height;
         readonly Sprite[] cells;
+        public ResourceRequest Load { get; }
+        public Vector3[] Grips { get; }
 
-        public MotionStrip(string resource, int count)
+        public MotionStrip(string resource, int count, int cellHeight, BinaryReader reader = null)
         {
             Load = Resources.LoadAsync<Texture2D>("DuelTrial/" + resource);
+            height = cellHeight;
             cells = new Sprite[count];
+            if (reader == null) return;
+            Grips = new Vector3[count];
+            for (int i = 0; i < count; i++)
+                Grips[i] = new Vector3(reader.ReadInt16() * .0001f, reader.ReadInt16() * .0001f, reader.ReadInt16() * .01f);
         }
 
         public Sprite Frame(int index)
         {
             if (cells[index]) return cells[index];
             var atlas = (Texture2D)Load.asset;
-            var rect = new Rect(index % Columns * Cell, atlas.height - (index / Columns + 1) * Cell, Cell, Cell);
-            var sprite = Sprite.Create(atlas, rect, new Vector2(.5f, 20f / Cell), 125f, 0, SpriteMeshType.FullRect);
-            cells[index] = sprite;
-            return sprite;
+            var rect = new Rect(index % Columns * Width, atlas.height - (index / Columns + 1) * height, Width, height);
+            cells[index] = Sprite.Create(atlas, rect, new Vector2(.5f, 20f / height), 125f, 0, SpriteMeshType.FullRect);
+            return cells[index];
         }
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 internal sealed class DuelMoonlight : MonoBehaviour
 {
     const float StrikeTime = (float)DuelSwordRig.StrikeFrame / DuelSwordRig.MotionFps;
-    const float SweepStart = 80f / DuelSwordRig.MotionFps;
+    const float SweepStart = (float)DuelSwordRig.SweepFrame / DuelSwordRig.MotionFps;
     const float WaveTick = .082f;
     const float DissolveTime = .33f;
     const float MoteInterval = .049f;

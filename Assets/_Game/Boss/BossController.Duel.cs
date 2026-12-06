@@ -117,8 +117,7 @@ public partial class BossController
         facing = dir;
         duel.ShowNative();
         spriteRenderer.flipX = dir < 0f;
-        // PlayState has already started the eight-frame collapse without triggering defeat.
-        yield return new WaitForSeconds(.78f);
+        // Collapse and recovery share their prone drawing and foot baseline.
         if (!duel.RecoveryLoad.isDone) yield return duel.RecoveryLoad;
         bool noticed = false;
         float recoveryStart = Time.time;
@@ -154,6 +153,7 @@ public partial class BossController
             if (frame == DuelSwordRig.DrawFrames - 1 && Time.time - drawStart >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
         }
         FacePlayer();
+        if (dir != facing) yield return TurnAfterDraw(dir);
         yield return MoonSalute(facing);
         duel.Held(Pose.Call, facing, 74f);
         yield return new WaitForSeconds(.12f);
@@ -166,6 +166,22 @@ public partial class BossController
         yield return new WaitForSeconds(DuelAwakeningFx.Pullback - .14f);
         isPhase2 = firstAttackDone = true;
         StartAttack(BossState.DuelOpening);
+    }
+
+    IEnumerator TurnAfterDraw(float from)
+    {
+        if (!duel.TurnLoad.isDone) yield return duel.TurnLoad;
+        float start = Time.time;
+        int previous = -1;
+        while (true)
+        {
+            float elapsed = Time.time - start;
+            int frame = Mathf.Min((int)(elapsed * DuelSwordRig.MotionFps), DuelSwordRig.TurnFrames - 1);
+            if (frame != previous) duel.ShowTurn(frame, from);
+            previous = frame;
+            yield return null;
+            if (frame == DuelSwordRig.TurnFrames - 1 && Time.time - start >= DuelSwordRig.TurnFrames / (float)DuelSwordRig.MotionFps) break;
+        }
     }
 
     IEnumerator MoonSalute(float dir)
@@ -181,7 +197,7 @@ public partial class BossController
             float seconds = Time.time - start;
             int frame = Mathf.Min((int)(seconds * DuelSwordRig.MotionFps), DuelSwordRig.SaluteFrames - 1);
             if (frame != previousFrame) duel.ShowSalute(frame, dir);
-            if (!warned && frame >= DuelSwordRig.StrikeFrame - 8)
+            if (!warned && frame >= DuelSwordRig.StrikeFrame - 10)
             {
                 warned = true;
                 Vector3 hand = duel.Hand - transform.position;
