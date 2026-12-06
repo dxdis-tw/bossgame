@@ -152,9 +152,7 @@ public partial class BossController
             yield return null;
             if (frame == DuelSwordRig.DrawFrames - 1 && Time.time - drawStart >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
         }
-        FacePlayer();
-        if (dir != facing) yield return TurnAfterDraw(dir);
-        yield return MoonSalute(facing);
+        yield return MoonSalute();
         duel.Held(Pose.Call, facing, 74f);
         yield return new WaitForSeconds(.12f);
         duel.Held(Pose.Cast, facing, 67f);
@@ -168,25 +166,12 @@ public partial class BossController
         StartAttack(BossState.DuelOpening);
     }
 
-    IEnumerator TurnAfterDraw(float from)
-    {
-        if (!duel.TurnLoad.isDone) yield return duel.TurnLoad;
-        float start = Time.time;
-        int previous = -1;
-        while (true)
-        {
-            float elapsed = Time.time - start;
-            int frame = Mathf.Min((int)(elapsed * DuelSwordRig.MotionFps), DuelSwordRig.TurnFrames - 1);
-            if (frame != previous) duel.ShowTurn(frame, from);
-            previous = frame;
-            yield return null;
-            if (frame == DuelSwordRig.TurnFrames - 1 && Time.time - start >= DuelSwordRig.TurnFrames / (float)DuelSwordRig.MotionFps) break;
-        }
-    }
-
-    IEnumerator MoonSalute(float dir)
+    IEnumerator MoonSalute()
     {
         if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
+        // The last draw cel and first salute cel match. Mirror the body and hilt together on that cut.
+        FacePlayer();
+        float dir = facing;
         var moon = awakening.BeginMoon(duel, spriteRenderer, dir,
             player ? player.GetComponent<PlayerHealth>() : null, dir > 0 ? maxX : minX);
         bool warned = false;

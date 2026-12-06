@@ -4,12 +4,11 @@ using UnityEngine;
 internal sealed partial class DuelSwordRig
 {
     internal const int MotionFps = 30;
-    internal const int RecoveryFrames = 204, DrawFrames = 66, TurnFrames = 22, SaluteFrames = 150;
+    internal const int RecoveryFrames = 204, DrawFrames = 66, SaluteFrames = 150;
     internal const int NoticeFrame = 43, SweepFrame = 98, StrikeFrame = 108;
-    static MotionStrip recoveryMotion, drawMotion, turnMotion, saluteMotion;
+    static MotionStrip recoveryMotion, drawMotion, saluteMotion;
     public ResourceRequest RecoveryLoad => recoveryMotion.Load;
     public ResourceRequest DrawLoad => drawMotion.Load;
-    public ResourceRequest TurnLoad => turnMotion.Load;
     public ResourceRequest SaluteLoad => saluteMotion.Load;
 
     static void LoadMoonMotion()
@@ -21,21 +20,12 @@ internal sealed partial class DuelSwordRig
         using (var reader = new BinaryReader(new MemoryStream(data.bytes)))
         {
             drawMotion = new MotionStrip("SwordDrawMotion", DrawFrames, 256, reader);
-            turnMotion = new MotionStrip("MoonTurnMotion", TurnFrames, 256, reader);
             saluteMotion = new MotionStrip("MoonSaluteMotion", SaluteFrames, 288, reader);
         }
     }
 
     public void ShowDraw(int frame, float sign) => ShowTracked(drawMotion, frame, sign);
     public void ShowSalute(int frame, float sign) => ShowTracked(saluteMotion, frame, sign);
-
-    public void ShowTurn(int frame, float from)
-    {
-        ShowTracked(turnMotion, frame, from);
-        // Turn the steel through depth. In profile its projected length shortens with the wrist rotation.
-        float yaw = 180f * Mathf.SmoothStep(0, 1, frame / (float)(TurnFrames - 1));
-        blade.transform.rotation = Quaternion.AngleAxis(from * yaw, Vector3.up) * blade.transform.rotation;
-    }
 
     void ShowTracked(MotionStrip strip, int frame, float sign)
     {

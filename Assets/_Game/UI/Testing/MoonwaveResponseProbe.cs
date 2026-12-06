@@ -1,7 +1,6 @@
 #if PHASE_TWO_ROTATION_TEST
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -69,7 +68,11 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
             boss.TakeDamage(new DamageInfo(GameEvents.BossHealth.Maximum * .5f, hp.gameObject));
             DuelMoonwaveContact front = null;
             var actor = boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
-            var turning = new HashSet<Sprite>();
+            var blade = GameObject.Find("Oath blade").transform;
+            bool? previousFacing = null;
+            Vector3 drawGrip = Vector3.zero, drawRoot = Vector3.zero;
+            bool sawDraw = false, sawSalute = false, steadyFacing = true, matchedGrip = false;
+            int flips = 0;
             bool seen = false, sent = false, release = false, broken = false, parried = false, paused = false;
             int presses = 0;
             float lastGap = 0;
@@ -78,8 +81,34 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
             while (Time.unscaledTime < deadline)
             {
                 yield return endOfFrame;
-                if (actor.enabled && actor.sprite && actor.sprite.texture.name == "MoonTurnMotion" && boss.DuelBladeAtHand)
-                    turning.Add(actor.sprite);
+                if (actor.enabled && actor.sprite)
+                {
+                    string strip = actor.sprite.texture.name;
+                    if (strip == "SwordDrawMotion" || strip == "MoonSaluteMotion")
+                    {
+                        bool mirrored = actor.flipX;
+                        if (previousFacing.HasValue && previousFacing.Value != mirrored) flips++;
+                        if (strip == "SwordDrawMotion")
+                        {
+                            sawDraw = true;
+                            drawRoot = boss.transform.position;
+                            drawGrip = blade.position - drawRoot;
+                        }
+                        else
+                        {
+                            steadyFacing &= mirrored == (sign < 0) && boss.DuelBladeAtHand;
+                            if (!sawSalute && sawDraw)
+                            {
+                                if (previousFacing != mirrored) drawGrip.x *= -1;
+                                matchedGrip = Vector3.Distance(drawRoot, boss.transform.position) < .015f &&
+                                    Vector3.Distance(blade.position - drawRoot, drawGrip) < .02f &&
+                                    Mathf.Abs(Vector3.Dot(blade.forward, Vector3.forward)) > .999f;
+                            }
+                            sawSalute = true;
+                        }
+                        previousFacing = mirrored;
+                    }
+                }
                 if (!front) front = FindAnyObjectByType<DuelMoonwaveContact>();
                 if (!front) { if (seen) break; continue; }
                 var box = front.GetComponent<BoxCollider2D>();
@@ -114,8 +143,9 @@ internal sealed class MoonwaveResponseProbe : MonoBehaviour
                 }
             }
             float damage = before - hp.CurrentHealth;
-            int expectedTurn = sign < 0 ? DuelSwordRig.TurnFrames : 0;
-            Check(turning.Count == expectedTurn, response + " tracked turn cels " + turning.Count + "/" + expectedTurn);
+            int expectedFlips = sign < 0 ? 1 : 0;
+            Check(sawDraw && sawSalute && steadyFacing && matchedGrip && flips == expectedFlips,
+                response + " direct facing changes " + flips + "/" + expectedFlips + ", matched grip " + matchedGrip);
             Check(seen && pc.FacingDirection == -sign, response + " encountered rim facing " + pc.FacingDirection);
             bool correct = response == Response.None ? !broken && Mathf.Approximately(damage, 24) :
                 presses == 1 && broken && parried == (response == Response.Parry) && Mathf.Approximately(damage, 0);

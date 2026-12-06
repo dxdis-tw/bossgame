@@ -73,7 +73,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         var duelist=boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
         var recovery=new HashSet<Sprite>();
         var draw=new HashSet<Sprite>();
-        var turn=new HashSet<Sprite>();
+        int lastDrawSample=-1, firstSaluteSample=-1;
         var salute=new HashSet<Sprite>();
         bool highBeforeCut=false, moonPassed=false, waveTravelled=false;
         int waves=0;
@@ -123,11 +123,15 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                     if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn)
                     {
                         draw.Add(sprite);
+                        lastDrawSample=count;
                         if(!drawPosition.HasValue)drawPosition=boss.transform.position;
                         plantedDraw &= Vector3.Distance(drawPosition.Value,boss.transform.position)<.015f;
                     }
-                    if(sprite.texture.name=="MoonTurnMotion" && boss.DuelBladeAtHand) turn.Add(sprite);
-                    if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand) salute.Add(sprite);
+                    if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand)
+                    {
+                        salute.Add(sprite);
+                        if(firstSaluteSample<0)firstSaluteSample=count;
+                    }
                 }
                 if(!crown) crown=GameObject.Find("Moon blade aura")?.GetComponent<SpriteRenderer>();
                 if(!crescent) crescent=GameObject.Find("Moonlight great slash")?.GetComponent<SpriteRenderer>();
@@ -220,7 +224,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count==DuelSwordRig.DrawFrames &&
             salute.Count==DuelSwordRig.SaluteFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}, salute {salute.Count}");
         Check(highBeforeCut && waveTravelled && waves==1, "raised tip gathers light before the single crescent crosses the arena");
-        Check(turn.Count==DuelSwordRig.TurnFrames, $"turn toward the player keeps the hilt attached through all {turn.Count} cels");
+        Check(lastDrawSample>=0 && firstSaluteSample==lastDrawSample+1, "draw and raised-sword sequence meet on consecutive rendered frames");
         Check(plantedDraw && combatFramed,"fixed footing through draw and battle framing before impact");
         Check(aligned && auraCels.Count==4 && sweepCels.Count==8, $"blade-registered charge {auraCels.Count}/4 and swing {sweepCels.Count}/8");
         bool fullFlight = waveCels.Count >= 12 && (waveCels.Count - 4) % 4 == 0 &&
