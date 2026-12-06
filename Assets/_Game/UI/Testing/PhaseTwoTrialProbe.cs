@@ -81,7 +81,8 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         var auraCels=new HashSet<Sprite>();
         var sweepCels=new HashSet<Sprite>();
         var waveCels=new List<int>();
-        bool aligned=true, ordered=true, shedsMotes=false;
+        bool aligned=true, ordered=true, shedsMotes=false, plantedDraw=true, combatFramed=true;
+        Vector3? drawPosition=null;
         Vector3 planted=blade.transform.position;float startX=boss.transform.position.x;
         Check(!boss.DuelSwordDrawn && blade.enabled && GameEvents.BossPhase==1,"blade visible and planted in phase one");
         var ft=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
@@ -118,7 +119,12 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 {
                     var sprite=duelist.sprite;
                     if(sprite.texture.name=="AwakeningMotion" && !boss.DuelSwordDrawn) recovery.Add(sprite);
-                    if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn) draw.Add(sprite);
+                    if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn)
+                    {
+                        draw.Add(sprite);
+                        if(!drawPosition.HasValue)drawPosition=boss.transform.position;
+                        plantedDraw &= Vector3.Distance(drawPosition.Value,boss.transform.position)<.015f;
+                    }
                     if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand) salute.Add(sprite);
                 }
                 if(!crown) crown=GameObject.Find("Moon blade aura")?.GetComponent<SpriteRenderer>();
@@ -138,6 +144,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 if(wave)
                 {
                     ordered &= sweepCels.Count>0;
+                    combatFramed &= Mathf.Abs(cam.orthographicSize-originalSize)<.03f;
                     Rect cell=crescent.sprite.rect;
                     int index=(3-Mathf.RoundToInt(cell.y/cell.height))*2+Mathf.RoundToInt(cell.x/cell.width)+1;
                     if(waveCels.Count==0 || waveCels[waveCels.Count-1]!=index)waveCels.Add(index);
@@ -211,8 +218,12 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count==DuelSwordRig.DrawFrames &&
             salute.Count==DuelSwordRig.SaluteFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}, salute {salute.Count}");
         Check(highBeforeCut && waveTravelled && waves==1, "raised tip gathers light before the single crescent crosses the arena");
+        Check(plantedDraw && combatFramed,"fixed footing through draw and battle framing before impact");
         Check(aligned && auraCels.Count==4 && sweepCels.Count==8, $"blade-registered charge {auraCels.Count}/4 and swing {sweepCels.Count}/8");
-        Check(waveCels.SequenceEqual(new[]{1,2,3,4,5,6,3,4,5,6,7,8}) && ordered && shedsMotes,
+        bool fullFlight = waveCels.Count >= 12 && (waveCels.Count - 4) % 4 == 0 &&
+            waveCels.Take(2).SequenceEqual(new[]{1,2}) && waveCels.Skip(waveCels.Count-2).SequenceEqual(new[]{7,8}) &&
+            waveCels.Skip(2).Take(waveCels.Count-4).Select((cel,i)=>cel==3+i%4).All(correct=>correct);
+        Check(fullFlight && ordered && shedsMotes,
             "charge, swing, travelling moonwave and wake in sequence: "+string.Join(",",waveCels));
         Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
         Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");

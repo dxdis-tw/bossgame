@@ -5,7 +5,8 @@ internal sealed class DuelMoonlight : MonoBehaviour
 {
     const float StrikeTime = (float)DuelSwordRig.StrikeFrame / DuelSwordRig.MotionFps;
     const float SweepStart = 80f / DuelSwordRig.MotionFps;
-    const float WaveLife = 1.20f;
+    const float WaveTick = .082f;
+    const float DissolveTime = .33f;
     const float MoteInterval = .049f;
     static readonly int BlendFrame = Shader.PropertyToID("_BlendFrame");
     static readonly Vector2 SwingPivot = new Vector2(.30f, .49f);
@@ -20,7 +21,11 @@ internal sealed class DuelMoonlight : MonoBehaviour
     SpriteRenderer aura, swing, wave;
     MaterialPropertyBlock blend;
     DuelSwordRig rig;
-    Vector3 release;
+    DuelMoonwaveContact contact;
+    Vector3 release, brokenAt;
+    float arenaEdge, distance, flightTime, breakTime = -1;
+    public float BattleView { get; private set; }
+    public bool Settled { get; private set; }
     float sign, scale, waveDrop;
     bool rang, struck;
     public float Lift { get; private set; }
@@ -50,11 +55,17 @@ internal sealed class DuelMoonlight : MonoBehaviour
         return frames;
     }
 
-    public void Begin(DuelSwordRig sword, SpriteRenderer actor, float direction)
+    public void Begin(DuelSwordRig sword, SpriteRenderer actor, float direction, PlayerHealth target, float edge)
     {
         rig = sword;
         sign = direction;
         scale = Mathf.Abs(actor.transform.lossyScale.y);
+        arenaEdge = edge;
+        var front = new GameObject("Moonwave leading edge");
+        front.transform.SetParent(transform, false);
+        front.layer = actor.gameObject.layer;
+        contact = front.AddComponent<DuelMoonwaveContact>();
+        contact.Prepare(target);
         blend = new MaterialPropertyBlock();
         aura = Layer("Moon blade aura", actor);
         swing = Layer("Moonlit blade sweep", actor);
@@ -104,6 +115,7 @@ internal sealed class DuelMoonlight : MonoBehaviour
         if (!rang && time >= 1.75f) { rig.Ring(.40f); rang = true; }
         Lift = gather * (1f - Mathf.SmoothStep(0, 1, (u + .27f) / .56f));
         rig.Moonlight(charge);
+        BattleView = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2.58f, 3.31f, time));
 
         Vector3 axis = rig.Tip - rig.Hand;
         float length = axis.magnitude;
@@ -114,7 +126,7 @@ internal sealed class DuelMoonlight : MonoBehaviour
             int f = Mathf.FloorToInt(phase);
             SetFrame(aura, auraFrames, f % 4, (f + 1) % 4, phase - f);
             float angle = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg - 90f;
-            Place(aura, rig.Hand + axis * .12f, angle, length * 1.24f, 1, charge);
+            Place(aura, rig.Hand + axis * .12f, angle, length * Mathf.Lerp(1.24f, 1.70f, gather), 1, charge);
         }
 
         float sweep = (time - SweepStart) * 12f;
@@ -136,49 +148,71 @@ internal sealed class DuelMoonlight : MonoBehaviour
             struck = true;
             // Leave the live sword exactly once. The follow-through cannot drag the released wave back.
             release = rig.Tip;
-            waveDrop = Mathf.Max(0, release.y - rig.Hand.y);
+            waveDrop = Mathf.Max(0, release.y - rig.Hand.y + .22f * scale);
+            distance = Mathf.Max(5f * scale, sign * (arenaEdge - release.x) + 2f * scale);
+            int cycles = Mathf.Max(2, Mathf.CeilToInt((distance / (13f * scale) - 2 * WaveTick) / (4 * WaveTick)));
+            flightTime = (2 + cycles * 4) * WaveTick;
             SoundManager.PlayEffect(SoundManager.SwordHeavy, .85f);
         }
-        float progress = Mathf.Clamp01(u / WaveLife);
-        Lead = sign * 1.45f * Mathf.Sin(Mathf.PI * progress) * Mathf.SmoothStep(0, 1, u / .21f);
-        wave.enabled = u < WaveLife;
+        float life = flightTime + DissolveTime;
+        float progress = Mathf.Clamp01(u / life);
+        Lead = sign * 1.45f * Mathf.Sin(Mathf.PI * progress);
+        float grow = Mathf.SmoothStep(0, 1, u / .29f);
+        float height = scale * Mathf.Lerp(3.4f, 11.5f, grow);
+        float birthOffset = .20f * (1 - Mathf.Clamp01(u / WaveTick)) * waveFrames[0].bounds.size.x * height;
+        Vector3 tip = WaveTip(u);
+        if (u < flightTime && !contact.Broken)
+        {
+            Vector2 rim = tip - Vector3.right * (sign * height * .048f);
+            contact.Track(rim, new Vector2((.40f + .60f * grow) * scale, height * .32f), u >= .14f);
+            // Player damage may synchronously end the run and deactivate this entire stage.
+            if (!isActiveAndEnabled) return;
+        }
+        else contact.Clear();
+
+        if (contact.Broken && breakTime < 0)
+        {
+            breakTime = u;
+            brokenAt = tip;
+            if (!contact.Parried) rig.Ring(.64f);
+        }
+        float fadeAge = breakTime >= 0 ? u - breakTime : u - flightTime;
+        wave.enabled = fadeAge < DissolveTime;
         if (wave.enabled)
         {
-            SampleWaveFrame(u);
-            float height = scale * Mathf.Lerp(2.05f, 3.15f, Mathf.SmoothStep(0, 1, u / .20f));
-            // The small birth cel ends short of the fully-grown leading rim.
-            float birthOffset = .20f * (1 - Mathf.Clamp01(u / .082f)) * waveFrames[0].bounds.size.x * height;
-            Place(wave, WaveTip(u) + Vector3.right * (sign * birthOffset), 0, height, sign,
-                Mathf.Clamp01((WaveLife - u) / .12f));
+            if (fadeAge < 0) SampleWaveFrame(u);
+            else
+            {
+                float fade = Mathf.Clamp01(fadeAge / .19f);
+                SetFrame(wave, waveFrames, fade < 1 ? 6 : 7, 7, fade);
+            }
+            if (breakTime >= 0)
+            {
+                tip = brokenAt;
+                if (contact.Parried) tip.x -= sign * scale * 2.5f * Mathf.SmoothStep(0, 1, fadeAge / DissolveTime);
+            }
+            Place(wave, tip + Vector3.right * (sign * birthOffset), 0, height, sign,
+                1 - Mathf.Clamp01((fadeAge - .19f) / (DissolveTime - .19f)));
         }
         SampleMotes(u);
+        Settled = fadeAge >= DissolveTime;
     }
 
     void SampleWaveFrame(float u)
     {
-        // Two launch cels, two passes through 3–6, then the two dissipating cels.
-        const float tick = .082f;
-        float phase = u / tick;
+        float phase = u / WaveTick;
         int step = Mathf.FloorToInt(phase);
-        if (step < 10)
-        {
-            int f = step < 2 ? step : 2 + (step - 2) % 4;
-            int next = step == 5 ? 2 : f + 1;
-            SetFrame(wave, waveFrames, f, next, phase - step);
-        }
-        else
-        {
-            float fade = Mathf.Clamp01((u - 10 * tick) / .19f);
-            SetFrame(wave, waveFrames, fade < 1 ? 6 : 7, 7, fade);
-        }
+        int f = step < 2 ? step : 2 + (step - 2) % 4;
+        int next = f == 5 && (step + 1) * WaveTick < flightTime - .001f ? 2 : f + 1;
+        SetFrame(wave, waveFrames, f, next, phase - step);
     }
 
     Vector3 WaveTip(float age)
     {
-        float t = Mathf.Clamp01(age / WaveLife);
-        float x = 6.7f * t * (1.65f - .65f * t);
-        float drop = waveDrop * Mathf.SmoothStep(0, 1, age / .65f);
-        return release + new Vector3(sign * x * scale, -drop, 0);
+        float t = Mathf.Clamp01(age / flightTime);
+        float x = distance * t * (.57f + .43f * t);
+        float drop = waveDrop * Mathf.SmoothStep(0, 1, age / .55f);
+        return release + new Vector3(sign * x, -drop, 0);
     }
 
     void SampleMotes(float u)
@@ -186,17 +220,21 @@ internal sealed class DuelMoonlight : MonoBehaviour
         for (int i = 0; i < motes.Length; i++)
         {
             var sr = motes[i];
-            float birth = .035f + i * MoteInterval;
+            // Reuse the slots around the moving front throughout even a full-arena flight.
+            float first = .035f + i * MoteInterval;
+            float period = motes.Length * MoteInterval;
+            float until = Mathf.Min(u, breakTime >= 0 ? breakTime : flightTime);
+            float birth = first + Mathf.Max(0, Mathf.Floor((until - first) / period)) * period;
             float age = u - birth;
             float life = .24f + (i * 7 % 11) * .018f;
-            sr.enabled = age >= 0 && age < life;
+            sr.enabled = birth <= until && age >= 0 && age < life;
             if (!sr.enabled) continue;
             float t = age / life;
             float rim = Mathf.Sin(i * 2.4f);
             // Use the wave's historical position so each mote detaches in arena space.
             Vector3 point = WaveTip(birth) + new Vector3(
-                -sign * (.18f + (i * 5 % 9) * .095f + t * .36f),
-                .36f * rim + t * (.12f + .37f * rim), 0) * scale;
+                -sign * (.32f + (i * 5 % 9) * .24f + t * .60f),
+                1.35f * rim + t * (.20f + .46f * rim), 0) * scale;
             float size = (.14f + (i % 4) * .046f) * scale * (1 - .35f * t);
             float alpha = Mathf.SmoothStep(0, 1, age / .045f) * (1 - Mathf.SmoothStep(0, 1, t));
             Place(sr, point, sign * (i * 43f + 20f * t), size, sign, alpha);
@@ -205,6 +243,7 @@ internal sealed class DuelMoonlight : MonoBehaviour
 
     public void Finish()
     {
+        contact.Clear();
         aura.enabled = swing.enabled = wave.enabled = false;
         foreach (var mote in motes) mote.enabled = false;
         Lift = Lead = 0f;

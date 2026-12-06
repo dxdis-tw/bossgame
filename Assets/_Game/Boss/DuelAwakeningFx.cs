@@ -92,10 +92,10 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
 
     public void NoticeSword() => noticedAt = Time.time;
 
-    public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction)
+    public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction, PlayerHealth target, float arenaEdge)
     {
         moon = gameObject.AddComponent<DuelMoonlight>();
-        moon.Begin(sword, actor, direction);
+        moon.Begin(sword, actor, direction, target, arenaEdge);
         return moon;
     }
 
@@ -207,8 +207,8 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         Vector3 target = floor + Vector3.up * (height * 1.04f);
         if (moon)
         {
-            size = Mathf.Lerp(size, Mathf.Min(originalSize, Mathf.Max(originalSize*.34f, height*2.05f)), moon.Lift);
-            target.y += height*.98f*moon.Lift;
+            size = Mathf.Lerp(size, Mathf.Min(originalSize, Mathf.Max(originalSize*.34f, height*2.56f)), moon.Lift);
+            target.y += height*1.18f*moon.Lift;
         }
         // Leave room in front of the gaze, then follow the body as it springs to the hilt.
         focusX = Mathf.Lerp(focusX, Mathf.Lerp(transform.position.x, floor.x, .2f),
@@ -221,6 +221,12 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         pos.z = cameraStart.z;
         if (after > 0 && after < .16f)
             pos.y += .044f * Mathf.Sin(after * 67) * (1 - Ease(after / .16f)) * (shake == null ? 0 : shake.intensity);
+        if (moon)
+        {
+            // Restore the normal battle framing before the counter window opens, including at arena edges.
+            size = Mathf.Lerp(size, originalSize, moon.BattleView);
+            pos = Vector3.Lerp(pos, cameraStart, moon.BattleView);
+        }
         shot.orthographicSize = size;
         shot.transform.position = pos;
     }

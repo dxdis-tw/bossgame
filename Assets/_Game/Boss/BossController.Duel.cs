@@ -144,8 +144,7 @@ public partial class BossController
         while (true)
         {
             int frame = Mathf.Min((int)((Time.time - drawStart) * DuelSwordRig.MotionFps), DuelSwordRig.DrawFrames - 1);
-            float reach = duel.ShowDraw(frame, dir);
-            SetPosition(new Vector2(ClampX(duel.plantedGrip.x - reach), groundY));
+            duel.ShowDraw(frame, dir);
             if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || frame == DuelSwordRig.DrawFrames - 1))
             {
                 duel.ClearStone();
@@ -172,7 +171,9 @@ public partial class BossController
     IEnumerator MoonSalute(float dir)
     {
         if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
-        var moon = awakening.BeginMoon(duel, spriteRenderer, dir);
+        var moon = awakening.BeginMoon(duel, spriteRenderer, dir,
+            player ? player.GetComponent<PlayerHealth>() : null, dir > 0 ? maxX : minX);
+        bool warned = false;
         float start = Time.time;
         int previousFrame = -1;
         while (true)
@@ -180,10 +181,16 @@ public partial class BossController
             float seconds = Time.time - start;
             int frame = Mathf.Min((int)(seconds * DuelSwordRig.MotionFps), DuelSwordRig.SaluteFrames - 1);
             if (frame != previousFrame) duel.ShowSalute(frame, dir);
+            if (!warned && frame >= DuelSwordRig.StrikeFrame - 8)
+            {
+                warned = true;
+                Vector3 hand = duel.Hand - transform.position;
+                StartCoroutine(HandFlash(new Vector2(dir * hand.x, hand.y), true));
+            }
             moon.Sample(seconds);
             previousFrame = frame;
             yield return null;
-            if (frame == DuelSwordRig.SaluteFrames - 1 && Time.time - start >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
+            if (frame == DuelSwordRig.SaluteFrames - 1 && moon.Settled && Time.time - start >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
         }
         moon.Finish();
     }
@@ -198,7 +205,6 @@ public partial class BossController
         float height = 1.90f * Mathf.Abs(spriteRenderer.transform.lossyScale.y);
         var interpolation = body ? body.interpolation : RigidbodyInterpolation2D.None;
         if (body) body.interpolation = RigidbodyInterpolation2D.None;
-        duel.SetBlinkMaterial(blinkFx.Silhouette, false);
         blinkFx.Mark(from, floor, dir, height, false);
         float start = Time.time;
         while (Time.time - start < .105f)
@@ -222,7 +228,6 @@ public partial class BossController
             blinkFx.Fold(to, floor, dir, height, 1 - Mathf.SmoothStep(0, 1, (Time.time - start) / .105f));
             yield return null;
         }
-        duel.SetBlinkMaterial(null, false);
         blinkFx.Clear();
         if (body) body.interpolation = interpolation;
     }

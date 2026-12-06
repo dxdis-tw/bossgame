@@ -31,12 +31,13 @@ internal sealed partial class DuelSwordRig
         return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(keys[key], keys[key+1], frame));
     }
 
-    public float ShowDraw(int frame, float sign)
+    public void ShowDraw(int frame, float sign)
     {
         float t = Segment(frame, drawKeys, out int key);
         Vector2 wrist = Vector2.Lerp(Grips[(int)drawPoses[key]], Grips[(int)drawPoses[key+1]], t);
+        // The painted arm reaches for the fixed socket while both boots remain planted.
+        wrist.x = Mathf.Lerp(Grips[(int)Pose.Reach].x, wrist.x, Mathf.SmoothStep(0, 1, (frame - 43f) / 4f));
         ShowTracked(drawMotion.Frame(frame), wrist, sign, key == drawKeys.Length-2 ? 83f*t : 0f);
-        return Hand.x - root.position.x;
     }
 
     public void ShowSalute(int frame, float sign)
