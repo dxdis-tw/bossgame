@@ -16,6 +16,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     Material stageMaterial;
     float ignition;
     DuelSwordRig rig;
+    DuelMoonlight moon;
     Camera shot;
     CameraShake shake;
     Vector3 floor, cameraStart;
@@ -89,6 +90,13 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     }
 
     public void NoticeSword() => noticedAt = Time.time;
+
+    public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction, float ground)
+    {
+        moon = gameObject.AddComponent<DuelMoonlight>();
+        moon.Begin(sword, actor, direction, ground);
+        return moon;
+    }
 
     public void Grip()
     {
@@ -196,10 +204,15 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         float framing = Mathf.Lerp(closeSize, drawSize, Ease(after / .42f));
         float size = Mathf.Lerp(originalSize, Mathf.Min(originalSize, framing), mix);
         Vector3 target = floor + Vector3.up * (height * 1.04f);
+        if (moon)
+        {
+            size = Mathf.Lerp(size, Mathf.Min(originalSize, Mathf.Max(originalSize*.34f, height*2.05f)), moon.Lift);
+            target.y += height*.98f*moon.Lift;
+        }
         // Leave room in front of the gaze, then follow the body as it springs to the hilt.
         focusX = Mathf.Lerp(focusX, Mathf.Lerp(transform.position.x, floor.x, .2f),
             1f - Mathf.Exp(-7f * Time.deltaTime));
-        target.x = focusX;
+        target.x = focusX + (moon ? height*moon.Lead : 0f);
         float margin = originalSize - size;
         Vector3 pos = Vector3.Lerp(cameraStart, target, mix);
         pos.x = Mathf.Clamp(pos.x, cameraStart.x - margin * shot.aspect, cameraStart.x + margin * shot.aspect);
@@ -233,7 +246,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             shot.transform.position = cameraStart;
             shot.orthographicSize = originalSize;
         }
-        if (rig != null) rig.SteelReflection(0, 0);
+        if (rig != null) { rig.SteelReflection(0, 0); rig.Moonlight(0f); }
         if (shake != null) shake.enabled = true;
         Current = Beat.Dormant;
     }

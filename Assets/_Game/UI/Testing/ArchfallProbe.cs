@@ -40,7 +40,7 @@ internal sealed class ArchfallProbe : MonoBehaviour
         var player=flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
         var cam=Camera.main;
         var feedback=flow.GetComponent<HitFeedback>();if(feedback){feedback.hitStop=false;feedback.rumble=false;}
-        float deadline=Time.time+15f;
+        float deadline=Time.time+27f;
         while(!boss.HoldingPhaseTwoGuard && Time.time<deadline)yield return null;
         Check(boss.HoldingPhaseTwoGuard,"approved opening finishes in armed guard");
         var keyboard=InputSystem.AddDevice<Keyboard>("ArchfallTestKeyboard");

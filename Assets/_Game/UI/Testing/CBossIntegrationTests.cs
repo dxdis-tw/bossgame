@@ -83,7 +83,7 @@ public static class CBossIntegrationTests
         Check(hud.EncounterAnnouncementText == "PHASE II", "C phase event reaches the HUD announcement");
         GameEvents.BossPhaseChanged -= onPhase;
         ClearBullets();
-        float deadline = Time.unscaledTime + 17f;
+        float deadline = Time.unscaledTime + 27f;
         while (!boss.HoldingPhaseTwoGuard && Time.unscaledTime < deadline)
         {
             if (health.CurrentHealth < health.maxHealth) health.Heal(health.maxHealth);

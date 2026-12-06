@@ -71,7 +71,13 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         yield return null;yield return null;
         var blade=GameObject.Find("Oath blade").GetComponent<SpriteRenderer>();
         var duelist=boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
-        var recovery=new List<string>();
+        var recovery=new HashSet<Sprite>();
+        var draw=new HashSet<Sprite>();
+        var salute=new HashSet<Sprite>();
+        bool highBeforeCut=false, moonPassed=false, waveTravelled=false;
+        int waves=0;
+        float lastWaveX=0;
+        SpriteRenderer crown=null, crescent=null;
         Vector3 planted=blade.transform.position;float startX=boss.transform.position.x;
         Check(!boss.DuelSwordDrawn && blade.enabled && GameEvents.BossPhase==1,"blade visible and planted in phase one");
         var ft=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32);
@@ -93,7 +99,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         bool glowAfterDraw=true;
         SpriteRenderer castingLight=null;
         bool restored=false, releaseSeen=false;
-        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks,rift,armed,guard"};
+        var times=new List<string>{"frame,phase,equipped,bossX,bossY,playerX,plantX,line,hp,intro,size,tip,palm,thunder,sparks,rift,armed,guard,recovery,draw,salute,moonlight,moonwave"};
         Action<int> phase=n=>{if(n==2)phaseEvents++;};
         GameEvents.BossPhaseChanged+=phase;
         var endFrame=new WaitForEndOfFrame();
@@ -101,15 +107,23 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         using(var frames=File.Create(Path.Combine(dir,"arena.rgb")))
         using(var sound=new BinaryWriter(File.Create(Path.Combine(dir,"game.f32"))))
         {
-            while(count<750)
+            while(count<1250)
             {
                 yield return endFrame;
-                if(duelist.enabled && !duelist.forceRenderingOff && duelist.sprite &&
-                    duelist.sprite.texture.name=="BossAwakening" && !boss.DuelSwordDrawn)
+                if(duelist.enabled && !duelist.forceRenderingOff && duelist.sprite)
                 {
-                    string pose=duelist.sprite.name;
-                    if(recovery.Count==0 || recovery[recovery.Count-1]!=pose) recovery.Add(pose);
+                    var sprite=duelist.sprite;
+                    if(sprite.texture.name=="AwakeningMotion" && !boss.DuelSwordDrawn) recovery.Add(sprite);
+                    if(sprite.texture.name=="SwordDrawMotion" && boss.DuelSwordDrawn) draw.Add(sprite);
+                    if(sprite.texture.name=="MoonSaluteMotion" && boss.DuelBladeAtHand) salute.Add(sprite);
                 }
+                if(!crown) crown=GameObject.Find("Moon at sword tip")?.GetComponent<SpriteRenderer>();
+                if(!crescent) crescent=GameObject.Find("Moonlight great slash")?.GetComponent<SpriteRenderer>();
+                bool lit=crown && crown.enabled, wave=crescent && crescent.enabled;
+                if(lit && !wave && waves==0 && boss.DuelTipClearance>2.65f) highBeforeCut=true;
+                if(wave && !moonPassed){waves++;lastWaveX=crescent.transform.position.x;}
+                if(wave && Mathf.Abs(crescent.transform.position.x-lastWaveX)>1f) waveTravelled=true;
+                moonPassed=wave;
                 if(GameEvents.BossPhase==1 && FindObjectsByType<BossBullet>(FindObjectsSortMode.None).Length>=3)fan=true;
                 if(!boss.DuelSwordDrawn) {
                     staticBlade&=Vector3.Distance(blade.transform.position,planted)<.015f;
@@ -156,7 +170,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
                 }
                 var bv=cam.WorldToViewportPoint(boss.transform.position);var pv=cam.WorldToViewportPoint(hp.transform.position);
                 var sv=cam.WorldToViewportPoint(planted);
-                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks},{(int)rift},{(boss.DuelBladeAtHand?1:0)},{(boss.HoldingPhaseTwoGuard?1:0)}"));
+                times.Add(FormattableString.Invariant($"{count},{GameEvents.BossPhase},{(boss.DuelSwordDrawn?1:0)},{bv.x:F4},{bv.y:F4},{pv.x:F4},{sv.x:F4},{(scar?2:tell?1:0)},{hp.CurrentHealth:F1},{(int)beat},{cam.orthographicSize:F3},{boss.DuelTipClearance:F3},{(palmLit?1:0)},{cut},{boss.ThunderSparks},{(int)rift},{(boss.DuelBladeAtHand?1:0)},{(boss.HoldingPhaseTwoGuard?1:0)},{recovery.Count},{draw.Count},{salute.Count},{(lit?1:0)},{(wave?1:0)}"));
                 RenderPipeline.SubmitRenderRequest(cam,new UniversalRenderPipeline.SingleCameraRequest{destination=ft});
                 var prev=RenderTexture.active;RenderTexture.active=ft;tex.ReadPixels(new Rect(0,0,960,540),0,0,false);RenderTexture.active=prev;
                 var data=tex.GetRawTextureData();frames.Write(data,0,data.Length);
@@ -171,8 +185,9 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         File.WriteAllLines(Path.Combine(dir,"frames.csv"),times);
         File.WriteAllText(Path.Combine(dir,"audio.txt"),AudioSettings.outputSampleRate+" "+channels);
         GameEvents.BossPhaseChanged-=phase;
-        Check(recovery.SequenceEqual(new[]{"01_Stir","02_Look","03_PushUp","04_Kneel","05_Reach","06_Spring"}),
-            "all six unarmed recovery poses precede the sword pickup");
+        Check(recovery.Count==DuelSwordRig.RecoveryFrames && draw.Count==DuelSwordRig.DrawFrames &&
+            salute.Count==DuelSwordRig.SaluteFrames, $"visible drawings: recovery {recovery.Count}, draw {draw.Count}, salute {salute.Count}");
+        Check(highBeforeCut && waveTravelled && waves==1, "raised tip gathers light before the single crescent crosses the arena");
         Check(introBeats==31 && minSize < originalSize*.85f,"all four intro beats play and camera closes in");
         Check(releaseSeen && releaseClearance>.015f,"stone breaks when the sword tip first clears the floor");
         Check(litPalmFrames>4 && glowAfterDraw,"the spell lights the open palm after pickup");
@@ -267,7 +282,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         flow.SelectWeapon(rack.weaponPrefabs.First(x=>x && x.name.Contains("Uchigatana")));
         flow.BeginBattle();
         boss=flow.ActiveBoss.GetComponent<BossController>();
-        float deadline=Time.time+8f; // Includes the first-phase attack, collapse and six unarmed poses.
+        float deadline=Time.time+13f; // First-phase attack, collapse and recovery before the grip.
         while(boss.IntroBeat!=DuelAwakeningFx.Beat.Grip && Time.time<deadline) yield return null;
         bool atGrip=boss.IntroBeat==DuelAwakeningFx.Beat.Grip;
         flow.TogglePause();
@@ -281,10 +296,23 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         flow.TogglePause(); yield return null;
         Check(flow.State==GameFlowState.Battle && boss.IntroBeat!=DuelAwakeningFx.Beat.Dormant,
             "resuming keeps the draw at its captured beat");
+        deadline=Time.time+7f;
+        SpriteRenderer tipLight=null;
+        while ((!tipLight || !tipLight.enabled) && Time.time<deadline)
+        {
+            tipLight=GameObject.Find("Moon at sword tip")?.GetComponent<SpriteRenderer>();
+            yield return null;
+        }
         flow.TogglePause();
+        yield return null;
+        var tipPosition=tipLight ? tipLight.transform.position : Vector3.zero;
+        pausedSize=cam.orthographicSize;
+        for(int i=0;i<8;i++) yield return null;
+        Check(tipLight && tipLight.enabled && tipLight.transform.position==tipPosition &&
+            Mathf.Approximately(cam.orthographicSize,pausedSize),"moonlight and framing hold through a paused salute");
         flow.ReturnToTitle(); yield return null; yield return null;
-        Check(!GameObject.Find("Sword awakening") && cam.GetComponent<CameraShake>().enabled
-            && Mathf.Abs(originalSize-cam.orthographicSize)<.02f, "leaving mid-draw restores the combat camera and clears the effects");
+        Check(!GameObject.Find("Moonlight great slash") && !GameObject.Find("Sword awakening") && cam.GetComponent<CameraShake>().enabled
+            && Mathf.Abs(originalSize-cam.orthographicSize)<.02f, "leaving mid-salute restores the combat camera and clears moonlight");
         File.AppendAllText(Path.Combine(dir,"checks.txt"),failed?"FAILED":"ALL PASS");
         Application.Quit(failed?1:0);
     }

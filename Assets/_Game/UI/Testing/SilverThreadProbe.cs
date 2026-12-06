@@ -46,7 +46,7 @@ internal sealed class SilverThreadProbe : MonoBehaviour
         var boss=flow.ActiveBoss.GetComponent<BossController>();
         var player=flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
         var bounds=player.GetComponent<Collider2D>();
-        float deadline=Time.time+18;
+        float deadline=Time.time+27;
         while(!boss.HoldingPhaseTwoGuard && Time.time<deadline) yield return null;
         Check(boss.HoldingPhaseTwoGuard,"opening ends with the sword equipped");
         var keyboard=InputSystem.AddDevice<Keyboard>();

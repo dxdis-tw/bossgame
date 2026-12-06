@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Artwork is anchored to the boots; the blade pivots about the grip in every pose.
-internal sealed class DuelSwordRig
+internal sealed partial class DuelSwordRig
 {
     public enum Pose { StepA, Pass, StepB, Reach, Guard, Lunge, Cast, Snap, PullA, PullB, PullC, DriveA, DriveB, Call, Close,
         // 12-03 A：舊招（突進斬、近身快斬、後跳、跳砍）的姿勢，在第二張圖 DuelMeleePoses（每格 384×256，見 BossController.Melee.cs）
@@ -18,7 +18,7 @@ internal sealed class DuelSwordRig
         new Vector2(.15f,.56f), new Vector2(.25f,.92f), new Vector2(.37f,1.31f), new Vector2(-.40f,1.66f),
         new Vector2(.15f,.63f), new Vector2(.25f,.21f), new Vector2(.20f,.48f), new Vector2(-.10f,.80f)
     };
-    static Sprite[] poses, palms, awakeningPoses;
+    static Sprite[] poses, palms;
     static Sprite sword, reflection;
     static readonly Sprite[] castingPalms = new Sprite[3];
     // Centers of the spell hand, measured from the top-left of each 256 px pose.
@@ -38,8 +38,9 @@ internal sealed class DuelSwordRig
     public bool InHand { get; private set; }
     Pose pose;
     float facing = 1, relativeAngle;
-    Vector3 baseBladeScale, nativeHand;
-    bool followingReaction, freeOfStone;
+    Vector3 baseBladeScale;
+    Vector3? trackedHand;
+    bool freeOfStone;
     // Hand centers in the uncropped native frames, in pixels from the upper-left.
     static readonly Vector2[] fallGrip = {
         new Vector2(148,136), new Vector2(148,143), new Vector2(151,153), new Vector2(154,158),
@@ -50,7 +51,7 @@ internal sealed class DuelSwordRig
     };
     public bool BladeAtHand => InHand && blade.enabled && Vector3.Distance(blade.transform.position, Hand)<.025f;
     public Vector3 BladeBase => blade.transform.position;
-    public Vector3 Hand => followingReaction ? nativeHand : root.TransformPoint(new Vector3(Grips[(int)pose].x * facing, Grips[(int)pose].y, 0f));
+    public Vector3 Hand => root.TransformPoint(trackedHand ?? new Vector3(Grips[(int)pose].x * facing, Grips[(int)pose].y, 0f));
     // The last opaque pixel of OathBlade is (94, 434) in the source image.
     public Vector3 Tip => blade.transform.TransformPoint(new Vector3(-31f / 221f, -320f / 221f, 0));
     public Vector3 CastingHand => root.TransformPoint(new Vector3(.65f * facing,1.26f,0));
@@ -93,8 +94,9 @@ internal sealed class DuelSwordRig
     static void Load()
     {
         if (sword != null) return;
-        awakeningPoses = Resources.LoadAll<Sprite>("DuelTrial/BossAwakening");
-        System.Array.Sort(awakeningPoses, (a, b) => string.CompareOrdinal(a.name, b.name));
+        recoveryMotion = new MotionStrip("AwakeningMotion", RecoveryFrames);
+        drawMotion = new MotionStrip("SwordDrawMotion", DrawFrames);
+        saluteMotion = new MotionStrip("MoonSaluteMotion", SaluteFrames);
         var sheet=Resources.Load<Texture2D>("DuelTrial/DuelPoses");
         var steel=Resources.Load<Texture2D>("DuelTrial/OathBlade");
         sword=Sprite.Create(steel,new Rect(0,0,256,512),new Vector2(125f/256f,397f/512f),221f,0,SpriteMeshType.FullRect);
@@ -185,13 +187,13 @@ internal sealed class DuelSwordRig
         original.forceRenderingOff = true;
         actor.enabled = true;
         actor.flipX = sign < 0f;
-        actor.sprite = awakeningPoses[frame];
+        actor.sprite = recoveryMotion.Frame(frame);
         glove.enabled = false;
     }
 
     public void Show(Pose next,float sign,float angle)
     {
-        followingReaction=false;
+        trackedHand=null;
         facing=sign;pose=next;relativeAngle=angle*sign;
         blade.sortingOrder=original.sortingOrder+1;
         original.forceRenderingOff=true;
@@ -266,7 +268,7 @@ internal sealed class DuelSwordRig
 
     public void TurnTo(float sign)
     {
-        if (InHand && !followingReaction && sign!=facing) Held(pose,sign,relativeAngle);
+        if (InHand && !trackedHand.HasValue && sign!=facing) Held(pose,sign,relativeAngle);
     }
 
     public void FollowReaction(bool dying,float sign)
@@ -279,15 +281,14 @@ internal sealed class DuelSwordRig
         var pixel=grips[frame];
         float x=(pixel.x-sprite.pivot.x)/sprite.pixelsPerUnit;
         float y=(sprite.rect.height-pixel.y-sprite.pivot.y)/sprite.pixelsPerUnit;
-        nativeHand=original.transform.TransformPoint(new Vector3(x*sign,y));
+        trackedHand=root.InverseTransformPoint(original.transform.TransformPoint(new Vector3(x*sign,y)));
         original.forceRenderingOff=false;
         original.flipX=sign<0;
         actor.enabled=glove.enabled=false;
-        followingReaction=true;
         facing=sign;
         blade.sortingOrder=original.sortingOrder-1;
         float angle=dying ? Mathf.Lerp(77f,96f,frame/7f) : 96f+frame*5f;
-        PlaceBlade(nativeHand,sign*angle,sign);
+        PlaceBlade(Hand,sign*angle,sign);
     }
 
     // ───── 12-03 A：二階段的舊招（突進斬、近身快斬、跳砍、後跳）用的小工具 ─────

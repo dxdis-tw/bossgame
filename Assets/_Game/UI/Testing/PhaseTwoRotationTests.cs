@@ -77,7 +77,7 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         float max = GameEvents.BossHealth.Maximum;
         boss.TakeDamage(new DamageInfo(max*.5f, health.gameObject));
         bool outward = false, returning = false, guard = false;
-        deadline = Time.time + 17;
+        deadline = Time.time + 27;
         while (!guard && Time.time < deadline)
         {
             if (health.CurrentHealth < health.maxHealth) health.Heal(health.maxHealth);

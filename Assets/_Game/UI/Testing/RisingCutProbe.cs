@@ -49,7 +49,7 @@ internal sealed class RisingCutProbe : MonoBehaviour
         var camera = Camera.main;
         var feedback = flow.GetComponent<HitFeedback>();
         if (feedback) feedback.rumble = false;
-        float deadline = Time.time + 16;
+        float deadline = Time.time + 27;
         while (!boss.HoldingPhaseTwoGuard && Time.time < deadline) yield return null;
         Check(boss.HoldingPhaseTwoGuard, "approved opener reaches armed guard");
         var mouse = InputSystem.AddDevice<Mouse>();

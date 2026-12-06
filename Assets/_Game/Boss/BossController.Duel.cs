@@ -97,9 +97,6 @@ public partial class BossController
         else duel.Held(Pose.Guard,facing,71f);
     }
 
-    // Stir, look, push up, kneel, reach, spring. Hold the gaze; release the last beat quickly.
-    static readonly float[] AwakeningHolds = { .44f, .64f, .38f, .64f, .42f, .16f };
-
     IEnumerator Phase2TransitionRoutine()
     {
         GameEvents.RaiseBossPhaseChanged(2);
@@ -122,11 +119,18 @@ public partial class BossController
         spriteRenderer.flipX = dir < 0f;
         // PlayState has already started the eight-frame collapse without triggering defeat.
         yield return new WaitForSeconds(.78f);
-        for (int i = 0; i < AwakeningHolds.Length; i++)
+        if (!duel.RecoveryLoad.isDone) yield return duel.RecoveryLoad;
+        bool noticed = false;
+        float recoveryStart = Time.time;
+        int lastFrame = -1;
+        while (true)
         {
-            duel.ShowAwakening(i, dir);
-            if (i == 1) awakening.NoticeSword();
-            yield return new WaitForSeconds(AwakeningHolds[i]);
+            int frame = Mathf.Min((int)((Time.time - recoveryStart) * DuelSwordRig.MotionFps), DuelSwordRig.RecoveryFrames - 1);
+            if (frame != lastFrame) duel.ShowAwakening(frame, dir);
+            if (!noticed && frame >= DuelSwordRig.NoticeFrame) { awakening.NoticeSword(); noticed = true; }
+            lastFrame = frame;
+            yield return null;
+            if (frame == DuelSwordRig.RecoveryFrames - 1 && Time.time - recoveryStart >= DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps) break;
         }
         // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
         yield return BlinkToSword(from, to, floorY, dir);
@@ -135,28 +139,23 @@ public partial class BossController
         yield return new WaitForSeconds(.35f);
         duel.Equip();
         duel.Ring(.78f);
-        // 12-03 A（使用者）：慢慢拔起來。劍保持直的往上拉，身體跟著挪，讓拳頭一直在劍的正上方
-        Pose[] pull = { Pose.Reach, Pose.PullA, Pose.PullB, Pose.PullC };
-        float elapsed = 0f;
-        while (elapsed < SwordPullTime)
+        if (!duel.DrawLoad.isDone) yield return duel.DrawLoad;
+        float drawStart = Time.time;
+        while (true)
         {
-            HoldHilt(pull[Mathf.Min(pull.Length - 1, Mathf.FloorToInt(elapsed / SwordPullTime * pull.Length))], dir);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-        // 最後一甩把劍拔出來：劍尖離開地面那一刻放出（灰塵、碎石、聲音）
-        float[] swing = { 22f, 45f, 66f, 83f };
-        for (int i = 0; i < swing.Length; i++)
-        {
-            duel.Show(i < 2 ? Pose.PullC : Pose.Guard, dir, dir * swing[i]);
-            if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || i == swing.Length - 1))
+            int frame = Mathf.Min((int)((Time.time - drawStart) * DuelSwordRig.MotionFps), DuelSwordRig.DrawFrames - 1);
+            float reach = duel.ShowDraw(frame, dir);
+            SetPosition(new Vector2(ClampX(duel.plantedGrip.x - reach), groundY));
+            if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || frame == DuelSwordRig.DrawFrames - 1))
             {
                 duel.ClearStone();
                 awakening.Release();
             }
-            yield return new WaitForSeconds(.07f);
+            yield return null;
+            if (frame == DuelSwordRig.DrawFrames - 1 && Time.time - drawStart >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
         }
         FacePlayer();
+        yield return MoonSalute(facing);
         duel.Held(Pose.Call, facing, 74f);
         yield return new WaitForSeconds(.12f);
         duel.Held(Pose.Cast, facing, 67f);
@@ -170,8 +169,24 @@ public partial class BossController
         StartAttack(BossState.DuelOpening);
     }
 
-    // 12-03 A：慢慢往上拔劍的秒數（握住劍柄之後、最後一甩之前）
-    const float SwordPullTime = 1.1f;
+    IEnumerator MoonSalute(float dir)
+    {
+        if (!duel.SaluteLoad.isDone) yield return duel.SaluteLoad;
+        var moon = awakening.BeginMoon(duel, spriteRenderer, dir, groundY - feetOffset);
+        float start = Time.time;
+        int previousFrame = -1;
+        while (true)
+        {
+            float seconds = Time.time - start;
+            int frame = Mathf.Min((int)(seconds * DuelSwordRig.MotionFps), DuelSwordRig.SaluteFrames - 1);
+            if (frame != previousFrame) duel.ShowSalute(frame, dir);
+            moon.Sample(seconds);
+            previousFrame = frame;
+            yield return null;
+            if (frame == DuelSwordRig.SaluteFrames - 1 && Time.time - start >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
+        }
+        moon.Finish();
+    }
 
     /// <summary>
     /// 12-03 A（使用者）：二階段轉場瞬移到劍旁邊，借上挑斬的瞬移特效（RisingBlinkEffect）。
@@ -210,14 +225,6 @@ public partial class BossController
         duel.SetBlinkMaterial(null, false);
         blinkFx.Clear();
         if (body) body.interpolation = interpolation;
-    }
-
-    /// <summary>拔劍時拳頭一直在劍的正上方：依姿勢的握點把身體左右挪一點，劍保持直的（12-03 A）。</summary>
-    void HoldHilt(Pose pose, float dir)
-    {
-        float reach = duel.HandFor(pose, dir).x - transform.position.x;
-        SetPosition(new Vector2(ClampX(duel.plantedGrip.x - reach), groundY));
-        duel.Show(pose, dir, 0f);
     }
 
     IEnumerator DuelSequence(bool opening)
