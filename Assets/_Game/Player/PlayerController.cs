@@ -56,8 +56,27 @@ public class PlayerController : MonoBehaviour
     /// <summary>是否站在地上</summary>
     public bool IsGrounded { get; private set; }
 
-    /// <summary>目前是否能移動（衝刺、硬直時會被關掉）</summary>
-    public bool CanMove { get; set; } = true;
+    /// <summary>目前是否能移動（衝刺、硬直時會被關掉）。過場動畫鎖住（CinematicLock）時一律是 false</summary>
+    public bool CanMove { get => canMove && !CinematicLock; set => canMove = value; }
+    bool canMove = true;
+
+    /// <summary>
+    /// 過場動畫鎖住操作（12-06 加：Boss 二階段轉場改成過場動畫，見 Boss/DuelCinematic.cs）。
+    /// 鎖住時 CanMove 一律是 false（移動、跳、衝刺、彈刀、B 的刀、弓都不能開始）、左右速度歸零、不讀左右輸入，按跳、按衝刺也不算。
+    /// 衝刺、彈刀這些照樣可以設 CanMove（記在 canMove），解鎖後就是它們最後設的值，不會互相打架。
+    /// 「誰鎖的誰解」：鎖住的元件被刪掉時自動解開（Unity 的 null 判斷），不會一直卡住
+    /// </summary>
+    public bool CinematicLock => cinematicLockOwner != null;
+    UnityEngine.Object cinematicLockOwner;
+
+    /// <summary>開始過場鎖（owner = 鎖住的元件）</summary>
+    public void LockForCinematic(UnityEngine.Object owner) => cinematicLockOwner = owner;
+
+    /// <summary>解開 owner 自己上的鎖（別的元件上的鎖不受影響）</summary>
+    public void UnlockCinematic(UnityEngine.Object owner)
+    {
+        if (cinematicLockOwner == owner) cinematicLockOwner = null;
+    }
 
     /// <summary>
     /// CanMove 是 false 時還能不能轉向。彈刀揮空的硬直中由 PlayerParry 打開：不能移動，但可以轉身面向敵人
@@ -129,12 +148,12 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        MoveInput = ReadMoveInput();
+        MoveInput = CinematicLock ? 0f : ReadMoveInput();  // 過場中當作沒按（跑步動畫才不會原地跑）
 
         IsGrounded = rb.IsTouching(groundFilter);
         coyoteTimer = IsGrounded ? coyoteTime : coyoteTimer - Time.deltaTime;
 
-        if (jumpAction.WasPressedThisFrame())
+        if (jumpAction.WasPressedThisFrame() && !CinematicLock)  // 過場中按的不算（解鎖後才不會自己跳起來）
             jumpBufferTimer = jumpBufferTime;
         else
             jumpBufferTimer -= Time.deltaTime;
@@ -215,6 +234,12 @@ public class PlayerController : MonoBehaviour
         if (gravityMultiplier != 1f)
             rb.linearVelocity += Vector2.up * (Physics2D.gravity.y * rb.gravityScale * (gravityMultiplier - 1f) * Time.fixedDeltaTime);
 
+        if (CinematicLock)
+        {
+            // 過場中停在原地：剛好在衝刺、跑步時被鎖住，速度不會一直滑下去（重力照常）
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            return;
+        }
         if (!CanMove) return;
         rb.linearVelocity = new Vector2(MoveInput * moveSpeed * SpeedMultiplier, rb.linearVelocity.y);
     }

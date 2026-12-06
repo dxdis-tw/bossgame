@@ -11,7 +11,8 @@ using UnityEngine;
 ///     → 插在上面跟著動、扣「插入傷害」→ detonateDelay 秒內裂開發光 → 爆炸
 ///   - 撞到牆、地（不是 Trigger 的碰撞框），或飛滿 maxFlightTime 秒 → 原地爆炸
 ///   - 爆炸：半徑內每個會受傷的東西扣一次「爆炸傷害」（不打玩家）、清掉範圍內的子彈、特效＋鏡頭震動＋聲音
-///   - 打到東西會發 GameEvents.RaisePlayerDamageDealt（跟一般的箭一樣）；大招自己的傷害不會再累積大招條（BowUltimate 會擋掉）
+///   - 打到東西會發 GameEvents.RaisePlayerDamageDealt（跟一般的箭一樣用 Arrow.DealDamage：打 Boss 時只算 Boss 真的少掉的血）；
+///     大招自己的傷害不會再累積大招條（BowUltimate 會擋掉）
 ///   - 在 Main 打到 Boss 時，D 的 HitFeedback 會自動加上頓幀、Boss 閃白、傷害數字、手把震動
 /// 子彈的判斷跟 Arrow.cs 一樣：可以彈（IParryable）、本身不會受傷；另外排除 Boss 身上的東西（Boss 的刀砍來源 BossSlashAttack）。
 /// </summary>
@@ -202,8 +203,7 @@ public class UltimateArrow : MonoBehaviour
 
         StopTrails();
 
-        target.TakeDamage(new DamageInfo(settings.impactDamage, gameObject, false));
-        GameEvents.RaisePlayerDamageDealt(settings.impactDamage);
+        Arrow.DealDamage(target, new DamageInfo(settings.impactDamage, gameObject, false));
 
         // 插進去的那一下：火花往回噴、一小圈光
         Vector3 tip = TipPosition();
@@ -300,8 +300,7 @@ public class UltimateArrow : MonoBehaviour
 
             var target = c.GetComponentInParent<IDamageable>();
             if (target == null || target is PlayerHealth || !done.Add(target)) continue;
-            target.TakeDamage(new DamageInfo(settings.explosionDamage, gameObject, false));
-            GameEvents.RaisePlayerDamageDealt(settings.explosionDamage);
+            Arrow.DealDamage(target, new DamageInfo(settings.explosionDamage, gameObject, false));
         }
     }
 

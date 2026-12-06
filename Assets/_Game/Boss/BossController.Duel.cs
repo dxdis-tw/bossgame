@@ -114,6 +114,7 @@ public partial class BossController
         fx.transform.SetParent(transform, false);
         awakening = fx.AddComponent<DuelAwakeningFx>();
         awakening.Begin(duel, spriteRenderer, contact, dir);
+        BeginTransitionCinematic(fx, floorY);  // 12-06 A：過場演出（黑邊、暗場、劍的月光、特寫），見 BossController.Cinematic.cs
         facing = dir;
         duel.ShowNative();
         spriteRenderer.flipX = dir < 0f;
@@ -124,12 +125,13 @@ public partial class BossController
         int lastFrame = -1;
         while (true)
         {
-            int frame = Mathf.Min((int)((Time.time - recoveryStart) * DuelSwordRig.MotionFps), DuelSwordRig.RecoveryFrames - 1);
+            // 12-06 A：AwakeningClock = 趴平時停一下，讓劍的月光照過來、放特寫（沒開過場演出時就是原本的時間）
+            int frame = Mathf.Min((int)(AwakeningClock(Time.time - recoveryStart) * DuelSwordRig.MotionFps), DuelSwordRig.RecoveryFrames - 1);
             if (frame != lastFrame) duel.ShowAwakening(frame, dir);
             if (!noticed && frame >= DuelSwordRig.NoticeFrame) { awakening.NoticeSword(); noticed = true; }
             lastFrame = frame;
             yield return null;
-            if (frame == DuelSwordRig.RecoveryFrames - 1 && Time.time - recoveryStart >= DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps) break;
+            if (frame == DuelSwordRig.RecoveryFrames - 1 && AwakeningClock(Time.time - recoveryStart) >= DuelSwordRig.RecoveryFrames / (float)DuelSwordRig.MotionFps) break;
         }
         // 12-03 A（使用者）：不走過去，瞬移到劍旁邊；出現時已經蹲下握住劍柄
         yield return BlinkToSword(from, to, floorY, dir);
@@ -179,7 +181,7 @@ public partial class BossController
         int previousFrame = -1;
         while (true)
         {
-            float seconds = Time.time - start;
+            float seconds = SaluteClock(Time.time - start);  // 12-06 A：劍舉到最高時停一下放特寫（沒開過場演出時就是原本的時間）
             int frame = Mathf.Min((int)(seconds * DuelSwordRig.MotionFps), DuelSwordRig.SaluteFrames - 1);
             if (frame != previousFrame) duel.ShowSalute(frame, dir);
             if (!warned && frame >= DuelSwordRig.StrikeFrame - 10)
@@ -191,7 +193,7 @@ public partial class BossController
             moon.Sample(seconds);
             previousFrame = frame;
             yield return null;
-            if (frame == DuelSwordRig.SaluteFrames - 1 && moon.Settled && Time.time - start >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
+            if (frame == DuelSwordRig.SaluteFrames - 1 && moon.Settled && SaluteClock(Time.time - start) >= DuelSwordRig.SaluteFrames / (float)DuelSwordRig.MotionFps) break;
         }
         moon.Finish();
     }

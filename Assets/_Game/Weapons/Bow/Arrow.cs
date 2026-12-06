@@ -4,7 +4,7 @@ using UnityEngine;
 /// 弓射出的箭（A 負責）。用程式直接生成，不需要 Prefab（寫法參考 Player/Testing/TestProjectile.cs）。
 ///   - 往左或右水平射出，受一點重力往下掉（gravity），箭頭跟著飛行方向轉；箭越慢掉得越明顯
 ///   - 打到會受傷的東西（IDamageable，例如 C 的 Boss）→ 扣血，並發出 GameEvents.RaisePlayerDamageDealt 累積大招
-///     （Boss 的 TakeDamage 不會自己發這個事件，所以由箭發）
+///     （Boss 的 TakeDamage 不會自己發這個事件，所以由箭發；打 Boss 時只算 Boss 真的少掉的血，見 DealDamage）
 ///   - 不會打到玩家自己；跟子彈（實作 IParryable、本身不會受傷的東西）、別的箭互相穿過
 ///   - 撞到地板、牆壁會插在上面，過一下再消失
 ///   - 可以加拖尾（AddTrail，12-01 加：箭太小不好看清楚飛去哪）
@@ -163,8 +163,7 @@ public class Arrow : MonoBehaviour
         if (target != null)
         {
             if (target is PlayerHealth) return;  // 保險：箭永遠不打玩家
-            target.TakeDamage(new DamageInfo(damage, gameObject, false));
-            GameEvents.RaisePlayerDamageDealt(damage);  // 給大招條累積
+            DealDamage(target, new DamageInfo(damage, gameObject, false));  // 扣血＋給大招條累積
             finished = true;
             LeaveTrailBehind();
             Destroy(gameObject);
@@ -173,6 +172,23 @@ public class Arrow : MonoBehaviour
 
         // 撞到地板、牆壁（不是 Trigger 的碰撞框）→ 插在上面
         if (!other.isTrigger) Stick();
+    }
+
+    /// <summary>
+    /// 扣血，並把「玩家對敵人造成的傷害」發給大招條（GameEvents.RaisePlayerDamageDealt）。Arrow、UltimateArrow 共用。
+    /// 12-06：打 Boss 或 Boss 身上的東西（例如 D 的月光波）時，只算 Boss 真的少掉的血。
+    ///   以前打到就照傷害算：Boss 在二階段轉場（約 16 秒）和死亡時打不到（TakeDamage 直接 return），
+    ///   轉場中一直射就能把大招條集滿；打碎月光波（Boss 的血沒少）也會累積。
+    /// 打不在 Boss 底下的東西（Test_A 的練習靶）照舊：傷害多少算多少。
+    /// </summary>
+    internal static void DealDamage(IDamageable target, DamageInfo info)
+    {
+        var part = target as Component;
+        bool onBoss = part != null && part.GetComponentInParent<BossController>() != null;
+        float bossBefore = GameEvents.BossHealth.Current;   // Boss 一出場就會寫入；真的扣血時才會變
+        target.TakeDamage(info);
+        float dealt = onBoss ? bossBefore - GameEvents.BossHealth.Current : info.amount;
+        if (!onBoss || dealt > 0f) GameEvents.RaisePlayerDamageDealt(dealt);   // 不在 Boss 底下：跟以前一樣照發
     }
 
     void Stick()

@@ -366,8 +366,14 @@ public sealed class UchigatanaComboAttack : MonoBehaviour
             if (collider.transform.IsChildOf(player.transform)) continue;
             var target = collider.GetComponentInParent<IDamageable>();
             if (target == null || target is PlayerHealth || !hitTargets.Add(target)) continue;
+            // 12-06 A 代改：打 Boss 或 Boss 身上的東西（例如 D 的月光波）時，大招條只算 Boss 真的少掉的血。
+            // Boss 在二階段轉場（約 16 秒）和死亡時打不到，以前照樣累積，轉場中一直砍就能把大招條集滿。
+            // 打不在 Boss 底下的東西（例如 UchigatanaComboValidation 的測試靶）照舊：傷害多少算多少。
+            bool onBoss = collider.GetComponentInParent<BossController>() != null;
+            float bossBefore = GameEvents.BossHealth.Current;
             target.TakeDamage(new DamageInfo(damage, player.gameObject));
-            GameEvents.RaisePlayerDamageDealt(damage);
+            float dealt = onBoss ? bossBefore - GameEvents.BossHealth.Current : damage;
+            if (!onBoss || dealt > 0f) GameEvents.RaisePlayerDamageDealt(dealt);   // 不在 Boss 底下：跟以前一樣照發
         }
     }
 

@@ -202,3 +202,45 @@ Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), n
      `& Assets\_Game\Boss\Tools~\preview_duel_blade.ps1 -Spec "格:x:y:角度;格:x:y:角度" -Out <scratchpad>\blade.png`
      上挑斬那種刀刃朝上的加 `-EdgeUp`；第一格固定放 D 的 Guard 當對照
   3. 改 `DuelSwordRig.Grips` 和 `BossController.Melee.cs` 的角度
+
+## 二階段轉場的特寫插畫 Cutin（2026-12-06，2 張，Codex 生）
+
+**為什麼要新圖**：使用者給了參考影片（YouTube `MPXPSX93sFY` 的 2:21～3:10，《血源詛咒》Ludwig 的二階段轉場），要「優化目前的二階段轉場，可以重畫，重畫用 Codex」。參考影片裡有兩個特寫鏡頭：倒地時睜開眼睛、舉劍到臉前。只借這個鏡頭語言，人物、劍都是我們自己的 Boss。演出程式是 `DuelCinematic.cs`（A 寫的），兩張圖在轉場時蓋滿黑邊中間那一條，各約 1.6 秒。
+
+**成品**：
+- `Resources/DuelTrial/CutinAwaken.png`：倒地、紅眼剛睜開、月光從右邊照過來。Boss 趴平後放
+- `Resources/DuelTrial/CutinOath.png`：舉劍敬禮，劍身發青綠色月光。劍舉到最高時放
+- 都是 1536×1024、不透明（PNG color type 2）
+- `.meta` 照 `MoonBladeAura.png.meta` 抄、換新 GUID：Default 貼圖、不壓縮、沒 mipmap、Clamp、不縮放成 2 的次方。程式用 `Resources.Load<Texture2D>` 讀、放在 RawImage 上
+- **只會露出中間那一條**：16:9 的畫面扣掉上下黑邊（各 11%），只看得到圖的 y 185～839（剛出現）到 203～821（推近到最後）。左右幾乎全露。換圖時重要的東西（眼睛、護手、劍身）要放在中間三分之二的高度
+- 換圖：同名 PNG 直接蓋掉（`.meta` 不動）。其他長寬比也可以，程式照圖的比例算裁切
+
+### 怎麼生（Codex）
+
+1. 參考圖 `C:\Users\NICK\Desktop\project\codex-art\ref_boss_and_sword.png`：左邊是 Boss 參考表（白底），右邊是放大的 `OathBlade.png`
+2. 提示詞存成檔案（`_prompt_cutin_awaken.txt`、`_prompt_cutin_oath.txt`），Claude 在 PowerShell 跑：
+   `& "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" exec --skip-git-repo-check -C <codex-art> -i <參考圖> -o <回覆存檔> (Get-Content -Raw -Encoding UTF8 <提示詞檔>)`
+3. 圖存在 `C:\Users\NICK\.codex\generated_images\<編號>\`，Claude 複製進 `Resources/DuelTrial/` 並改名
+4. **額度**：這次加了「只畫一次」，兩張各畫一次，共用掉使用者帳號 2 張
+
+倒地睜眼（`CutinAwaken.png`）：
+
+```
+$imagegen Image 1 shows the boss of my 2D side-scrolling game: on the left his sprite sheet, on the right his sword. Paint ONE cinematic close-up illustration of this same character, used as a full-screen cut-in during his phase-two awakening scene.
+Character (keep exactly the same design as image 1): dark hood with gold trim, messy white hair, dark cloth mask over the nose and mouth, red eyes, red scarf, dark cloak with gold embroidery, dark leather gloves. Same colours and the same painterly digital-painting look as the sprites, but drawn large and detailed, with semi-realistic proportions for the face (not chibi).
+Scene: he has collapsed and lies face down on a dark stone floor; his head is turned toward the viewer and we see it from very close, at floor level. The hood, the white hair strands and one eye fill the left half of the frame. That eye is just opening: the red iris catches a faint light and looks toward the right side of the frame. A cold teal-green moonlight comes in from the right edge of the frame (from his glowing sword, which is NOT visible in this shot): it rims the white hair, the edge of the hood and the scarf, and softly lights the stone floor. Everything else is deep, almost black shadow. A few tiny teal light motes drift in the air. Quiet, melancholic mood.
+Composition: landscape 1536x1024. The top sixth and the bottom sixth will be cropped by black letterbox bars in the game, so keep every important element inside the middle two-thirds of the height. No text, no letters, no logo, no signature, no border, no frame, no UI. Opaque image (not transparent).
+
+Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
+```
+
+舉劍敬禮（`CutinOath.png`）：
+
+```
+$imagegen Image 1 shows the boss of my 2D side-scrolling game: on the left his sprite sheet, on the right his sword (a long, slightly curved single-edged sabre with a gold crossguard with two small curved quillons, a red-wrapped grip and a red ribbon tied to the pommel). Paint ONE cinematic close-up illustration of this same character, used as a full-screen cut-in at the climax of his phase-two awakening.
+Character (keep exactly the same design as image 1): dark hood with gold trim, messy white hair, dark cloth mask over the nose and mouth, red eyes, red scarf, dark cloak with gold embroidery, dark leather gloves. Same colours and the same painterly digital-painting look as the sprites, but drawn large and detailed, with semi-realistic proportions for the face (not chibi).
+Scene: a sword salute. He stands upright and holds the sabre vertically right in front of his face with one gloved fist: the gold crossguard is at the height of his chin, the blade rises straight up past his face and out of the top of the frame, and his eye looks forward past the blade with calm resolve. The whole blade is awakening with a cold teal-green moonlight: a translucent, softly swirling glow surrounds the steel, brightest along the edge, and small teal light motes rise along it. This moonlight is the main light of the shot: it lights one side of his face, the white hair, the mask and the gold crossguard. The background is deep, almost black darkness. Place the face and the hilt slightly left of centre and the glowing blade just right of the face; the blade may run off the top edge.
+Composition: landscape 1536x1024. The top sixth and the bottom sixth will be cropped by black letterbox bars in the game, so keep every important element inside the middle two-thirds of the height. No text, no letters, no logo, no signature, no border, no frame, no UI. Opaque image (not transparent).
+
+Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
+```

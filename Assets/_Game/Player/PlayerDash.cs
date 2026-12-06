@@ -75,7 +75,8 @@ public class PlayerDash : MonoBehaviour
         invincibleTimer -= dt;
         if (controller.IsGrounded) airDashesLeft = maxAirDashes;
 
-        bool pressed = dashAction.WasPressedThisFrame() || gamepadDashAction.WasPressedThisFrame();
+        // 過場動畫中按的不算（解鎖後才不會自己衝出去）
+        bool pressed = !controller.CinematicLock && (dashAction.WasPressedThisFrame() || gamepadDashAction.WasPressedThisFrame());
         if (pressed)
         {
             if (IsDashing) dashQueued = true;   // 衝刺中按的：DashRoutine 衝完這一下會接著衝
@@ -118,8 +119,9 @@ public class PlayerDash : MonoBehaviour
 
             yield return new WaitForSeconds(dashDuration);
 
-            // 衝刺中又按了、沒有冷卻、元件沒被關掉（暫停、死亡）、空中還有次數 → 直接接下一下
-            chain = dashQueued && cooldown <= 0f && isActiveAndEnabled && HasDashLeft();
+            // 衝刺中又按了、沒有冷卻、元件沒被關掉（暫停、死亡）、空中還有次數、沒在過場動畫裡 → 直接接下一下
+            // （12-06：Boss 二階段轉場鎖住操作時，衝完這一下就停，不會一直連衝下去）
+            chain = dashQueued && cooldown <= 0f && isActiveAndEnabled && HasDashLeft() && !controller.CinematicLock;
         }
         while (chain);
 
