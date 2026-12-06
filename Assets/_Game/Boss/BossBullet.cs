@@ -47,6 +47,7 @@ public class BossBullet : MonoBehaviour, IParryable
     internal bool BelongsToBoss(BossController boss) => ownerBoss == boss;
 
     private SpriteRenderer glowRenderer;
+    private BossBulletMoonfire moonfire;  // 月光火球外觀（12-07 D）
 
     private static Sprite energySprite;
     private static Material sharedTrailMaterial;
@@ -202,6 +203,12 @@ public class BossBullet : MonoBehaviour, IParryable
             glowRenderer.sortingOrder = 13;
             glow.transform.localScale = Vector3.one * 1.8f;
         }
+
+        if (moonfire == null)
+            moonfire = GetComponent<BossBulletMoonfire>();
+
+        if (moonfire == null)
+            moonfire = gameObject.AddComponent<BossBulletMoonfire>();
     }
 
     // ========================================
@@ -255,6 +262,9 @@ public class BossBullet : MonoBehaviour, IParryable
 
             trail.time = 0.2f;
         }
+
+        // 月光火球外觀：蓋掉上面的圓點、光暈、拖尾（找不到圖時維持原本的樣子）
+        moonfire.Apply(sr, glowRenderer, trail, canBeParried, isParried);
     }
 
     // ========================================
@@ -418,6 +428,7 @@ public class BossBullet : MonoBehaviour, IParryable
                         14,
                         0.25f);
 
+                    moonfire.Break();
                     Destroy(gameObject);
                 }
             }
@@ -465,6 +476,7 @@ public class BossBullet : MonoBehaviour, IParryable
                 canBeParried ? 8 : 14,
                 0.25f);
 
+            moonfire.Break();
             Destroy(gameObject);
             return;
         }
@@ -479,6 +491,7 @@ public class BossBullet : MonoBehaviour, IParryable
                 5,
                 0.15f);
 
+            moonfire.Break();
             Destroy(gameObject);
         }
     }
