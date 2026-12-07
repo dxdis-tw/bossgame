@@ -24,10 +24,10 @@ public class BossBullet : MonoBehaviour, IParryable
     [SerializeField] private AudioClip parryClip;
 
     [SerializeField, Range(0f, 1f)]
-    private float fireVolume = 0.25f;
+    private float fireVolume = 0.5f;   // 12-07 D：火球音效改得更像火、更大聲（原本 0.25）
 
     [SerializeField, Range(0f, 1f)]
-    private float hitVolume = 0.55f;
+    private float hitVolume = 0.75f;   // 12-07 D：原本 0.55
 
     [SerializeField, Range(0f, 1f)]
     private float parryVolume = 0.5f;
