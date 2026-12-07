@@ -151,8 +151,7 @@ public partial class BossController
         float drawStart = Time.time;
         while (true)
         {
-            float source = DuelSwordRig.DrawSourceSeconds(Time.time - drawStart);
-            int frame = Mathf.Min((int)(source * DuelSwordRig.MotionFps), DuelSwordRig.DrawFrames - 1);
+            int frame = DuelSwordRig.DrawFrameAt(Time.time - drawStart);
             duel.ShowDraw(frame, dir);
             if (awakening.Current == DuelAwakeningFx.Beat.Grip && (DuelTipClearance > .015f || frame == DuelSwordRig.DrawFrames - 1))
             {
@@ -160,8 +159,7 @@ public partial class BossController
                 awakening.Release();
             }
             yield return null;
-            float shown = DuelSwordRig.DrawSourceSeconds(Time.time - drawStart);
-            if (frame == DuelSwordRig.DrawFrames - 1 && shown >= DuelSwordRig.DrawFrames / (float)DuelSwordRig.MotionFps) break;
+            if (frame == DuelSwordRig.DrawFrames - 1 && Time.time - drawStart >= DuelSwordRig.DrawDuration) break;
         }
         yield return MoonSalute();
         duel.Held(Pose.Call, facing, 74f);

@@ -8,9 +8,9 @@ internal sealed partial class DuelSwordRig
     internal const int DrawFrames = 66, SaluteFrames = 150, SalutePlayedFrames = 145;
     internal const int NoticeFrame = 34, SweepFrame = 98, StrikeFrame = 108;
     const float RecoveryPixelsPerUnit = 110f, TrackedPixelsPerUnit = 125f;
-    const int DrawPullFrames = 46;
-    const float DrawPullSpeed = 2.2f, DrawSpeed = 1.4f;
-    internal const float DrawDuration = (DrawPullFrames / DrawPullSpeed + (DrawFrames - DrawPullFrames) / DrawSpeed) / MotionFps;
+    const int DrawReleaseFrame = 53;
+    const float PullBeat = .075f, DrawSpeed = 1.4f;
+    internal const float DrawDuration = 3 * PullBeat + (DrawFrames - DrawReleaseFrame) / (DrawSpeed * MotionFps);
 
     // Let the lit blade breathe overhead, move it behind the shoulder, plant, then strike.
     const int HighFrame = 55, VerticalFrame = 80;
@@ -32,12 +32,15 @@ internal sealed partial class DuelSwordRig
         return Mathf.Clamp(Mathf.FloorToInt(cel), 0, SalutePlayedFrames - 1);
     }
 
-    /// <summary>拔劍：經過的真實秒數 → 原圖秒數。前 DrawPullFrames 格用 DrawPullSpeed，之後用 DrawSpeed。</summary>
-    internal static float DrawSourceSeconds(float elapsed)
+    // Draw the upward pull on the painted contact poses only. The omitted in-betweens
+    // bend the torso around the fixed hilt. The blade and fist use the same cel index.
+    internal static int DrawFrameAt(float elapsed)
     {
-        float pull = DrawPullFrames / (float)MotionFps, pullWall = pull / DrawPullSpeed;
-        if (elapsed <= pullWall) return elapsed * DrawPullSpeed;
-        return pull + (elapsed - pullWall) * DrawSpeed;
+        if (elapsed < PullBeat) return 0;
+        if (elapsed < 2 * PullBeat) return 14;
+        if (elapsed < 3 * PullBeat) return 46;
+        return Mathf.Min(DrawFrames - 1, DrawReleaseFrame +
+            Mathf.FloorToInt((elapsed - 3 * PullBeat) * DrawSpeed * MotionFps));
     }
     static MotionStrip recoveryMotion, drawMotion, saluteMotion;
     public ResourceRequest RecoveryLoad => recoveryMotion.Load;

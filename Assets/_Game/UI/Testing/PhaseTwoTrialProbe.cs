@@ -61,7 +61,7 @@ internal sealed class PhaseTwoTrialProbe : MonoBehaviour
         var seen=new HashSet<int>();
         for(int k=0;;k++)
         {
-            int f=Mathf.Min((int)(DuelSwordRig.DrawSourceSeconds(k/(float)fps)*DuelSwordRig.MotionFps),DuelSwordRig.DrawFrames-1);
+            int f=DuelSwordRig.DrawFrameAt(k/(float)fps);
             seen.Add(f);
             if(f==DuelSwordRig.DrawFrames-1) return seen.Count;
         }
