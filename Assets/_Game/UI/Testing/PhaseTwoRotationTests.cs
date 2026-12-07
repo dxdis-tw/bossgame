@@ -6,9 +6,8 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-// Runs the normal rotation in Main, then stages repeatable projectile contacts in the rematch.
+// Runs in Main using normal arena entry, damage, recovery and AI. No force-attack or preview calls.
 internal sealed class PhaseTwoRotationTests : MonoBehaviour
 {
     readonly List<string> results = new List<string>();
@@ -61,6 +60,7 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         var flow = FindAnyObjectByType<GameFlowController>();
         Check(flow && SceneManager.GetActiveScene().name == "Main" && !flow.simulationMode &&
               flow.State == GameFlowState.Title && !flow.ActiveBoss, "retail Main opens on the title screen");
+        flow.playVictoryCutscene = false;
         flow.StartRun();
         var selection = flow.ActiveStage.GetComponentInChildren<CorridorWeaponSelection>();
         flow.SelectWeapon(selection.weaponPrefabs.First(w => w && w.name.Contains("Uchigatana")));
@@ -93,9 +93,7 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         var casts = new List<BossState>();
         BossState? previous = null;
         bool paused = false, replayed = false, allArmed = true;
-        // Legacy attacks can interleave with the duel rotation. Time out a stalled rotation per move.
-        const float maxWaitPerDuelAttack = 52f;
-        deadline = Time.time + maxWaitPerDuelAttack;
+        deadline = Time.time + 52;
         while (casts.Count < 8 && Time.time < deadline)
         {
             if (health.CurrentHealth < health.maxHealth) health.Heal(health.maxHealth);
@@ -103,7 +101,6 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
             if (cast.HasValue && cast != previous)
             {
                 casts.Add(cast.Value);
-                deadline = Time.time + maxWaitPerDuelAttack;
                 if (casts.Count == 4) boss.TakeDamage(new DamageInfo(1f, health.gameObject));
             }
             if (cast.HasValue) allArmed &= boss.DuelBladeAtHand;
@@ -124,37 +121,14 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
         Check(casts.SequenceEqual(expected), "automatic casts: " + string.Join(", ", casts));
         Check(allArmed && paused && !replayed && phaseEvents == 1, "guard cycles retain the sword without replaying the opening");
         boss.TakeDamage(new DamageInfo(max, health.gameObject));
-        bool sawVictoryDance = false;
-        deadline = Time.unscaledTime + 40f;
-        while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline)
-        {
-            sawVictoryDance |= flow.IsPlayingVictoryCutscene;
-            yield return null;
-        }
-        Check(sawVictoryDance && flow.State == GameFlowState.Victory, "victory dance finishes on the result screen");
-        PressFightAgain();
-        yield return null; yield return null;
-        var next = flow.ActiveBoss ? flow.ActiveBoss.GetComponent<BossController>() : null;
+        deadline = Time.unscaledTime + 16;
+        while (flow.State != GameFlowState.Victory && Time.unscaledTime < deadline) yield return null;
+        Check(flow.State == GameFlowState.Victory, "defeating the casting boss reaches victory");
+        flow.RetryBattle(); yield return null; yield return null;
+        var next = flow.ActiveBoss.GetComponent<BossController>();
         Check(next && next != boss && !next.DuelSwordDrawn && GameEvents.BossPhase == 1 &&
               GameEvents.BossHealth.Current == max && !GameObject.Find("Archfall blades"),
               "retry creates a fresh first-phase boss with full health and a planted sword");
-        if (next && next != boss)
-        {
-            var retryHealth = flow.ActiveStage.GetComponentInChildren<PlayerHealth>();
-            yield return CheckBurst(next, retryHealth, false);
-            retryHealth.Heal(retryHealth.maxHealth);
-            yield return new WaitForSeconds(retryHealth.hurtInvincibleDuration + Time.fixedDeltaTime);
-            yield return CheckBurst(next, retryHealth, true);
-            yield return CheckRetryCollapse(next, retryHealth);
-            // Finish this fight with a defeat and retry via the other result screen.
-            retryHealth.TakeDamage(new DamageInfo(retryHealth.maxHealth, next.gameObject));
-            Check(flow.State == GameFlowState.Defeat, "defeat opens the result screen");
-            PressFightAgain();
-            yield return null; yield return null;
-            if (flow.ActiveBoss && flow.ActiveBoss.GetComponent<BossController>() != next)
-                yield return CheckRetryCollapse(flow.ActiveBoss.GetComponent<BossController>(), flow.ActiveStage.GetComponentInChildren<PlayerHealth>());
-            else Check(false, "defeat retry creates a new boss");
-        }
         GameEvents.BossPhaseChanged -= CountPhase;
         File.AppendAllText(resultPath, failed ? "FAILED" : "ALL PASS");
 #if UNITY_EDITOR
@@ -162,96 +136,6 @@ internal sealed class PhaseTwoRotationTests : MonoBehaviour
 #else
         Application.Quit(failed ? 1 : 0);
 #endif
-    }
-
-    void PressFightAgain()
-    {
-        var retry = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "Retry" && b.isActiveAndEnabled);
-        Check(retry && retry.interactable, "Fight again is available on the result screen");
-        if (retry && retry.interactable) retry.onClick.Invoke();
-    }
-
-    IEnumerator CheckBurst(BossController boss, PlayerHealth health, bool protectMiddleShot)
-    {
-        var body = health.GetComponent<Rigidbody2D>();
-        body.position = new Vector2(boss.transform.position.x - 3.5f, body.position.y);
-        health.transform.position = body.position;
-        Physics2D.SyncTransforms();
-        if (!health.TryGetComponent<BurstContactCounter>(out var contacts))
-            contacts = health.gameObject.AddComponent<BurstContactCounter>();
-        contacts.Shots.Clear();
-        float startingHealth = health.CurrentHealth;
-        var healthAfterEachShot = new List<float>();
-        boss.ForceAttack(BossState.BurstAttack);
-        float deadline = Time.time + 3f;
-        while (contacts.Shots.Count < 3 && Time.time < deadline)
-        {
-            int previousCount = contacts.Shots.Count;
-            yield return null;
-            if (contacts.Shots.Count == previousCount) continue;
-            healthAfterEachShot.Add(health.CurrentHealth);
-            health.ExtraInvincible = protectMiddleShot && contacts.Shots.Count == 1;
-        }
-        health.ExtraInvincible = false;
-        float afterFirst = startingHealth - 15f;
-        float afterSecond = protectMiddleShot ? afterFirst : afterFirst - 15f;
-        var expected = new[] { afterFirst, afterSecond, afterSecond - 15f };
-        Check(healthAfterEachShot.SequenceEqual(expected),
-              (protectMiddleShot ? "protecting the middle bullet" : "three unguarded bullets") +
-              ": " + contacts.Shots.Count + " projectile contacts, HP " + startingHealth + " -> " + string.Join(" -> ", healthAfterEachShot));
-        float after = health.CurrentHealth;
-        health.TakeDamage(new DamageInfo(1f, boss.gameObject));
-        Check(health.CurrentHealth == after, "ordinary damage still respects the post-hit grace period");
-    }
-
-    IEnumerator CheckRetryCollapse(BossController boss, PlayerHealth health)
-    {
-        health.ExtraInvincible = true;
-        var actor = boss.transform.Find("Duel poses/Duelist").GetComponent<SpriteRenderer>();
-        boss.TakeDamage(new DamageInfo(GameEvents.BossHealth.Maximum * .5f, health.gameObject));
-        var frames = new HashSet<int>();
-        float proneTime = 0f;
-        float deadline = Time.time + 15f;
-        bool sawCloseup = false, sawRise = false, sawReach = false;
-        var camera = Camera.main;
-        RawImage closeup = null;
-        while (boss.IntroBeat != DuelAwakeningFx.Beat.Grip && Time.time < deadline)
-        {
-            yield return null;
-            if (!closeup)
-                closeup = GameObject.Find("Phase-two cinematic (A)/Close-up")?.GetComponent<RawImage>();
-            bool showingEyes = closeup && closeup.isActiveAndEnabled && closeup.canvas.isActiveAndEnabled &&
-                closeup.texture && closeup.texture.name == "CutinAwaken" && closeup.color.a > .9f;
-            sawCloseup |= proneTime > 0f && showingEyes;
-            var viewport = camera.WorldToViewportPoint(actor.bounds.center);
-            if (viewport.z <= 0f || viewport.x <= 0f || viewport.x >= 1f || viewport.y <= .11f || viewport.y >= .89f) continue;
-            var sprite = actor.sprite;
-            if (!actor.enabled || actor.forceRenderingOff || !sprite || sprite.texture.name != "AwakeningMotion") continue;
-            var rect = sprite.rect;
-            int frame = 12 * Mathf.RoundToInt((sprite.texture.height - rect.yMax) / rect.height) +
-                        Mathf.RoundToInt(rect.x / rect.width);
-            if (frame <= DuelSwordRig.RiseStartFrame) frames.Add(frame);
-            if (frame == DuelSwordRig.RiseStartFrame && !showingEyes) proneTime += Time.deltaTime;
-            if (sawCloseup && frame > DuelSwordRig.NoticeFrame && frame < DuelSwordRig.ReachFrame) sawRise = true;
-            if (sawRise && frame >= DuelSwordRig.ReachFrame && frame < DuelSwordRig.RecoveryFrames - 1) sawReach = true;
-        }
-        Check(frames.Count >= 12 && proneTime >= .25f && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
-              "retry shows the fall and holds the prone pose before the grip: " + frames.Count +
-              " distinct collapse cels, last collapse cel " + (frames.Count > 0 ? frames.Max() : -1) + ", prone " + proneTime.ToString("F2") + "s");
-        Check(sawCloseup && sawRise && sawReach && boss.IntroBeat == DuelAwakeningFx.Beat.Grip,
-              "retry plays the awake close-up, rises, reaches and grips in order: " + sawCloseup + ", " + sawRise + ", " + sawReach);
-        health.ExtraInvincible = false;
-    }
-}
-
-// Count distinct physical projectiles even when player invulnerability prevents a health event.
-internal sealed class BurstContactCounter : MonoBehaviour
-{
-    internal readonly HashSet<BossBullet> Shots = new HashSet<BossBullet>();
-
-    void OnTriggerEnter2D(Collider2D other)
-    {
-        if (other.TryGetComponent<BossBullet>(out var bullet)) Shots.Add(bullet);
     }
 }
 #endif

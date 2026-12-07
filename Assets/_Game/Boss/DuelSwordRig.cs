@@ -185,9 +185,7 @@ internal sealed partial class DuelSwordRig
         original.forceRenderingOff = true;
         actor.enabled = true;
         actor.flipX = sign < 0f;
-        // Ease the recovery sheet's larger head scale into the exact draw cel at the hilt.
-        float settle = Mathf.InverseLerp(ReachFrame, RecoveryFrames - 1, frame);
-        actor.sprite = recoveryMotion.Frame(frame, Mathf.SmoothStep(RecoveryPixelsPerUnit, TrackedPixelsPerUnit, settle));
+        actor.sprite = recoveryMotion.Frame(frame);
         glove.enabled = false;
     }
 

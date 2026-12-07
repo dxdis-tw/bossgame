@@ -16,12 +16,12 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
     Material stageMaterial;
     float ignition;
     DuelSwordRig rig;
+    DuelMoonlight moon;
     Camera shot;
     CameraShake shake;
     Vector3 floor, cameraStart;
     float start, releaseAt, returnAt, originalSize, facing, height;
-    float noticedAt = float.PositiveInfinity, closeSize, shotDuration;
-    Vector3 closeCenter;
+    float noticedAt = float.PositiveInfinity, focusX;
     int layer, order;
     static float Ease(float t) => Mathf.SmoothStep(0, 1, Mathf.Clamp01(t));
 
@@ -47,7 +47,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         }
     }
 
-    public void Begin(DuelSwordRig sword, SpriteRenderer actor, Vector3 stonePoint, float direction, float duration)
+    public void Begin(DuelSwordRig sword, SpriteRenderer actor, Vector3 stonePoint, float direction)
     {
         rig = sword;
         floor = stonePoint;
@@ -70,17 +70,9 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             else shake = null;
             originalSize = shot.orthographicSize;
             cameraStart = shot.transform.position;
-            // Compose the closest shot once so teleporting the actor cannot yank the camera.
-            float originX = actor.transform.position.x;
-            float span = Mathf.Abs(stonePoint.x - originX) * .5f + height;
-            closeSize = Mathf.Min(originalSize, Mathf.Max(originalSize * .33f, height * 1.35f, span / shot.aspect));
-            float margin = originalSize - closeSize;
-            closeCenter = new Vector3(
-                Mathf.Clamp((originX + stonePoint.x) * .5f, cameraStart.x - margin * shot.aspect, cameraStart.x + margin * shot.aspect),
-                Mathf.Clamp(stonePoint.y + height * 1.12f, cameraStart.y - margin, cameraStart.y + margin), cameraStart.z);
         }
         start = Time.time;
-        shotDuration = duration;
+        focusX = transform.position.x;
         Current = Beat.Answer;
         LateUpdate();
     }
@@ -102,7 +94,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
 
     public DuelMoonlight BeginMoon(DuelSwordRig sword, SpriteRenderer actor, float direction, PlayerHealth target, float arenaEdge)
     {
-        var moon = gameObject.AddComponent<DuelMoonlight>();
+        moon = gameObject.AddComponent<DuelMoonlight>();
         moon.Begin(sword, actor, direction, target, arenaEdge);
         return moon;
     }
@@ -131,6 +123,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         float age = Time.time - start;
         bool freed = Current >= Beat.Release;
         float after = freed ? Time.time - releaseAt : 0;
+        float clear = Current == Beat.Return ? 1 - Ease((Time.time - returnAt) / Pullback) : 1;
 
         // Two short reflections on the steel itself: the planted sword, then the exposed edge.
         float sweep = freed ? after / .26f : (Time.time - noticedAt) / .48f;
@@ -141,7 +134,7 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
             ScatterSlate(after);
             LightCastingHand();
         }
-        FrameShot(age);
+        FrameShot(age, after, clear);
     }
 
     void Place(SpriteRenderer sr, Vector3 pos, Vector2 size, float angle)
@@ -203,13 +196,39 @@ internal sealed class DuelAwakeningFx : MonoBehaviour
         palm.SetPropertyBlock(properties);
     }
 
-    void FrameShot(float age)
+    void FrameShot(float age, float after, float clear)
     {
-        if (!shot || originalSize <= 0f) return;
-        const float approach = DuelSwordRig.RiseStartFrame / (float)DuelSwordRig.MotionFps;
-        float close = age < approach ? Ease(age / approach) : 1f - Ease(Mathf.InverseLerp(approach, shotDuration, age));
-        shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, close);
-        shot.transform.position = Vector3.Lerp(cameraStart, closeCenter, close);
+        if (shot == null || originalSize <= 0) return;
+        float mix = Ease(age / .95f) * clear;
+        float closeSize = Mathf.Max(originalSize * .30f, height * 1.12f);
+        float drawSize = Mathf.Max(originalSize * .55f, height * 1.85f);
+        float framing = Mathf.Lerp(closeSize, drawSize, Ease(after / .42f));
+        float size = Mathf.Lerp(originalSize, Mathf.Min(originalSize, framing), mix);
+        Vector3 target = floor + Vector3.up * (height * 1.04f);
+        if (moon)
+        {
+            size = Mathf.Lerp(size, Mathf.Min(originalSize, Mathf.Max(originalSize*.34f, height*2.56f)), moon.Lift);
+            target.y += height*1.18f*moon.Lift;
+        }
+        // Leave room in front of the gaze, then follow the body as it springs to the hilt.
+        focusX = Mathf.Lerp(focusX, Mathf.Lerp(transform.position.x, floor.x, .2f),
+            1f - Mathf.Exp(-7f * Time.deltaTime));
+        target.x = focusX + (moon ? height*moon.Lead : 0f);
+        float margin = originalSize - size;
+        Vector3 pos = Vector3.Lerp(cameraStart, target, mix);
+        pos.x = Mathf.Clamp(pos.x, cameraStart.x - margin * shot.aspect, cameraStart.x + margin * shot.aspect);
+        pos.y = Mathf.Clamp(pos.y, cameraStart.y - margin, cameraStart.y + margin);
+        pos.z = cameraStart.z;
+        if (after > 0 && after < .16f)
+            pos.y += .044f * Mathf.Sin(after * 67) * (1 - Ease(after / .16f)) * (shake == null ? 0 : shake.intensity);
+        if (moon)
+        {
+            // Restore the normal battle framing before the counter window opens, including at arena edges.
+            size = Mathf.Lerp(size, originalSize, moon.BattleView);
+            pos = Vector3.Lerp(pos, cameraStart, moon.BattleView);
+        }
+        shot.orthographicSize = size;
+        shot.transform.position = pos;
     }
 
     public void Finish()

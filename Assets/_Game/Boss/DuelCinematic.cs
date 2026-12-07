@@ -35,8 +35,9 @@ internal sealed class DuelCinematic : MonoBehaviour
         public float cutinTime;  // 每張特寫的秒數（含淡入淡出），0 = 不放
     }
 
-    // First hold on the prone drawing, second hold on the raised blade.
-    const float HoldAt = DuelSwordRig.RiseStartFrame / (float)DuelSwordRig.MotionFps, OathAt = 1.85f;
+    // 停格的位置是照 D 的動畫量的（30 格／秒）：
+    //   AwakeningMotion 第 39 格（1.3 秒）= 剛趴平；MoonSaluteMotion 第 55 格（1.85 秒）= 劍舉到最高
+    const float HoldAt = 1.3f, OathAt = 1.85f;
     const float FadeIn = .25f, FadeOut = .35f, BarSize = .11f;
     const float MinCutin = FadeIn + FadeOut + .2f;  // 特寫最短 0.8 秒（再短的話淡入淡出會疊在一起、對不上停格）
     const float ShadeCenter = .8f;  // 暗場圖中間的不透明度（邊緣是 1，所以邊緣更暗）
@@ -73,10 +74,6 @@ internal sealed class DuelCinematic : MonoBehaviour
     /// <summary>每張特寫實際的秒數（含淡入淡出）：0 = 不放；太短的會拉長到 MinCutin</summary>
     float CutinLength => settings.cutinTime <= 0f ? 0f : Mathf.Max(settings.cutinTime, MinCutin);
 
-    float ProneHold => settings.callTime + (awakenArt ? CutinLength - FadeOut : 0f);
-    float OathHold => oathArt ? CutinLength - FadeIn - FadeOut : 0f;
-    public float ShotHoldTime => ProneHold + OathHold;
-
     public void Begin(DuelSwordRig sword, DuelAwakeningFx awakening, SpriteRenderer actor, Transform player, float floor, Settings s)
     {
         rig = sword;
@@ -109,14 +106,16 @@ internal sealed class DuelCinematic : MonoBehaviour
     public float AwakeningClock(float raw)
     {
         awakeRaw = Mathf.Max(awakeRaw, raw);
-        return Remap(raw, HoldAt, ProneHold);
+        float hold = settings.callTime + (awakenArt ? CutinLength - FadeOut : 0f);
+        return Remap(raw, HoldAt, hold);
     }
 
     /// <summary>D 的舉劍動畫（月光大斬）用的時間：劍舉到最高（OathAt）時停在特寫那麼久</summary>
     public float SaluteClock(float raw)
     {
         saluteRaw = Mathf.Max(saluteRaw, raw);
-        return Remap(raw, OathAt, OathHold);
+        float hold = oathArt ? CutinLength - FadeIn - FadeOut : 0f;
+        return Remap(raw, OathAt, hold);
     }
 
     void LateUpdate()
@@ -127,7 +126,7 @@ internal sealed class DuelCinematic : MonoBehaviour
         // 劍離開石頭（D 的 Release）→ 月光爆開
         if (ignitedAt < 0f && fx != null && fx.Current >= DuelAwakeningFx.Beat.Release) ignitedAt = now;
         // D 的鏡頭開始拉回戰鬥畫面（月光大斬出手前約 1 秒）→ 收掉過場、玩家恢復操作
-        if (endedAt < 0f && ((moon != null && moon.CounterplayOpen) || (fx != null && fx.Current == DuelAwakeningFx.Beat.Return)))
+        if (endedAt < 0f && ((moon != null && moon.BattleView > 0f) || (fx != null && fx.Current == DuelAwakeningFx.Beat.Return)))
         {
             endedAt = now;
             Unlock();
@@ -176,7 +175,7 @@ internal sealed class DuelCinematic : MonoBehaviour
         // 5. 照在 Boss 身上的月光（跟著 Boss）
         Vector3 body = new Vector3(boss.position.x, floorY + .6f * scale);
         float onBoss = wash * (since < 0f ? 1f : Mathf.Lerp(1f, .6f, Ease(since / .6f))) * keep;
-        Place(washGlow, body, Vector2.one * (scale * 3.2f), Light(.26f * onBoss));
+        Place(washGlow, body, Vector2.one * (scale * 3.2f), Light(.42f * onBoss));
 
         // 6. 拔出來的劍：爆開的閃光、劍身的光；舉劍時越來越亮
         if (since >= 0f && rig.InHand)
@@ -186,7 +185,7 @@ internal sealed class DuelCinematic : MonoBehaviour
             float bladeLight = (Mathf.Lerp(.55f, .28f, Ease((since - .15f) / 1f)) * Ease(since / .15f) + .35f * gather) * keep;
             Place(bladeGlow, (hand + tip) * .5f, Vector2.one * (Vector3.Distance(hand, tip) * 1.5f + .8f * scale), Light(bladeLight));
             float screen = shot != null ? shot.orthographicSize * 2f * shot.aspect * 2.2f : 20f;
-            Place(bloom, hand, Vector2.one * screen, Light(.31f * (1f - Ease(since / .6f)) * keep));
+            Place(bloom, hand, Vector2.one * screen, Light(.5f * (1f - Ease(since / .6f)) * keep));
         }
         else bladeGlow.enabled = bloom.enabled = false;
 
@@ -315,14 +314,12 @@ internal sealed class DuelCinematic : MonoBehaviour
         // 月光：D 的疊加材質（顏色越疊越亮）。同一張圖的共用一個材質，不同圖的分開
         var glow = MakeSprite(GlowTexture());
         var glowMaterial = Own(new Material(additive));
-        // Backlight silhouettes so the withdrawing hand and planted foot stay readable at the socket.
-        int behindBoss = actor.sortingOrder - 1;
-        swordGlow = Layer("Cinematic sword moonlight", glow, glowMaterial, layer, behindBoss);
-        washGlow = Layer("Cinematic moonlight on boss", glow, glowMaterial, layer, behindBoss);
+        swordGlow = Layer("Cinematic sword moonlight", glow, glowMaterial, layer, 8);
+        washGlow = Layer("Cinematic moonlight on boss", glow, glowMaterial, layer, 8);
         bladeGlow = Layer("Cinematic drawn blade", glow, glowMaterial, layer, 8);
-        bloom = Layer("Cinematic moonlight bloom", glow, glowMaterial, layer, behindBoss);
+        bloom = Layer("Cinematic moonlight bloom", glow, glowMaterial, layer, 9);
         pillarFrames = Slice(aura, 4, 1, new Vector2(.5f, .05f));
-        pillar = Layer("Cinematic moonlight pillar", pillarFrames[0], Own(new Material(additive)), layer, behindBoss);
+        pillar = Layer("Cinematic moonlight pillar", pillarFrames[0], Own(new Material(additive)), layer, 8);
         var moteSprites = Slice(moteSheet, 2, 2, Vector2.one * .5f);
         var moteMaterial = Own(new Material(additive));
         for (int i = 0; i < motes.Length; i++)
