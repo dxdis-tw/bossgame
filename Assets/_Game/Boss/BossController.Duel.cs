@@ -140,6 +140,7 @@ public partial class BossController
         yield return new WaitForSeconds(.35f);
         duel.Equip();
         duel.Ring(.78f);
+        SoundManager.PlayEffect(SoundManager.BossSwordDraw);  // 12-07 D：劍刃刮過石頭慢慢抽出來
         if (!duel.DrawLoad.isDone) yield return duel.DrawLoad;
         float drawStart = Time.time;
         while (true)
@@ -277,7 +278,7 @@ public partial class BossController
             time += Time.deltaTime; yield return null;
         }
         path.color = new Color(1f,.90f,.62f,charged ? .30f : .89f);
-        SoundManager.PlayEffect(SoundManager.SwordSwing);
+        SoundManager.PlayEffect(SoundManager.BossSlash);
         bool struck = false;
         float previous=start; time=0;
         float dashTime = Mathf.Lerp(.14f,.235f,Mathf.Abs(end-start)/8.8f);
@@ -346,7 +347,7 @@ public partial class BossController
             seal.enabled=false;
             foreach (var cut in fractures) cut.enabled=false;
             CameraShake.Shake(.18f);
-            SoundManager.PlayEffect(SoundManager.SwordHeavy,.65f);
+            SoundManager.PlayEffect(SoundManager.BossSlashHeavy,.8f);
             HitDuelBand(start,tip,y,18f,false);
             yield return new WaitForSeconds(.11f);
             path.enabled=seal.enabled=hand.enabled=false;

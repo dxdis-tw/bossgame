@@ -25,6 +25,25 @@
 | sfx_bow_shoot.wav | 放箭（12-01 加） | Arrow Twang_01 | DJARTMUSIC | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-arrow-twang-01-306041/) | 去掉開頭 0.11 秒空白、裁 0.7 秒 |
 | sfx_bow_draw.wav | 開始拉弓（12-01 加） | Bow Loading | freesound_community | [Pixabay](https://pixabay.com/sound-effects/film-special-effects-bow-loading-38752/) | 原檔很小聲，放大 16 dB |
 
+## Boss 音效（12-07 D 用程式做的）
+
+用 Python 合成（雜訊、濾波、正弦和聲、殘響），有幾個再疊上專案裡已經有的音效加工（變調、低頻）：`sfx_sword_swing`、`sfx_sword_heavy`、`sfx_phase2`（以上 Pixabay，授權允許修改後放進遊戲）和 `Boss/Resources/DuelTrial` 的 GuardChime、StoneRelease、SilverSnap。不用標作者。
+重做：`Audio/Tools~/make_boss_sfx.py`（需要 numpy、scipy；路徑寫死在雲端工作區，要改成自己的路徑）→ 轉成 OGG。
+
+| 檔名 | 用途 |
+|---|---|
+| sfx_moonfire_fire_gold.ogg | 金焰火球（黃彈）發射 |
+| sfx_moonfire_fire_red.ogg | 血月火球（紅彈）發射 |
+| sfx_moonfire_break_gold.ogg | 黃彈打中玩家、碎成新月 |
+| sfx_moonfire_break_red.ogg | 紅彈打中玩家 |
+| sfx_moonfire_parry.ogg | 火球被彈開（刀上閃新月，跟玩家的彈刀聲疊在一起） |
+| sfx_boss_slash.ogg | Boss 揮刀（突進斬、近身快斬、二階段開場第一刀、上挑斬） |
+| sfx_boss_slash_heavy.ogg | Boss 重斬（跳砍落地、開場第二刀爆開） |
+| sfx_laser_charge.ogg | 雷射瞄準（紅線跟著玩家，約 0.95 秒） |
+| sfx_laser_fire.ogg | 雷射開火 |
+| sfx_moon_slash.ogg | 月光大斬放出去 |
+| sfx_boss_sword_draw.ogg | 二階段拔劍（劍刃刮過石頭抽出來） |
+
 ## 要標作者的素材（放進製作名單／交件說明）
 
 - 二階段配樂〈Blackmoor Colossus〉by Matthew Pablo（http://www.matthewpablo.com），授權 CC-BY 3.0（https://creativecommons.org/licenses/by/3.0/），來源 OpenGameArt。

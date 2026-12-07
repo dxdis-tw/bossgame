@@ -151,7 +151,7 @@ public partial class BossController
         Vector2 seamStart = new Vector2(x + sign * .25f, floor + .22f);
         Vector2 seamEnd = new Vector2(endX + sign * 2.08f, floor + 2.65f);
         risingFx.Arm(seamStart, seamEnd);
-        SoundManager.PlayEffect(SoundManager.SwordSwing, .78f);
+        SoundManager.PlayEffect(SoundManager.BossSlash, .85f);
         RisingBeat = "swing";
         var filter = new ContactFilter2D();
         filter.SetLayerMask(slashHitLayers);

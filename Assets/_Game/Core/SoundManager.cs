@@ -34,6 +34,13 @@ public sealed class SoundManager : MonoBehaviour
     public const string BowShoot = "sfx_bow_shoot";        // 放箭
     public const string SwordSwing = "sfx_sword_swing";    // 打刀普攻每一刀
     public const string SwordHeavy = "sfx_sword_heavy";    // 打刀第 5 段、大招每一刀
+    // Boss 專用（12-07 D）：合成＋加工的音效，來源見 Audio/SOURCES.md
+    public const string BossSlash = "sfx_boss_slash";           // Boss 揮刀（突進斬、近身快斬、開場第一刀、上挑斬）
+    public const string BossSlashHeavy = "sfx_boss_slash_heavy"; // Boss 重斬（跳砍落地、開場第二刀爆開）
+    public const string BossSwordDraw = "sfx_boss_sword_draw";  // 二階段拔劍（劍刃刮過石頭）
+    public const string BossMoonSlash = "sfx_moon_slash";       // 月光大斬放出去
+    public const string LaserCharge = "sfx_laser_charge";       // 雷射瞄準（紅線跟著玩家）
+    public const string LaserFire = "sfx_laser_fire";           // 雷射開火
 
     const string MusicVolumeKey = "BossGame.MusicVolume";
     const string SfxVolumeKey = "BossGame.SfxVolume";
@@ -63,6 +70,8 @@ public sealed class SoundManager : MonoBehaviour
         { BossDie, 1f }, { PlayerDie, .9f }, { GateWhoosh, .7f }, { UiClick, .5f },
         { VictoryJingle, 1f }, { DefeatJingle, 1f },
         { BowDraw, .45f }, { BowShoot, .8f }, { SwordSwing, .65f }, { SwordHeavy, .9f },
+        { BossSlash, .75f }, { BossSlashHeavy, .9f }, { BossSwordDraw, .7f }, { BossMoonSlash, 1f },
+        { LaserCharge, .55f }, { LaserFire, .9f },
     };
 
     readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();

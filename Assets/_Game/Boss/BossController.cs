@@ -593,6 +593,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         float aimPoseTime = fireTime - parryCueLead - aimPoseDuration;  // 紅光出現時剛好舉到瞄準格（手就在 firePoint）
         bool aiming = false;
         StartCoroutine(ParryCueAt(fireTime - parryCueLead, firePointOffset, false));  // 紅光 = 不能彈，要衝刺躲
+        SoundManager.PlayEffect(SoundManager.LaserCharge);  // 12-07 D：充能聲（約 0.95 秒，接開火聲）
 
         // 1. 紅線跟著玩家（一直跟到開火前一刻）
         while (Time.time < lockTime)
@@ -888,6 +889,7 @@ public partial class BossController : MonoBehaviour, IDamageable
     /// <summary>在 center 半徑 radius 內打玩家一下（傷害來源是 BossSlashAttack；parryable = 這一刀能不能被彈）。</summary>
     private void SlashHitAt(Vector2 center, float radius, float damage, bool parryable)
     {
+        SoundManager.PlayEffect(currentState == BossState.JumpSlam ? SoundManager.BossSlashHeavy : SoundManager.BossSlash);  // 12-07 D
         if (player == null) return;
         if (duel!=null && duel.InHand)
         {

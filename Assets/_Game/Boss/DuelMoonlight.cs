@@ -152,7 +152,7 @@ internal sealed class DuelMoonlight : MonoBehaviour
             distance = Mathf.Max(5f * scale, sign * (arenaEdge - release.x) + 2f * scale);
             int cycles = Mathf.Max(2, Mathf.CeilToInt((distance / (13f * scale) - 2 * WaveTick) / (4 * WaveTick)));
             flightTime = (2 + cycles * 4) * WaveTick;
-            SoundManager.PlayEffect(SoundManager.SwordHeavy, .85f);
+            SoundManager.PlayEffect(SoundManager.BossMoonSlash);
         }
         float life = flightTime + DissolveTime;
         float progress = Mathf.Clamp01(u / life);

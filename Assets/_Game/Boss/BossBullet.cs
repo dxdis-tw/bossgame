@@ -57,6 +57,7 @@ public class BossBullet : MonoBehaviour, IParryable
     private static AudioClip yellowHit;
     private static AudioClip redHit;
     private static AudioClip parrySound;
+    private static AudioClip laserFire;
 
     private static float lastFireTime = -100f;
 
@@ -668,6 +669,11 @@ public class BossBullet : MonoBehaviour, IParryable
     public static void PlayLaserSound(Vector3 position, float volume)
     {
         EnsureAudio();
+        if (laserFire != null)
+        {
+            SoundManager.PlayEffect(SoundManager.LaserFire, volume / 0.9f);  // 12-07 D：雷射自己的開火聲（吃音效音量設定）
+            return;
+        }
         if (redFire == null)
             return;
 
@@ -685,6 +691,14 @@ public class BossBullet : MonoBehaviour, IParryable
 
     private static void EnsureAudio()
     {
+        // 月光火球的音效（12-07 D）：有檔案就用，沒有才用下面程式產生的聲音
+        if (yellowFire == null) yellowFire = Resources.Load<AudioClip>("Sounds/sfx_moonfire_fire_gold");
+        if (redFire == null) redFire = Resources.Load<AudioClip>("Sounds/sfx_moonfire_fire_red");
+        if (yellowHit == null) yellowHit = Resources.Load<AudioClip>("Sounds/sfx_moonfire_break_gold");
+        if (redHit == null) redHit = Resources.Load<AudioClip>("Sounds/sfx_moonfire_break_red");
+        if (parrySound == null) parrySound = Resources.Load<AudioClip>("Sounds/sfx_moonfire_parry");
+        if (laserFire == null) laserFire = Resources.Load<AudioClip>("Sounds/sfx_laser_fire");
+
         if (yellowFire == null)
             yellowFire = GenerateSound(
                 "Yellow Fire", 0.13f, 1300f, 450f, 0.12f);
