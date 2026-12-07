@@ -549,7 +549,7 @@ public sealed class GameHud : MonoBehaviour
         criticalText = Label(vitals, "Critical Warning", "CRITICAL", 15, Red,
             new Vector2(125, -10), new Vector2(140, 20), TextAnchor.MiddleRight);
         ultimateMeter = MakeUltimateMeter(vitals, new Vector2(35, -34));
-        pauseButton = MakeButton(hud.transform, "Pause", "II   PAUSE / ESC", new Vector2(635, 373), new Vector2(218, 42), flow.TogglePause);
+        pauseButton = MakePauseButton(hud.transform);
 
         bossHud = FullPanel("Boss Encounter", Color.clear, false);
         bossHud.transform.SetParent(hud.transform, false);
@@ -854,6 +854,40 @@ public sealed class GameHud : MonoBehaviour
         var text = Label(parent, name, value, size, color, position, dimensions, alignment);
         text.font = displayFont; text.lineSpacing = .86f;
         return text;
+    }
+
+    Button MakePauseButton(Transform parent)
+    {
+        var hit = Box(parent, "Pause", Color.clear, new Vector2(-38, -34), new Vector2(176, 58));
+        hit.anchorMin = hit.anchorMax = hit.pivot = Vector2.one;
+        hit.GetComponent<Image>().raycastTarget = true;
+
+        var rim = SlantedBox(hit, "Brass Rim", Color.white, Vector2.zero, new Vector2(168, 44), 12);
+        SlantedBox(rim, "Enamel", Ink, Vector2.zero, new Vector2(164, 40), 11);
+        SlantedBox(rim, "Engraved Field", new Color32(67, 63, 48, 255),
+            new Vector2(-53, 0), new Vector2(44, 34), 9, true);
+        for (int i = 0; i < 2; i++)
+            SlantedBox(rim, "Pause Stroke " + i, Paper,
+                new Vector2(-58 + i * 10, 0), new Vector2(6, 18), 2, true);
+
+        var caption = Label(rim, "Label", "Pause", 24, Paper,
+            new Vector2(0, 1), new Vector2(62, 37), TextAnchor.MiddleCenter);
+        caption.font = titleOptionFont != null ? titleOptionFont : font;
+        Box(rim, "Divider", new Color32(99, 89, 67, 255), new Vector2(34, 0), new Vector2(1, 16));
+        Label(rim, "Shortcut", "ESC", 14, Gold,
+            new Vector2(55, 0), new Vector2(40, 24), TextAnchor.MiddleCenter);
+
+        var button = hit.gameObject.AddComponent<Button>();
+        button.targetGraphic = rim.GetComponent<Graphic>();
+        var colors = button.colors;
+        colors.normalColor = new Color32(141, 119, 79, 255);
+        colors.highlightedColor = colors.selectedColor = new Color32(255, 224, 161, 255);
+        colors.pressedColor = Paper;
+        colors.fadeDuration = .1f;
+        button.colors = colors;
+        button.onClick.AddListener(SoundManager.PlayClick);
+        button.onClick.AddListener(flow.TogglePause);
+        return button;
     }
 
     Button MakeButton(Transform parent, string name, string label, Vector2 position, Vector2 size, UnityAction action, bool primary = false)
