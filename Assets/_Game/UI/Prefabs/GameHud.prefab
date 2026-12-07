@@ -53,6 +53,7 @@ MonoBehaviour:
   titleLettering: {fileID: 12800000, guid: 2fe8ffdb5fd94104a82a18e815c51dfc, type: 3}
   titleOptionFont: {fileID: 12800000, guid: 47ae6603ae4d4cf8a17f203967818811, type: 3}
   pauseLamp: {fileID: 2800000, guid: 7257daf60fe3422aae43763d5fd5704b, type: 3}
+  pauseSeal: {fileID: 2800000, guid: c30db0b0eacb4d5bbd32bb4ef17f819c, type: 3}
   victoryOlive: {fileID: 2800000, guid: 1860f6e362d542ac8618f28fa351bdbe, type: 3}
   defeatBlade: {fileID: 2800000, guid: 24adb1d8fedc4ef69a4f6c93ee410da3, type: 3}
   duelSeal: {fileID: 2800000, guid: 8ab67ba2f9c253d4b9ecadb5869af192, type: 3}

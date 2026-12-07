@@ -22,6 +22,7 @@ public sealed class GameHud : MonoBehaviour
     public Texture2D titleFlame;
     [Header("Duel menus")]
     public Texture2D pauseLamp;
+    public Texture2D pauseSeal;
     public Texture2D victoryOlive;
     public Texture2D defeatBlade;
     [Header("Combat")]
@@ -858,33 +859,33 @@ public sealed class GameHud : MonoBehaviour
 
     Button MakePauseButton(Transform parent)
     {
-        var hit = Box(parent, "Pause", Color.clear, new Vector2(-38, -34), new Vector2(176, 58));
+        var hit = Box(parent, "Pause", Color.clear, new Vector2(-34, -23), new Vector2(76, 80));
         hit.anchorMin = hit.anchorMax = hit.pivot = Vector2.one;
         hit.GetComponent<Image>().raycastTarget = true;
 
-        var rim = SlantedBox(hit, "Brass Rim", Color.white, Vector2.zero, new Vector2(168, 44), 12);
-        SlantedBox(rim, "Enamel", Ink, Vector2.zero, new Vector2(164, 40), 11);
-        SlantedBox(rim, "Engraved Field", new Color32(67, 63, 48, 255),
-            new Vector2(-53, 0), new Vector2(44, 34), 9, true);
-        for (int i = 0; i < 2; i++)
-            SlantedBox(rim, "Pause Stroke " + i, Paper,
-                new Vector2(-58 + i * 10, 0), new Vector2(6, 18), 2, true);
-
-        var caption = Label(rim, "Label", "Pause", 24, Paper,
-            new Vector2(0, 1), new Vector2(62, 37), TextAnchor.MiddleCenter);
-        caption.font = titleOptionFont != null ? titleOptionFont : font;
-        Box(rim, "Divider", new Color32(99, 89, 67, 255), new Vector2(34, 0), new Vector2(1, 16));
-        Label(rim, "Shortcut", "ESC", 14, Gold,
-            new Vector2(55, 0), new Vector2(40, 24), TextAnchor.MiddleCenter);
+        Graphic icon = TitlePrint(hit, "Pause Seal", pauseSeal, Vector2.zero, 51);
+        if (icon == null)
+            icon = Heading(hit, "Pause Symbol", "II", 32, Paper, Vector2.zero, hit.sizeDelta, TextAnchor.MiddleCenter);
 
         var button = hit.gameObject.AddComponent<Button>();
-        button.targetGraphic = rim.GetComponent<Graphic>();
+        button.targetGraphic = icon;
         var colors = button.colors;
-        colors.normalColor = new Color32(141, 119, 79, 255);
-        colors.highlightedColor = colors.selectedColor = new Color32(255, 224, 161, 255);
-        colors.pressedColor = Paper;
-        colors.fadeDuration = .1f;
+        colors.normalColor = new Color32(234, 229, 215, 255);
+        colors.highlightedColor = colors.selectedColor = Color.white;
+        colors.pressedColor = new Color32(185, 165, 136, 255);
+        colors.fadeDuration = .12f;
         button.colors = colors;
+
+        var hint = Label(hit, "Shortcut", "Pause  ·  Esc", 20, Paper,
+            new Vector2(-96, 0), new Vector2(120, 34), TextAnchor.MiddleRight);
+        hint.font = titleOptionFont != null ? titleOptionFont : font;
+        var shadow = hint.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0, 0, 0, .9f);
+        shadow.effectDistance = new Vector2(1, -1);
+        var focus = hint.gameObject.AddComponent<CanvasGroup>();
+        focus.alpha = 0;
+        focus.blocksRaycasts = false;
+        hit.gameObject.AddComponent<HudButtonFeedback>().focus = focus;
         button.onClick.AddListener(SoundManager.PlayClick);
         button.onClick.AddListener(flow.TogglePause);
         return button;
