@@ -214,7 +214,12 @@ public sealed class GameFlowController : MonoBehaviour
         ReplaceStage(battleTemplate);
         if (SelectedWeaponPrefab != null) Instantiate(SelectedWeaponPrefab, FindMount("WeaponMount"));
         activeBoss = bossPrefab != null ? Instantiate(bossPrefab, FindMount("BossSpawn")) : null;
-        if (activeBoss != null) FacePlayer(activeBoss);
+        if (activeBoss != null)
+        {
+            FacePlayer(activeBoss);
+            if (activeBoss.TryGetComponent<BossController>(out _))
+                activeBoss.transform.parent.gameObject.AddComponent<MoonfireArena>().Open(ActiveStage.transform);
+        }
         SetState(GameFlowState.Battle);
     }
 
