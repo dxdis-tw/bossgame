@@ -11,6 +11,7 @@ public sealed class VictoryCutscene : MonoBehaviour
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
     const float PushInDuration = .9f, PullbackDuration = .65f;
+    static readonly int[] SourceAtTick = BuildDanceTiming();
     readonly List<Renderer> hidden = new List<Renderer>();
     Sprite[] frames;
     SpriteRenderer dancer;
@@ -22,6 +23,45 @@ public sealed class VictoryCutscene : MonoBehaviour
     Text hint;
     AudioSource music;
     public bool IsFinished { get; private set; }
+
+    static int[] BuildDanceTiming()
+    {
+        // Inclusive source cel numbers, counted across the six atlases in reading order.
+        Vector2Int[] cuts =
+        {
+            new(43, 45), new(58, 64), new(100, 103), new(149, 153),
+            new(170, 175), new(191, 194), new(216, 220), new(238, 242),
+            new(249, 252), new(267, 268), new(294, 296), new(307, 317),
+            new(328, 331), new(369, 374), new(416, 418), new(431, 435),
+            new(442, 445), new(473, 474), new(489, 494), new(504, 508),
+            new(517, 519), new(534, 539), new(549, 551), new(557, 558),
+            new(575, 583), new(589, 598), new(617, 622), new(637, 640),
+            new(644, 646), new(660, 662), new(675, 679),
+        };
+        var timing = new int[PageCount * FramesPerPage];
+        for (int tick = 0; tick < timing.Length; tick++) timing[tick] = tick;
+
+        // Spread each removed span across its nearby clean drawings. The endpoints stay on beat.
+        const int margin = 8;
+        for (int i = 0; i < cuts.Length; i++)
+        {
+            int first = cuts[i].x;
+            int last = cuts[i].y;
+            int start = Mathf.Max(0, first - margin);
+            int end = Mathf.Min(timing.Length - 1, last + margin);
+            if (i > 0) start = Mathf.Max(start, (cuts[i - 1].y + first) / 2 + 1);
+            if (i + 1 < cuts.Length) end = Mathf.Min(end, (last + cuts[i + 1].x) / 2);
+
+            int removed = last - first + 1;
+            int span = end - start;
+            for (int tick = start; tick <= end; tick++)
+            {
+                int source = start + ((tick - start) * (span - removed) + span / 2) / span;
+                timing[tick] = source < first ? source : source + removed;
+            }
+        }
+        return timing;
+    }
 
     // Begin loading all pages during the boss death animation so no frame boundary waits for disk.
     public static ResourceRequest[] LoadAtlases()
@@ -88,16 +128,15 @@ public sealed class VictoryCutscene : MonoBehaviour
         // Common foot pivot and drawing scale keep weight shifts and bent knees intact.
         frames = new Sprite[PageCount * FramesPerPage];
         var pivot = new Vector2(.5f, 8f / 352f);
-        for (int page = 0; page < pages.Length; page++)
+        foreach (int sourceFrame in SourceAtTick)
         {
-            var atlas = (Texture2D)pages[page].asset;
+            if (frames[sourceFrame] != null) continue;
+            var atlas = (Texture2D)pages[sourceFrame / FramesPerPage].asset;
+            int cell = sourceFrame % FramesPerPage;
             int w = atlas.width / Columns, h = atlas.height / Rows;
             float pixelsPerUnit = h * (326f / 352f) / height;
-            for (int cell = 0; cell < FramesPerPage; cell++)
-            {
-                var rect = new Rect(cell % Columns * w, (Rows - 1 - cell / Columns) * h, w, h);
-                frames[page * FramesPerPage + cell] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            }
+            var rect = new Rect(cell % Columns * w, (Rows - 1 - cell / Columns) * h, w, h);
+            frames[sourceFrame] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
         dancer.sprite = frames[0];
         transform.position = startFeet;
@@ -150,7 +189,8 @@ public sealed class VictoryCutscene : MonoBehaviour
 
     void Sample(float t)
     {
-        dancer.sprite = frames[Mathf.Min((int)(t * FramesPerSecond), frames.Length - 1)];
+        int tick = Mathf.Clamp((int)(t * FramesPerSecond), 0, SourceAtTick.Length - 1);
+        dancer.sprite = frames[SourceAtTick[tick]];
         transform.position = Vector3.Lerp(startFeet, floorFeet, Mathf.SmoothStep(0, 1, t / .45f));
         float zoom = Mathf.SmoothStep(0, 1, t / PushInDuration) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
         shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
