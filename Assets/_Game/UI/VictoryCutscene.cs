@@ -10,11 +10,12 @@ public sealed class VictoryCutscene : MonoBehaviour
     const int FramesPerSecond = 60, PageCount = 6;
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
-    const float PushInDuration = .9f, PullbackDuration = .65f;
+    const float PushInDuration = 1.12f, PullbackDuration = 1.55f;
     static readonly int[] SourceAtTick = BuildDanceTiming();
     readonly List<Renderer> hidden = new List<Renderer>();
     Sprite[] frames;
     SpriteRenderer dancer;
+    VictoryDanceInsert cutaways;
     Camera shot;
     CameraShake shake;
     Vector3 originalCamera, closeCamera, startFeet, floorFeet;
@@ -83,11 +84,11 @@ public sealed class VictoryCutscene : MonoBehaviour
         foreach (var page in pages)
             if (!(page.asset is Texture2D)) return null;
         var take = new GameObject("Victory Cutscene").AddComponent<VictoryCutscene>();
-        take.Begin(actor, camera, pages, font);
+        take.Begin(stage, actor, camera, pages, font);
         return take;
     }
 
-    void Begin(PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
+    void Begin(GameObject stage, PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
     {
         shot = camera;
         shake = shot.GetComponent<CameraShake>();
@@ -110,7 +111,7 @@ public sealed class VictoryCutscene : MonoBehaviour
         }
         float height = actor.idleSprite != null ? actor.idleSprite.bounds.size.y * Mathf.Abs(actor.transform.lossyScale.y) : source.bounds.size.y;
         height = Mathf.Max(.1f, height);
-        closeSize = Mathf.Min(originalSize, height * 1.03f);
+        closeSize = Mathf.Min(originalSize, height * 1.32f);
         float margin = (originalSize - closeSize) * shot.aspect;
         closeCamera = new Vector3(Mathf.Clamp(floorFeet.x, originalCamera.x - margin, originalCamera.x + margin),
             floorFeet.y + height * .53f, originalCamera.z);
@@ -139,6 +140,7 @@ public sealed class VictoryCutscene : MonoBehaviour
             frames[sourceFrame] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
         dancer.sprite = frames[0];
+        cutaways = VictoryDanceInsert.Create(transform, stage, actor, dancer);
         transform.position = startFeet;
         BuildHint(font);
         var beat = Resources.Load<AudioClip>("Cutscenes/VictoryGroove");
@@ -195,6 +197,7 @@ public sealed class VictoryCutscene : MonoBehaviour
         float zoom = Mathf.SmoothStep(0, 1, t / PushInDuration) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
         shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
         shot.transform.position = Vector3.Lerp(originalCamera, closeCamera, zoom);
+        if (cutaways != null) cutaways.Sample(shot, t);
         var tint = hint.color;
         tint.a = .78f * Mathf.Clamp01((t - .85f) / .35f);
         hint.color = tint;
@@ -225,6 +228,7 @@ public sealed class VictoryCutscene : MonoBehaviour
         if (shake != null) shake.enabled = true;
         foreach (var item in hidden) if (item != null) item.forceRenderingOff = false;
         if (dancer != null) dancer.enabled = false;
+        if (cutaways != null) cutaways.gameObject.SetActive(false);
         if (hint != null) hint.enabled = false;
         if (music != null) music.Stop();
         if (frames != null) foreach (var frame in frames) if (frame != null) Destroy(frame);
