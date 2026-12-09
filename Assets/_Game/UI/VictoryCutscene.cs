@@ -113,10 +113,11 @@ public sealed class VictoryCutscene : MonoBehaviour
         }
         float height = actor.idleSprite != null ? actor.idleSprite.bounds.size.y * Mathf.Abs(actor.transform.lossyScale.y) : source.bounds.size.y;
         height = Mathf.Max(.1f, height);
-        closeSize = Mathf.Min(originalSize, height * 1.32f);
+        // Frame a standing dancer at roughly 28% of the screen height, feet near the lower third.
+        closeSize = Mathf.Min(originalSize, height * 1.8f);
         float margin = (originalSize - closeSize) * shot.aspect;
         closeCamera = new Vector3(Mathf.Clamp(floorFeet.x, originalCamera.x - margin, originalCamera.x + margin),
-            floorFeet.y + height * .53f, originalCamera.z);
+            floorFeet.y + closeSize * .38f, originalCamera.z);
 
         foreach (var item in actor.GetComponentsInChildren<Renderer>(true))
         {
