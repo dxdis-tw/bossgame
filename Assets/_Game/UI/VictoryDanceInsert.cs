@@ -6,23 +6,34 @@ internal sealed class VictoryDanceInsert : MonoBehaviour
     MeshRenderer panel;
     Material ink;
     Mesh canvas;
-    Texture boots, portrait;
-
-    internal static VictoryDanceInsert Create(Transform owner, GameObject stage, PlayerAnimator actor, SpriteRenderer dancer)
+    // Shared order for preloading and playback. Focus is in bottom-left texture coordinates.
+    static readonly (string name, float start, float end, Vector2 focus)[] Shots =
     {
-        var backdrop = stage.transform.Find("Arena Backdrop")?.GetComponent<SpriteRenderer>();
+        ("VictoryFootwork", 2.52f, 3.55f, new Vector2(.53f, .24f)),
+        ("VictoryTurn",     6.83f, 7.94f, new Vector2(.44f, .61f)),
+        ("VictorySalute",   9.45f, 11.57f, new Vector2(.45f, .68f))
+    };
+    readonly Texture2D[] paintings = new Texture2D[Shots.Length];
+    internal static int PaintingCount => Shots.Length;
+
+    internal static void RequestPaintings(ResourceRequest[] assets, int offset)
+    {
+        for (int i = 0; i < Shots.Length; i++)
+            assets[offset + i] = Resources.LoadAsync<Texture2D>("Cutscenes/" + Shots[i].name);
+    }
+
+    internal static VictoryDanceInsert Create(Transform owner, SpriteRenderer dancer, ResourceRequest[] assets, int offset)
+    {
         var shader = Resources.Load<Shader>("VictoryDanceInsert");
-        if (shader == null || !shader.isSupported || backdrop == null || backdrop.sprite == null ||
-            actor.runSprite2 == null || actor.idleSprite == null) return null;
+        if (shader == null || !shader.isSupported) return null;
 
         var child = new GameObject("Victory dance cutaways");
         child.layer = dancer.gameObject.layer;
         child.transform.SetParent(owner, false);
         var insert = child.AddComponent<VictoryDanceInsert>();
-        insert.boots = actor.runSprite2.texture;
-        insert.portrait = actor.idleSprite.texture;
+        for (int i = 0; i < Shots.Length && offset + i < assets.Length; i++)
+            insert.paintings[i] = assets[offset + i]?.asset as Texture2D;
         insert.ink = new Material(shader);
-        insert.ink.SetTexture("_Arcade", backdrop.sprite.texture);
 
         insert.canvas = new Mesh { name = "Victory cutaway canvas" };
         insert.canvas.vertices = new[] { new Vector3(-.5f, -.5f), new Vector3(.5f, -.5f),
@@ -40,26 +51,35 @@ internal sealed class VictoryDanceInsert : MonoBehaviour
 
     internal void Sample(Camera shot, float t)
     {
-        bool footwork = t < 8f;
-        float start = footwork ? 6.95f : 9.48f;
-        float end = footwork ? 7.64f : 10.67f;
-        panel.enabled = t > start && t < end;
+        const float barSize = .11f; // Same aperture as the boss's phase-two paintings.
+        float bars = barSize * Mathf.SmoothStep(0f, 1f, (t - .18f) / .65f) *
+            Mathf.SmoothStep(0f, 1f, (12f - t) / .48f);
+        panel.enabled = bars > 0f;
         if (!panel.enabled) return;
 
-        float travel = Mathf.InverseLerp(start, end, t);
-        float open = Mathf.SmoothStep(0f, 1f, (t - start) / .17f) *
-            Mathf.SmoothStep(0f, 1f, (end - t) / .19f);
-        float direction = footwork ? -1f : 1f;
         float viewHeight = 2f * shot.orthographicSize;
         transform.SetPositionAndRotation(shot.transform.position + shot.transform.forward *
             (shot.nearClipPlane + .15f), shot.transform.rotation);
         transform.localScale = new Vector3(viewHeight * shot.aspect, viewHeight, 1f);
-        ink.SetTexture("_Drawing", footwork ? boots : portrait);
-        // UV crops of the square source paintings, centered on the landing boot and hood.
-        ink.SetVector("_Crop", footwork
-            ? new Vector4(.49f, .175f, .81f, .48f)
-            : new Vector4(.535f, .865f, .59f, .50f));
-        ink.SetVector("_Shot", new Vector4(shot.aspect, open, travel, direction));
+        float exposure = 0f;
+        for (int i = 0; i < Shots.Length; i++)
+        {
+            var cue = Shots[i];
+            var art = paintings[i];
+            if (art == null || t <= cue.start || t >= cue.end) continue;
+
+            float progress = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(cue.start, cue.end, t));
+            exposure = Mathf.Min(Mathf.Clamp01((t - cue.start) / .22f), Mathf.Clamp01((cue.end - t) / .24f));
+            float windowAspect = shot.aspect / (1f - 2f * bars);
+            float ratio = windowAspect * art.height / art.width;
+            var crop = new Vector2(Mathf.Min(1f, ratio), Mathf.Min(1f, 1f / ratio)) / (1f + .035f * progress);
+            // A pivoted crop follows the painted subject without stretching the frame.
+            var origin = Vector2.Scale(Vector2.one - crop, cue.focus);
+            ink.SetTexture("_Drawing", art);
+            ink.SetVector("_Crop", new Vector4(origin.x, origin.y, crop.x, crop.y));
+            break;
+        }
+        ink.SetVector("_Aperture", new Vector4(bars, exposure, 0f, 0f));
     }
 
     void OnDestroy()

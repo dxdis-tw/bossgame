@@ -10,7 +10,7 @@ public sealed class VictoryCutscene : MonoBehaviour
     const int FramesPerSecond = 60, PageCount = 6;
     const int FramesPerPage = Columns * Rows;
     const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
-    const float PushInDuration = 1.12f, PullbackDuration = 1.55f;
+    const float PushInDuration = 1.12f, PullbackDuration = .96f;
     static readonly int[] SourceAtTick = BuildDanceTiming();
     readonly List<Renderer> hidden = new List<Renderer>();
     Sprite[] frames;
@@ -67,12 +67,13 @@ public sealed class VictoryCutscene : MonoBehaviour
     // Begin loading all pages during the boss death animation so no frame boundary waits for disk.
     public static ResourceRequest[] LoadAtlases()
     {
-        var pages = new ResourceRequest[PageCount];
-        for (int i = 0; i < pages.Length; i++)
+        var pages = new ResourceRequest[PageCount + VictoryDanceInsert.PaintingCount];
+        for (int i = 0; i < PageCount; i++)
         {
             string suffix = i == 0 ? "" : (i + 1).ToString();
             pages[i] = Resources.LoadAsync<Texture2D>("Cutscenes/WandererVictory" + suffix);
         }
+        VictoryDanceInsert.RequestPaintings(pages, PageCount);
         return pages;
     }
 
@@ -81,14 +82,15 @@ public sealed class VictoryCutscene : MonoBehaviour
         var actor = stage != null ? stage.GetComponentInChildren<PlayerAnimator>() : null;
         var camera = Camera.main;
         if (actor == null || actor.visual == null || camera == null || !camera.orthographic) return null;
-        foreach (var page in pages)
-            if (!(page.asset is Texture2D)) return null;
+        if (pages == null || pages.Length < PageCount) return null;
+        for (int i = 0; i < PageCount; i++)
+            if (!(pages[i]?.asset is Texture2D)) return null;
         var take = new GameObject("Victory Cutscene").AddComponent<VictoryCutscene>();
-        take.Begin(stage, actor, camera, pages, font);
+        take.Begin(actor, camera, pages, font);
         return take;
     }
 
-    void Begin(GameObject stage, PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
+    void Begin(PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
     {
         shot = camera;
         shake = shot.GetComponent<CameraShake>();
@@ -140,7 +142,7 @@ public sealed class VictoryCutscene : MonoBehaviour
             frames[sourceFrame] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
         dancer.sprite = frames[0];
-        cutaways = VictoryDanceInsert.Create(transform, stage, actor, dancer);
+        cutaways = VictoryDanceInsert.Create(transform, dancer, pages, PageCount);
         transform.position = startFeet;
         BuildHint(font);
         var beat = Resources.Load<AudioClip>("Cutscenes/VictoryGroove");
