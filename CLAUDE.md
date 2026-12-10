@@ -50,7 +50,8 @@
 - 編輯器：VS Code + C# Dev Kit + Unity 擴充，.NET SDK 10。Shell 是 Windows PowerShell 5.1。
 - Git：用 **GitHub Desktop**，系統沒另外裝 Git。命令列用內建的 `$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`
   - **沒有 GitHub 登入憑證**：只能做本機操作（status、log、diff、show）。Fetch／Pull／Push 請使用者在 GitHub Desktop 按。
-  - 本機忽略清單 `.git/info/exclude`：`.vscode/`、`*.slnx`、`Test_C.unity.meta`（只影響本機）。
+  - 本機忽略清單 `.git/info/exclude`：`.vscode/`、`*.slnx`、`Test_C.unity.meta`、`AGENTS.md`（只影響本機）。
+- **交接給 Codex**（12-10）：Claude 用量用完時，使用者自己開 Codex（VS Code 的 OpenAI 官方擴充功能「Codex – OpenAI's coding agent」，或終端機打 `codex`；兩個共用 `~/.codex` 的登入和設定，額度都算使用者的 Plus）。專案根目錄的 `AGENTS.md`（Codex 會自動讀，只在本機、不上傳）叫它先讀 `CLAUDE.md`、照規則做、做完把改了什麼補進 `CLAUDE.md`。**Claude 快用完時**，使用者說「準備交接給 Codex」→ 把「下次對話從這裡開始」更新到最新。Claude 接回來時，先看 `CLAUDE.md` 和 `git status` 有沒有 Codex 改過的東西
 - GitHub App：已裝 **ChatGPT Codex Connector** 和 **Claude**（都只開放 bossgame）。repo 裡**沒有** `.github/workflows/` 也沒有 API 金鑰，隊友用 Claude 改 GitHub 用的是他們自己的額度。
 - **Codex CLI**（12-03 裝在 A 的電腦；**12-04 改登入使用者自己的 ChatGPT Plus 帳號**，原本是全隊共用的付費帳號）。**角色（12-04 使用者定）：第二審查員＋畫圖**。審查：Claude 改完程式、編譯 0 錯誤後，把 diff 用 UTF-8（先設 `$OutputEncoding`）送進 `codex exec --sandbox read-only`，請它只回報問題和建議的改法；Codex 可以提改法，**採不採用由 Claude 決定**，逐條對照程式驗證後跟使用者說採用／不採用和理由。畫圖：Claude 用 `codex exec` 叫它畫，工作資料夾 `C:\Users\NICK\Desktop\project\codex-art`（專案外面，只放畫圖的參考圖），圖存在 `C:\Users\NICK\.codex\generated_images\`。用法和提示詞範例見 `Boss/PROMPTS.md` 的 DuelMelee 一節。**每張圖都算使用者自己帳號的額度**（不再用全隊的），Codex 會自己重畫一次（多用一張），提示詞要加「只畫一次」。換帳號的方法：背景跑 `codex login` → 瀏覽器登入新帳號（頁面停在舊帳號就用無痕視窗開它印出的網址）；確認：`codex login status`，帳號和方案從 `~/.codex/auth.json` 的 id_token 解出 email、`chatgpt_plan_type`（只印這兩個，不印金鑰）
 - Unity 紀錄檔：`Logs/Editor.log`（專案內）。Claude 可用 PowerShell `PrintWindow` 擷取 Unity 視窗到 scratchpad 看狀況（使用者同意過）。
@@ -224,7 +225,28 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | 程式加的 SpriteRenderer 畫出來是**別張圖**（例：螺旋劍變成黑色剪影、柔光變成空心的環） | 12-03 弓的大招「螺旋劍全黑」。**原因：好幾個 SpriteRenderer 共用同一個舊版內建 `Sprites/Default` 材質、畫的順序又連在一起時，後面的會沿用前一個的圖**（這個專案：Unity 6＋URP、SRP Batcher 開著）。證據：劍身量到 (10,17,40)＝「描邊疊兩層」的顏色（劍有畫，但用描邊的圖）；柔光的剖面跟前一個畫的光環一模一樣；排在角色（別種材質）後面第一個畫的就正確。**解法：SpriteRenderer 用 URP 的 `Universal Render Pipeline/2D/Sprite-Unlit-Default`**（遊戲其他 sprite 同一套；`Renderer2D.asset` 的 Default Unlit Material 就是它，出 Build 一定有），見 `BowUltimateFx.SpriteMaterial`。`Sprites/Default` 只拿來做拖尾、粒子（沒有每個物件不同的圖；D 的 `HitFeedback`、C 的子彈拖尾都這樣用，沒問題）。走錯的兩輪：第四輪以為「圖被 Unity 清掉」（加 `DontSave`＋每次 Play 重做），第五輪以為「執行時做的圖」（改成 PNG），都沒用。查法：檢查程式存 Renderer 狀態＋從顯示卡讀出的圖＋當下遊戲截圖，放大量顏色、量剖面 |
 | 改了程式裡的預設值（例：Boss 的 `jumpLockTime`），Play 時叫出來的 Boss 還是舊數字 | Unity 重新編譯時會把**記憶體裡載入中的物件**（包括 `Boss.prefab`）的欄位原樣保留，Prefab 檔裡沒寫的欄位就不會換成新預設值。不一定每次發生（看編譯當下 Prefab 有沒有載入）；12-01 第五輪使用者說「感覺跟之前一樣」很可能就是這個。查法：dll 時間晚於改檔、Prefab 沒寫那個欄位，但 Inspector 是舊值。**解法：把數值直接寫進 Prefab 檔**（PowerShell 插入一行；Unity 偵測到檔案改了會重新讀。Prefab 有寫的欄位以 Prefab 為準，之後改這個欄位要改 Prefab），或對 Prefab 按右鍵 → Reimport、或重開 Unity |
 
-## 隊友狀態（最後檢查：2026-12-07 13:52 GitHub Desktop 自動 Fetch，GitHub 還是 `69bdff5`（12:21 使用者 Pull 了 D 的 6 筆 `f98460d`～`69bdff5` 之後沒有新的）；本機還沒上傳的：`CLAUDE.md`、重做的弓的大招、換回昨晚版本的轉場 9 個檔案（清單見待辦的「上傳」））
+## 隊友狀態（最後檢查：2026-12-10 15:25 使用者 Pull D 的 3 筆（fast-forward 到 `0fbf8aa`），本機跟 GitHub 一致；本機還沒上傳的：12-07～12-10 整理的 `CLAUDE.md`）
+- **12-09 晚上～12-10 D 的 3 筆（`d45e732`～`0fbf8aa`）：只改勝利舞**。沒動 A 的檔案，B、C 沒有新上傳。換姿勢的地方插入手繪特寫（「二階段風格」的 3 張：`Art/Resources/Cutscenes/VictoryFootwork.png`、`VictorySalute.png`、`VictoryTurn.png`）、新檔 `UI/VictoryDanceInsert.cs`＋`UI/Resources/VictoryDanceInsert.shader`、改 `UI/VictoryCutscene.cs`、全身鏡頭拉寬。使用者 12-10 15:25 Pull（fast-forward）；紀錄檔沒有錯誤。程式沒細看，使用者還沒回報看過
+- **12-07 晚上～12-08 D 的 5 筆（`4d52fac`～`a562f1c`）**。B、C 沒有新上傳。**沒動 A 的檔案**。D 是接在 `927ebab`（轉場換回昨晚的版本）後面做的：**沒有把他 12-07 的轉場改回去**，只在轉場的 `BossController.Duel.cs`、`DuelMoonlight.cs` 換了音效。使用者 12-09 12:03 Pull（fast-forward、沒衝突，沒先讓 Claude 看）；Unity 編譯 0 錯誤，新圖、音效匯入沒改寫檔案；之後在 Main 打倒過一次 Boss（紀錄檔有「Boss 擊敗！」），還沒回報感覺
+  - **Boss 新音效**（`4d52fac`、`84eba21`，12-07 20:41、20:55；D 用網頁版 Claude 做的，commit 時間是 UTC）：
+    - 11 個音效：月光火球發射／碎裂／被彈開、Boss 揮刀、重斬、雷射充能、雷射開火、月光大斬、拔劍
+    - 用 Python 合成（`Audio/Tools~/make_boss_sfx.py`、`make_moonfire_sfx_v2.py`），來源寫在 `Audio/SOURCES.md`
+    - `Core/SoundManager.cs` 加 6 個名字：`BossSlash`、`BossSlashHeavy`、`BossSwordDraw`、`BossMoonSlash`、`LaserCharge`、`LaserFire`
+    - C 的 `BossBullet.cs`：火球有音檔就用新的；發射音量 0.25 → 0.5、打中 0.55 → 0.75（Prefab 沒存這兩欄，用程式預設值）
+    - **A 12-04 的雷射**（C 的 `BossController.SnipeRoutine`、`BossBullet.PlayLaserSound`）：
+      - 開始瞄準時播充能聲，約 0.95 秒＝`laserTrackTime` 0.85＋`laserLockTime` 0.1，剛好接開火聲（改這兩欄聲音會對不上）
+      - 開火改播 `sfx_laser_fire`，經過 `SoundManager`（最後音量還是 `laserSoundVolume` 0.5，吃音效音量設定）
+      - ⚠️ **Test_A 沒有 `SoundManager`，雷射現在完全沒聲音**（以前開火聲是 `PlayLaserSound` 自己播的，Test_A 聽得到）。Main 正常。要修是在 `PlayLaserSound` 加判斷（C 的檔案、D 改的，先問）
+    - `SlashHitAt` 打中時播揮刀聲（跳砍播重斬）：只有 A 12-01 代做的突進斬、近身快斬、跳砍用它，以前這三招沒聲音，不會重複
+    - D 的開場兩刀、拔劍（`BossController.Duel.cs`）、上挑斬（`BossController.RisingCut.cs`）、月光大斬（`DuelMoonlight.cs`）：不再借玩家打刀的聲音
+  - **暫停鍵改成圖章**（`76e6e47`，12-07 21:36）：戰鬥中右上角的文字按鈕「II PAUSE / ESC」換成 `UI/Art/DuelMenus/PauseSeal.png`，滑鼠移上去才出現「Pause · Esc」（`UI/GameHud.cs` 的 `MakePauseButton`、新欄位 `pauseSeal`、`GameHud.prefab`、`Core/Editor/DIntegrationTools.cs`）。沒動 A 12-04 加的標題難度列
+  - **勝利舞**：`2aa9c55`（12-07 21:26）6 張圖修掉腫起來的手；`a562f1c`（12-08 14:45）跳過畫壞的格（`VictoryCutscene.cs` 的 `SourceAtTick`）：31 段共 148 格（720 格的約 2 成）不播，用前後 8 格內的好格拉長補時間，長度還是 12 秒、節拍對齊。Claude 算過不會讀到不存在的格
+  - **二階段轉場比較工具不能用了**：上面兩個轉場檔加了音效，跟兩個版本都對不上 → 工具會說「被改過」、不換。轉場已定案，用不到；真的要再比較，工具要改成保留 D 的音效
+- **12-07 14:40 A 把二階段轉場換回昨晚的版本（`33a2f6d`）上傳了**（`927ebab`，經過見待辦「上傳」）：下面「12-07 D 的 6 筆」裡的「二階段轉場又改了」「D 改了 A 的過場演出」，和 D 13:57 的 `2e5d9e4`，GitHub 上現在都沒有了（歷史紀錄還在：D 最新的轉場在 `d4a5633`，比較工具換得回來）。D 12-07 的連射每發扣血、月光火球、勝利舞、下面 3 筆的另外兩筆都照舊
+- **12-07 下午 D 的 3 筆**（使用者 14:31～14:40 上傳時合併進來）：
+  - `2e5d9e4`（13:57）「拔劍只留畫好的關鍵姿勢」：拔劍中間會把身體扭彎的過渡圖跳過，只播第 0、14、46 格各 0.075 秒，再從第 53 格 1.4 倍速播完（`DuelSwordRig.DrawFrameAt` 取代 `DrawSourceSeconds`；改 `BossController.Duel.cs`、`DuelSwordRig.Moon.cs`、`PhaseTwoTrialProbe.cs`）。**被 A 換回昨晚的轉場蓋掉了**（這 3 個檔案衝突，使用者選昨晚的）
+  - `d4a5633`（13:58）月光火球的場地效果（熱浪扭曲、新月碎片）：`Core/GameFlowController.cs`（+7 行）、新檔 `UI/MoonfireArena.cs`、`UI/MoonfireFlight.cs`、`UI/Resources/Moonfire/`（`ArenaHeatWake.shader`、`BloodMoon`／`CrescentBreak`／`MoonlitGold.png`）。沒用到轉場的程式
+  - `0979a05`（14:33）Boss 戰配樂換成黑暗合唱風：一階段 Juhani Junkala〈Epic Boss Battle〉（CC0）、二階段 Matthew Pablo〈Blackmoor Colossus〉（CC-BY 3.0，要標作者，`Audio/SOURCES.md` 有寫）；`bgm_battle`／`bgm_battle2` 從 MP3 換成 OGG，程式沒改
 - **12-07 D 的 6 筆（`f98460d`～`69bdff5`，12-06 23:09～12-07 03:13）**。B、C 沒有新上傳。使用者 12:21 Pull（沒先讓 Claude 看）→ Unity 自己重開、編譯 5 分 32 秒 **0 錯誤**；新圖、shader 匯入沒錯誤，也沒改寫任何檔案（`git status` 乾淨）。**使用者還沒在 Unity 看過**
   - **二階段轉場又改了**（`f98460d`、`2c34221`、`94383fc`：`BossController.Duel.cs`、`DuelAwakeningFx.cs`、`DuelMoonlight.cs`、`DuelSwordRig.Moon.cs`、`DuelSwordRig.cs`、`AwakeningMotion.png`）：
     - 爬起來動畫：204 格 6.8 秒 → 137 格 4.6 秒（`RecoveryFrames`；`RiseStartFrame` 24＝開始爬起來、`NoticeFrame` 34、`ReachFrame` 107）。**不是重畫**（12-07 Claude 逐格比對）：新圖第 0～107 格跟舊圖的某一格完全一樣——第 0～20 格（倒下、趴平）同速，之後從舊圖第 22～203 格抽格（約快 2.2 倍）；第 108～136 格是新畫的「從往前撲收回來、蹲低」（舊版撲完直接瞬移、出現時換成 `Pose.Reach`）。顯示比例：第 0～107 格 PPU 110（舊版全部 125 → **Boss 大約大 14%**），蹲低那段慢慢換回 125
@@ -247,7 +269,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
     - ⚠️ 黃、紅兩種子彈**共用同一個材質**（`fireMaterial`）但圖不同＝12-03 弓的大招「畫成別張圖」那種情況（見踩過的坑）。差別是 D 的 shader 有 `"DisableBatching"="True"`，可能不會發生。試的時候看一階段扇形（黃紅混在一起）：紅彈要是紅色箭頭；紅彈變成金色水滴就是這個問題，改法是黃、紅各用一個材質（C／D 的檔案，先跟 D 講）
   - **勝利舞**（`7d71b06`、`4811efc`）：10 秒 → **12 秒**（60 fps、720 格，圖 5 張 → 6 張，新的 `WandererVictory6.png`，每張約 10 MB）、顏色對齊主角、修掉換格時多出來的手和靴子；`VictoryGroove.wav` 加長；檢查腳本 `Art/Cutscenes~/check_victory_contours.py`
   - D 的測試：`PhaseTwoTrialProbe`（重打那項改成「完整版也要在 13 秒內握到劍」）、`PhaseTwoRotationTests`（+93、+49 行，沒細看）
-  - **D 的程式現在用到 A 的過場演出（改名前要先跟 D 講）**：`DuelCinematic.ShotHoldTime`、`BossController` 的 `BeginTransitionCinematic`、`AwakeningClock`、`SaluteClock`
+  - **D 的程式現在用到 A 的過場演出（改名前要先跟 D 講）**：`DuelCinematic.ShotHoldTime`、`BossController` 的 `BeginTransitionCinematic`、`AwakeningClock`、`SaluteClock`（12-07 14:40 轉場換回昨晚的版本後，GitHub 上沒有 `ShotHoldTime` 了；另外三個是 A 12-06 加在 D 的 `BossController.Duel.cs` 裡的呼叫，還在）
 - **12-06 19:31～21:13 D 的 6 筆（`282425f`～`860b712`）：二階段轉場重做＋新招「月光大斬」**（41 個檔案，全在 `Boss/` 和 D 的 `UI/Testing/`）。**沒動 A 的檔案**，也沒動 A 12-04 改的 `BossController.cs`、`BossBullet.cs`、`BossDifficulty.cs`、`GameHud.cs`、`TitleMenuButton.cs`、`TestAHelper.cs`，和 12-03 的 `BossController.Melee.cs`。使用者 21:25 Pull（沒先讓 Claude 看）→ Claude 命令列編譯遊戲＋編輯器 0 錯誤；Unity 21:27 自己編譯過，紀錄檔 0 錯誤。**使用者還沒在 Unity 看過**
   - **轉場新流程**（`Phase2TransitionRoutine`，`BossController.Duel.cs`）：
     1. Boss 倒下：`BossAnimatorController` 的 Phase2Transition 改播 Death 動畫，以前是 Stagger
@@ -365,12 +387,28 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
 ## 待辦
-> **下次對話從這裡開始**（2026-12-06 交接）
+> **下次對話從這裡開始**（2026-12-10 交接給 Codex；接手的是 Codex 或 Claude 都先看這段）
+>
+> **最新現況（12-10）**：
+> - ⚠️ **全隊期限 2026-12-11（明天）**：現在是「修 bug、出 Build、交件」階段，**不要再加新功能**，只修使用者回報的問題
+> - 上次 Pull 到 `0fbf8aa`。本機目前有 `Main.unity` 的臺座修改和 `CLAUDE.md` 的交接紀錄，尚未上傳。
+> - **12-10 Codex：武器臺移進走廊背景的壁龕**（使用者回覆 D 已同意）：只改 `Assets/_Game/Scenes/Main.unity` 的 `CorridorTemplate`。先停用三個臺座的 `BoxCollider2D`，再把臺座和 `WeaponSlot` 移到三個石拱門中央（x = -7.9、0、7.9），臺座稍縮小，Sorting Order -25，選武器仍按 F／△。使用者試玩截圖指出臺座底部貼在後牆石沿，應與主角腳下的地板齊平。依走廊地板碰撞框頂面 y = -2.7、臺座圖的透明留白與縮放，將三座臺座和 `WeaponSlot` 一起下移 0.48 單位（臺座 Transform y = -2.38，掛點 y = -1.38）；已核算臺座可見底緣約 y = -2.70。使用者再試時畫面仍舊，查到 Unity 的 `Temp/__Backupscenes/0.backup` 裡三組臺座座標都是舊 y = -1.9，三組武器掛點都是舊 y = -0.9，磁碟上的 `Main.unity` 有正確新值；記錄中 Unity 匯入檔案後仍從 Play 備份載入。請停止 Play，在 Project 視窗開一次 `Test_A` 再雙擊 `Main`，若提示儲存先取消，避免舊場景蓋回檔案。已從 Unity 紀錄確認使用者切到 Test_A 再重新載入 Main，之後進入過 Play。使用者希望顏色跟之前一樣，已把三座臺座的 Sprite Renderer Color 恢復成白色（使用原圖色彩），高度等場景座標維持修正值，顏色這版尚待重載試玩。
+> - **12-10 Codex：確認大招條跨階段繼承**：正式 `Main` 的 Boss 轉場只發出 `GameEvents.RaiseBossPhaseChanged(2)`，弓和打刀的蓄力與 HUD 快照保留，過場黑邊和特寫可以暫時蓋住 HUD。只在開新一場或實際施放大招時清空，施放大招打到半血時看到 0% 是已消耗。用實際 `GameEvents.cs` 和 `MeterSnapshot.cs` 跑命令列測試，0%、60%、100% 都保留，開新一場歸零。遊戲程式無需修改，Unity 實際試玩待確認。
+> - A 自己的東西都完成並上傳了：弓、弓的大招（12-07 重做版）、手把配置、連續衝刺、二階段轉場（用 12-06 晚上的版本＋A 的過場演出）、雷射、難度選擇
+> - 12-09～12-10 Pull 進來的都是 D 的：Boss 音效、暫停鍵圖章、勝利舞修圖和特寫（見隊友狀態最上面兩段），都沒動 A 的檔案，Unity 編譯 0 錯誤
+> - 已知小問題（不影響正式遊戲，使用者沒要求修）：Test_A 裡雷射沒聲音（D 12-07 改的，`BossBullet.PlayLaserSound`，C 的檔案）
+> - 還在等使用者回答的（不急，問到再更新）：群組訊息有沒有貼（給 D：轉場換回昨晚的版本；給 B：改了 `UchigatanaComboAttack.cs`；給 C、D：雷射＋難度）；連射全中扣 45 會不會太痛；月光火球紅彈是不是紅色箭頭；大劍做不做
+> - **出 Build** 是 D 的工作（正式場景、`ProjectSettings` 歸 D）；使用者要幫忙時，先確認 D 那邊的做法，不要自己改 `ProjectSettings/`
 >
 > **現況**：
 > - **`Main` 可以從標題完整打到勝敗**：Boss 倒下後慢動作 → 死亡動畫 → 勝利舞 → 勝利視窗。A 排定的都完成（跳躍、弓、拉弓／衝刺圖、PS 手把、箭拖尾）。B：打刀攻擊＋大招有了，**大劍完全沒做**。C 的 Boss 12-01 由 A 代改（C 同意），12-02 D 把 Boss 攻擊動畫改成 24 fps＋收尾（A 交接文件要找人做的事，D 做完了）。D 12-01～12-02：鏡頭震動、音樂音效、打擊手感（頓幀、閃白、傷害數字、手把震動）、勝利舞、標題／暫停／結算重做、試玩選單、**連續彈刀（改了 A 的 `PlayerParry`）**，見隊友狀態
 > - **GitHub**：12-01 的都已上傳（`bda0119`、`de25b04`、`c598bad`、`f0ef347`）；12-03 已 Pull D 的 10 筆（到 `2420b38`）；**12-03 20:32 上傳 `d264551`**「弓的大招「幻想崩壞箭」＋打刀大招手把 R2＋搖桿回彈保護」（44 個檔案：弓的大招 3 支程式＋特效圖、`BowWeapon`、`PlayerHealth`、`PlayerController`、`TestAHelper`、`TUNING.md`、B 的 `Uchigatana.prefab`、`TEAM_RULES.md`、`RECOVERY_ANIMATIONS.md`、`CLAUDE.md`；暫時的檢查程式上傳前已刪），同時合併 D 的 12 筆（`102c160`），已 Push；**12-04 12:10 上傳 `bd037c6`**「Boss 狙擊改雷射＋難度選擇（標題畫面）＋二階段砍完接彈幕」（10 個檔案），同時合併 D 的 `50e59f6`（`d82ace9`），已 Push；**12-06 21:25 Pull D 的 6 筆**（fast-forward 到 `860b712`，二階段轉場重做＋月光大斬）；**12-06 22:41 上傳 `33a2f6d`**「二階段轉場加過場演出；轉場中打 Boss 不累積大招」（18 個檔案）；**12-07 12:21 Pull D 的 6 筆**（fast-forward 到 `69bdff5`，見隊友狀態 12-07）
-> - **上傳**：**連續衝刺**已上傳（`af870ad`「連續衝刺：拿掉衝刺後的僵直和冷卻」：`Player/PlayerDash.cs`、`Player/PlayerController.cs`、`Player/Player.prefab`、`Player/TUNING.md`；使用者試過說「衝刺很好」）。**二階段舊招加回去**（12-03 晚上，見隊友狀態 D 那一段）**使用者說「先傳上去」，已上傳 `8e41591`**（14 個檔案＋`CLAUDE.md`）。**12-04 中午上傳 `bd037c6`**：★ 的 7 個檔案（`Boss/BossController.cs`、`Boss/BossBullet.cs`、新檔 `Boss/BossDifficulty.cs`＋`.meta`、`UI/GameHud.cs`、`UI/TitleMenuButton.cs`、`Player/Testing/TestAHelper.cs`），加上 `Boss/Tools~/preview_duel_blade.ps1`（疊劍預覽工具）、`Boss/PROMPTS.md`、`CLAUDE.md`。**12-06 22:41 上傳 `33a2f6d`**（18 個檔案）：大招條只算 Boss 真的少掉的血（`Weapons/Bow/Arrow.cs`、`UltimateArrow.cs`、B 的 `Weapons/UchigatanaComboAttack.cs`）＋過場演出（新檔 `Boss/DuelCinematic.cs`、`Boss/BossController.Cinematic.cs`、`Boss/DuelSwordRig.Cinematic.cs` 和它們的 `.meta`、`Boss/Resources/DuelTrial/CutinAwaken.png`、`CutinOath.png`＋`.meta`；改了 D 的 `Boss/BossController.Duel.cs`、A 的 `Player/PlayerController.cs`、`Player/PlayerDash.cs`、`Boss/PROMPTS.md`）＋`CLAUDE.md`。**本機還沒上傳的（12-07 下午 Claude 列了清單，分兩個 commit）**：
+> - **上傳**：**連續衝刺**已上傳（`af870ad`「連續衝刺：拿掉衝刺後的僵直和冷卻」：`Player/PlayerDash.cs`、`Player/PlayerController.cs`、`Player/Player.prefab`、`Player/TUNING.md`；使用者試過說「衝刺很好」）。**二階段舊招加回去**（12-03 晚上，見隊友狀態 D 那一段）**使用者說「先傳上去」，已上傳 `8e41591`**（14 個檔案＋`CLAUDE.md`）。**12-04 中午上傳 `bd037c6`**：★ 的 7 個檔案（`Boss/BossController.cs`、`Boss/BossBullet.cs`、新檔 `Boss/BossDifficulty.cs`＋`.meta`、`UI/GameHud.cs`、`UI/TitleMenuButton.cs`、`Player/Testing/TestAHelper.cs`），加上 `Boss/Tools~/preview_duel_blade.ps1`（疊劍預覽工具）、`Boss/PROMPTS.md`、`CLAUDE.md`。**12-06 22:41 上傳 `33a2f6d`**（18 個檔案）：大招條只算 Boss 真的少掉的血（`Weapons/Bow/Arrow.cs`、`UltimateArrow.cs`、B 的 `Weapons/UchigatanaComboAttack.cs`）＋過場演出（新檔 `Boss/DuelCinematic.cs`、`Boss/BossController.Cinematic.cs`、`Boss/DuelSwordRig.Cinematic.cs` 和它們的 `.meta`、`Boss/Resources/DuelTrial/CutinAwaken.png`、`CutinOath.png`＋`.meta`；改了 D 的 `Boss/BossController.Duel.cs`、A 的 `Player/PlayerController.cs`、`Player/PlayerDash.cs`、`Boss/PROMPTS.md`）＋`CLAUDE.md`。**12-07 14:40 上傳 `927ebab`**（弓的大招重做＋二階段轉場換回昨晚的版本）：
+>   - Claude 列了兩批（① 弓 34 個、② 轉場 9 個，建議 ② 先跟 D 講好再傳），使用者放在同一個 commit `e83ec8f`（43 個檔案）
+>   - Pull 時跟 D 13:57 的 `2e5d9e4`（拔劍修正）在 `BossController.Duel.cs`、`DuelSwordRig.Moon.cs`、`PhaseTwoTrialProbe.cs` 衝突 → 使用者選「還是用昨晚的」→ Claude `git checkout --ours`＋`git add` 這 3 個（9 個轉場檔都＝`33a2f6d`）、平常和 `PHASE_TWO_TRIAL` 兩種設定命令列編譯 0 錯誤 → 使用者完成合併 `b712f4b`
+>   - Push 被擋（Newer commits on remote：D 14:33 又傳了配樂 `0979a05`）→ Fetch、Pull 自動合併 `927ebab`（沒衝突，配樂沒改程式）→ Push 成功
+>   - **本機還沒上傳的**：12-07～12-10 整理的 `CLAUDE.md`
+>   - 當時列的兩批（留作紀錄）：
 >   - ① **弓的大招重做**（使用者試過、要上傳；34 個檔案）：改了 `Weapons/Bow/BowUltimate.cs`、`BowUltimateFx.cs`、`UltimateArrow.cs`、`Player/TUNING.md`、`CLAUDE.md`；新檔 `Weapons/Bow/BowUltimateStage.cs`、`Resources/BowUltimate/BowUltimateAdditive.shader`、`BowUlt_Sigil.png`、`BowUlt_Burst_0～5.png`、`BowUlt_Star.png`、`BowUlt_Beam.png`、`BowUlt_Shade.png`、`Weapons/Bow/PROMPTS.md`（都有 `.meta`，Unity 都讀過了）、`Weapons/Bow/Reference~/` 2 張 Codex 原圖、`Weapons/Bow/Tools~/build_ultimate_fx.ps1`
 >   - ② **二階段轉場換回昨晚的版本**（使用者 12-07 下午說「轉場可以上傳」，Claude 理解成要傳現在電腦上的昨晚版本）：9 個檔案＝「二階段轉場比較」換的那些（見「工具」）。會把 GitHub 上 D 12-07 的轉場修改換回去 → Claude 建議先跟 D 講好再傳、跟 ① 分開 Commit（D 要退回也比較好退）
 >   - `8e41591` 的內容：
@@ -381,15 +419,15 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - **弓的大招「幻想崩壞箭」完成**：能放、能打，**螺旋劍看得到了**（12-03 晚上第六輪：原因是共用的 `Sprites/Default` 材質，改用 URP 的 Sprite-Unlit-Default；使用者在 Main 確認，截圖是銀色的劍，大招把 Boss 打進二階段、之後打倒 Boss）。細節見「弓」一節
 >
 > **接手後先做**
-> ◇ **12-07 弓的大招照參考影片重做：使用者下午試過，要上傳**（內容見「弓」一節最後；清單見上面「上傳」①）。下面是當時的試法：
+> ◇ ✅ **12-07 弓的大招照參考影片重做：使用者下午試過，14:40 已上傳 `927ebab`**（內容見「弓」一節最後）。下面是當時的試法：
 >   - 先停止 Play → 點一下 Unity 讓它編譯、匯入新圖（會產生 `BowUltimateStage.cs.meta`、`BowUltimateAdditive.shader.meta`、`PROMPTS.md.meta`）→ Console 不能有紅字
 >   - Test_A ▶ → **U**（大招條滿）→ **R** 或手把 R2：看暗場、法陣、成劍、化箭、拉滿、放箭。按 **B** 叫 Boss → U → R：看飛行、插進去、天上的光、爆炸（Boss 300 → 210）
 >   - 施放中按 Q 收弓：大招條要退還、暗場要亮回來
 >   - Main（鏡頭推近、震動、聲音只在這裡有）：BossGame → D 試玩 → 拿弓直接進戰鬥 → 拉滿射 Boss 5 發 → R2。**再試一次用大招打死 Boss**（看勝利舞時畫面上沒有定住的暗場或爆炸的光）、施放中按暫停再繼續
 >   - 要調照 `Player/TUNING.md` 的 Ultimate 表（太慢：Gather Time、Forge Time 設 0；爆炸太大：Explosion Visual Scale）；法陣、火球的樣子不喜歡 → 改 `Weapons/Bow/PROMPTS.md` 的提示詞請 Codex 重畫（每張用掉使用者 1 張額度）
->   - 使用者說「試過了」→ Claude 列了上傳清單。**還要做**：問使用者 Commit、Push 了沒
+>   - 使用者說「試過了」→ Claude 列了上傳清單 → 已上傳（經過見上面「上傳」）
 > ◆ **12-06 D 重做的二階段轉場＋新招「月光大斬」，使用者還沒看**（內容見隊友狀態 12-06 那段；12-07 D 又改了鏡頭和時間，見隊友狀態 12-07）：
->   - **12-07 使用者比較了「昨晚的轉場」和「D 今天的轉場」，下午說「轉場可以上傳」**（工具見「工具」的「二階段轉場比較」）。本機現在是昨晚的版本（9 個檔案）。上傳會把 D 12-07 的轉場修改換回去：爬起來動畫變快、一個運鏡、拔劍加快、月光大斬、D 改的 A 的過場演出（停格跟著新動畫、月光變淡、光改在 Boss 後面）、D 的兩個測試。D 12-07 其他的（月光火球、連射每發扣血、勝利舞）不受影響。**還要做**：問使用者 D 怎麼說、傳了沒；不傳的話雙擊「換成D今天的轉場.cmd」換回去
+>   - **12-07 使用者比較了「昨晚的轉場」和「D 今天的轉場」，選了昨晚的，14:40 已上傳（`927ebab`）**（工具見「工具」的「二階段轉場比較」）。換回去的：D 12-07 的爬起來動畫變快、一個運鏡、拔劍加快、13:57 的拔劍修正（`2e5d9e4`）、月光大斬的時間、D 改的 A 的過場演出（停格跟著新動畫、月光變淡、光改在 Boss 後面）、D 的兩個測試。D 12-07 其他的（月光火球、場地效果、連射每發扣血、勝利舞、新配樂）都在。**還要做**：問使用者群組跟 D 講了沒（12-07 Claude 寫了訊息草稿）；D 之後再改這 9 個檔案的話，雙方 Pull 時會衝突（解法照 12-07 這次）。12-07 晚上 D 接著昨晚的版本加了音效（沒把轉場改回去），12-09 Pull 沒衝突
 >   - **12-07 D 的新東西也一起試**：
 >     - 一階段的**連射**：3 發全中現在扣 45（以前 15）。Test_A ▶ → Q → B（不要按 I）→ 等 Boss 直線連射 3 發；太痛的話要不要請 D 改回，使用者決定（`PlayerHealth` 是 A 的檔案）
 >     - **月光火球子彈**：一階段扇形黃紅混在一起時，紅彈要是紅色箭頭（變成金色水滴＝共用材質的問題，見隊友狀態 12-07）
@@ -431,7 +469,11 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - Codex 審查 8 項：採用 6、部分 1、1 項在 B 的檔案待使用者決定
 > - 使用者 22:41 全部上傳（`33a2f6d`，含 `CLAUDE.md`）
 >
-> **12-07 做了什麼**：使用者 12:21 Pull D 的 6 筆 → 問「隊友做了什麼」→ Claude 看 D 的改動（轉場又改、改了 A 的過場演出和 `PlayerHealth`、月光火球、勝利舞，見隊友狀態 12-07）、等 Unity 重開編譯（5 分 32 秒，0 錯誤、匯入沒改寫檔案）、整理 `CLAUDE.md`。使用者想比較轉場 → 做了「二階段轉場比較」工具（見「工具」），逐格比對 D 的爬起來動畫（是抽格、不是重畫）。下午：使用者給參考影片 `mJEHsbFDrT0`、要重做弓的大招、畫圖用 Codex → 截圖拼成 10 頁、跟遊戲逐段對照（表在 `Weapons/Bow/PROMPTS.md`） → Codex 畫法陣、爆炸 6 格（2 張）→ 寫腳本整理、改 4 支程式 → 命令列編譯 0 錯誤 → Codex 審查（9 項採用 5）→ 修正 → Codex 第二輪（3 項採用 1）→ 最後編譯 0 錯誤（見「弓」一節）。之後使用者在 Unity 試過（「試過了 幫我列上傳清單」「轉場可以上傳」）→ Claude 查：紀錄檔 0 錯誤、新檔 `.meta` 都有、`Assets/_Game` 的 GUID 沒重複、GitHub 沒有新的（13:52 自動 Fetch）；發現轉場比較少換 D 的 `PhaseTwoTrialProbe.cs`（`#if PHASE_TWO_TRIAL` 裡用到 D 12-07 新加的 `DrawSourceSeconds`、`RiseStartFrame`、`ReachFrame`、`SalutePlayedFrames`，只傳 8 個的話 D 的試玩 Build 會編譯失敗）→ 工具改成 9 個、「D 今天」固定 `69bdff5`、把它也換成昨晚的 → 加 `PHASE_TWO_TRIAL` 命令列編譯 0 錯誤 → 列兩個 commit 的清單（見「上傳」）
+> **12-07 做了什麼**：使用者 12:21 Pull D 的 6 筆 → 問「隊友做了什麼」→ Claude 看 D 的改動（轉場又改、改了 A 的過場演出和 `PlayerHealth`、月光火球、勝利舞，見隊友狀態 12-07）、等 Unity 重開編譯（5 分 32 秒，0 錯誤、匯入沒改寫檔案）、整理 `CLAUDE.md`。使用者想比較轉場 → 做了「二階段轉場比較」工具（見「工具」），逐格比對 D 的爬起來動畫（是抽格、不是重畫）。下午：使用者給參考影片 `mJEHsbFDrT0`、要重做弓的大招、畫圖用 Codex → 截圖拼成 10 頁、跟遊戲逐段對照（表在 `Weapons/Bow/PROMPTS.md`） → Codex 畫法陣、爆炸 6 格（2 張）→ 寫腳本整理、改 4 支程式 → 命令列編譯 0 錯誤 → Codex 審查（9 項採用 5）→ 修正 → Codex 第二輪（3 項採用 1）→ 最後編譯 0 錯誤（見「弓」一節）。之後使用者在 Unity 試過（「試過了 幫我列上傳清單」「轉場可以上傳」）→ Claude 查：紀錄檔 0 錯誤、新檔 `.meta` 都有、`Assets/_Game` 的 GUID 沒重複、GitHub 沒有新的（13:52 自動 Fetch）；發現轉場比較少換 D 的 `PhaseTwoTrialProbe.cs`（`#if PHASE_TWO_TRIAL` 裡用到 D 12-07 新加的 `DrawSourceSeconds`、`RiseStartFrame`、`ReachFrame`、`SalutePlayedFrames`，只傳 8 個的話 D 的試玩 Build 會編譯失敗）→ 工具改成 9 個、「D 今天」固定 `69bdff5`、把它也換成昨晚的 → 加 `PHASE_TWO_TRIAL` 命令列編譯 0 錯誤 → 列兩個 commit 的清單 → 使用者兩批放同一個 commit，Pull 時跟 D 13:57 的拔劍修正衝突 → 使用者選「還是用昨晚的」→ Claude 解衝突、兩種設定編譯 0 錯誤 → 合併後 Push 被擋（D 14:33 的新配樂）→ Fetch、Pull 自動合併 → 14:40 上傳 `927ebab`（見「上傳」）
+>
+> **12-09 做了什麼**：Unity 開起來跳「Scene Backup Detected」（上次 Unity 沒正常關）→ Claude 建議按 Delete（`Assets/_Recovery` 沒出現＝按了 Delete）。使用者 12:03 Pull D 的 5 筆 → 問「隊友做了什麼」→ Claude 看 D 的改動（Boss 音效、暫停鍵、勝利舞，見隊友狀態）、確認沒動 A 的檔案、Unity 編譯 0 錯誤 → 整理 `CLAUDE.md`
+>
+> **12-10 做了什麼**：使用者 15:25 Pull D 的 3 筆（勝利舞特寫）→ 說「跟 codex 交接一下」→ Claude 看了檔案清單（沒動 A 的、紀錄檔沒錯誤），更新「下次對話從這裡開始」和隊友狀態
 >
 > **12-04 做了什麼**：上午（接 12-03 深夜的對話）：使用者提了上面 ★ 的 Boss 要求 → Claude 讀程式、整理成計畫檔；Codex CLI 改登入使用者自己的 ChatGPT Plus 帳號（做法見「環境」的 Codex CLI）；「在等你選擇」通知 12-03 深夜做好（見下面 12-03 晚上那段）。下午（新對話）：確認 Codex 不用 API 金鑰、跟全隊共用的帳號沒關係了；使用者定 Codex 的角色（第二審查員＋畫圖）；問 4 件事定案後做完 ★ → 編譯 0 錯誤 → 第一次 Codex 審查（採用 4／5 項）→ 使用者試玩說「不錯」→ 寫群組訊息、列上傳清單 → 使用者 Commit `bd037c6` → Fetch 時剛好有 D 的 `50e59f6`（勝利舞 60 fps）→ Pull 自動合併成 `d82ace9` → Push → 請 Claude 看 D 改了什麼（沒重疊、0 衝突、編譯 0 錯誤，見隊友狀態）
 >
@@ -462,12 +504,12 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - **Boss 圖重切**：原圖 `Boss/Sprites/Boss_OriginalSheet.png`（透明）→ 遮掉 Shoot 標籤 → alpha ≥ 32 的 8 連通區塊，面積 ≥ 3000 的是一個人、小塊分給水平最近的人 → 依對齊規則貼進 320×200（細節見待辦「12-01 A 代改 C 的 Boss」）
 > - **Boss 跳砍切圖** `Boss/Tools~/build_jumpslam.ps1`（存在專案裡）：ChatGPT 生的 2 排 × 4 格圖 → 8 張 320×360（濾光暈、面積平均縮放、後腳／頭自動對齊）＋預覽圖。用法在 `Boss/PROMPTS.md`
 > - **二階段舊招的姿勢圖**（12-03，存在專案裡）：`Boss/Tools~/build_duel_melee.ps1`（Codex 的兩張 2×4 圖 → `DuelMeleePoses.png`）、`Boss/Tools~/preview_duel_blade.ps1`（照遊戲的算法把 D 的劍疊到姿勢上，調握點、劍的角度用）。用法在 `Boss/PROMPTS.md` 的 DuelMelee 一節
-> - **二階段轉場比較**（12-07，使用者「想一直換來換去看差別」）：`C:\Users\NICK\Desktop\project\轉場比較\`（bossgame 外面、不在 Git 裡）
+> - **二階段轉場比較**（12-07，使用者「想一直換來換去看差別」）：`C:\Users\NICK\Desktop\project\轉場比較\`（bossgame 外面、不在 Git 裡）。**12-09 起不能用了**：D 12-07 晚上在 9 個檔案裡的 `BossController.Duel.cs`、`DuelMoonlight.cs` 加了音效，兩個版本都對不上，工具會說「被改過」、不換（轉場已定案，用不到）
 >   - 雙擊「換成昨晚的轉場.cmd」「換成D今天的轉場.cmd」「查看現在是哪一版.cmd」→ 跑同資料夾的 `switch_transition.ps1`（UTF-8 BOM）
->   - 用 GitHub Desktop 的 git `restore --worktree` 換 9 個檔案：D 的 7 個轉場檔（`BossController.Duel.cs`、`DuelAwakeningFx.cs`、`DuelCinematic.cs`、`DuelMoonlight.cs`、`DuelSwordRig.Moon.cs`、`DuelSwordRig.cs`、`AwakeningMotion.png`）＋D 的 `PhaseTwoRotationTests.cs`（用到 D 12-07 加的 `RiseStartFrame`／`ReachFrame`，不跟著換會編譯失敗）＋D 的 `UI/Testing/PhaseTwoTrialProbe.cs`（12-07 下午補：整個檔案在 `#if PHASE_TWO_TRIAL` 裡，Unity 平常不編譯、看不出來，但 D 出試玩 Build 時會編譯失敗）。昨晚＝`33a2f6d`、D 今天＝**固定 `69bdff5`**（12-07 下午從 `HEAD` 改的：昨晚的版本傳上去之後 `HEAD` 就是昨晚的版本）；不動 Git 紀錄
+>   - 用 GitHub Desktop 的 git `restore --worktree` 換 9 個檔案：D 的 7 個轉場檔（`BossController.Duel.cs`、`DuelAwakeningFx.cs`、`DuelCinematic.cs`、`DuelMoonlight.cs`、`DuelSwordRig.Moon.cs`、`DuelSwordRig.cs`、`AwakeningMotion.png`）＋D 的 `PhaseTwoRotationTests.cs`（用到 D 12-07 加的 `RiseStartFrame`／`ReachFrame`，不跟著換會編譯失敗）＋D 的 `UI/Testing/PhaseTwoTrialProbe.cs`（12-07 下午補：整個檔案在 `#if PHASE_TWO_TRIAL` 裡，Unity 平常不編譯、看不出來，但 D 出試玩 Build 時會編譯失敗）。昨晚＝`33a2f6d`、D 今天＝**固定 `d4a5633`**（12-07 下午從 `HEAD` 改成固定：昨晚的版本傳上去之後 `HEAD` 就是昨晚的版本；先固定 `69bdff5`，D 13:57 傳了拔劍修正後改成 `d4a5633`）；不動 Git 紀錄
 >   - 已經是那個版本就不換；有檔案被改過（兩個版本都不是）就不換、叫使用者截圖給 Claude
 >   - 換完 Unity 重新編譯約 1 分鐘；圖會直接從 Unity 自己的暫存拿出來（紀錄檔寫 `local cache`，沒有「Importing」那一行）
->   - 跟 GitHub 上的版本不一樣時，GitHub Desktop 會多出 9 個修改；要不要上傳看待辦 ◆（12-07 下午使用者說轉場可以上傳）。**有沒 Commit 的轉場檔案時先不要 Pull**。D 之後再改轉場的話，昨晚的版本可能跟 D 的新程式編譯不過；D 改了這 9 個以外、用到轉場新名字的檔案，要加進工具（查法：Grep D 新加的名字，`#if` 裡的也要算）
+>   - 12-07 14:40 起 GitHub 上是昨晚的版本：換成 D 今天的版本時，GitHub Desktop 會多出 9 個修改，**不要勾、不要上傳**（看完換回昨晚的）。**有沒 Commit 的轉場檔案時先不要 Pull**。D 之後再改轉場的話，昨晚的版本可能跟 D 的新程式編譯不過；D 改了這 9 個以外、用到轉場新名字的檔案，要加進工具（查法：Grep D 新加的名字，`#if` 裡的也要算）
 
 - [x] 上傳 `CLAUDE.md`（11-23 交接，`aea9685`）
 - [x] 確認 Unity 重新匯入後，4 個 `UchigatanaParry/*.png.meta` 沒有再出現在修改清單（11-24：`Editor.log` 有讀過這 4 張圖，`git status` 沒有這 4 個 `.meta`）
