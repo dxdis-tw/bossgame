@@ -4,7 +4,10 @@ using UnityEngine.InputSystem;
 /// <summary>走廊中的三個武器展示台，透過既有流程保存 Prefab 選擇。</summary>
 public sealed class CorridorWeaponSelection : MonoBehaviour
 {
-    [Tooltip("順序為打刀、大劍、弓；必須是專案內的 Prefab")]
+    const int LongswordSlot = 1;
+    const float LongswordStandWidthScale = 1.35f;
+
+    [Tooltip("順序為打刀、長劍、弓；必須是專案內的 Prefab")]
     public GameObject[] weaponPrefabs;
     [Tooltip("展示用圖片，順序與武器相同")]
     public Sprite[] displaySprites;
@@ -15,7 +18,7 @@ public sealed class CorridorWeaponSelection : MonoBehaviour
     Transform[] slots;
     GameObject preview;
     int nearest = -1;
-    readonly string[] names = { "UCHIGATANA", "GREATSWORD", "BOW" };
+    readonly string[] names = { "UCHIGATANA", "LONGSWORD", "BOW" };
 
     void Start()
     {
@@ -56,6 +59,14 @@ public sealed class CorridorWeaponSelection : MonoBehaviour
                 renderer.sortingOrder = 15;
                 if (renderer.sprite != null)
                     display.transform.localScale = Vector3.one * (1.7f / renderer.sprite.bounds.size.y);
+            }
+
+            // 長劍放在石牆前時輪廓較細，只在展示台補足橫向寬度。
+            if (i == LongswordSlot)
+            {
+                var scale = display.transform.localScale;
+                scale.x *= LongswordStandWidthScale;
+                display.transform.localScale = scale;
             }
         }
     }

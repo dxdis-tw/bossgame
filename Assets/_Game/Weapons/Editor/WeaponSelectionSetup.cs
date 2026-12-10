@@ -17,7 +17,7 @@ public static class WeaponSelectionSetup
             return;
         }
         string[] files = { "Uchigatana", "Greatsword", "Bow" };
-        string[] labels = { "UCHIGATANA", "GREATSWORD", "BOW" };
+        string[] labels = { "UCHIGATANA", "LONGSWORD", "BOW" };
         float[] heights = { 1.6f, 2.2f, 1.8f };
         var sprites = new Sprite[3];
         for (int i = 0; i < 3; i++)

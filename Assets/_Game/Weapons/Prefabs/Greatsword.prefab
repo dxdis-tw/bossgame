@@ -102,6 +102,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3946091217348974889}
   - component: {fileID: 6853611351920085511}
+  - component: {fileID: 6335974995533324416}
   m_Layer: 0
   m_Name: Greatsword
   m_TagString: Untagged
@@ -137,9 +138,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 49e904cee4416ee429a87e24a5a25c69, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EquippedWeapon
-  displayName: GREATSWORD
+  displayName: LONGSWORD
   distanceBehind: 0.85
   hoverHeight: 0.15
   followTime: 0.12
   bobAmplitude: 0.08
   bobFrequency: 1.2
+--- !u!114 &6335974995533324416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9116854195817204440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e280836a44382d47a7ab53c48b7d3ba, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LongswordComboAttack
+  damage: 12
+  hitboxSize: {x: 1.25, y: 1.15}
+  hitboxOffset: {x: 0.65, y: 0.05}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  advanceScale: 1

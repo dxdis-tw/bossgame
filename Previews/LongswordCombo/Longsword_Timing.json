@@ -1,0 +1,39 @@
+{
+  "cellSize": 512,
+  "pivotFromBottomLeft": [314, 54],
+  "poses": "Longsword_Poses.png",
+  "effects": "Longsword_FX.png",
+  "idle": {
+    "atlas": "Longsword_Idle.png",
+    "frameDurationsMs": [140, 140, 140, 140],
+    "loop": true
+  },
+  "attacks": [
+    {
+      "name": "diagonalDown",
+      "row": 0,
+      "frameDurationsMs": [50, 50, 70, 40, 60, 50, 50, 50],
+      "effectColumns": [4, 5]
+    },
+    {
+      "name": "diagonalUp",
+      "row": 1,
+      "frameDurationsMs": [40, 40, 60, 30, 50, 40, 40, 50],
+      "effectColumns": [4, 5]
+    },
+    {
+      "name": "verticalDown",
+      "row": 2,
+      "frameDurationsMs": [50, 70, 90, 40, 70, 60, 60, 80],
+      "effectColumns": [4, 5]
+    },
+    {
+      "name": "chargedThrust",
+      "row": 3,
+      "effectCellWidth": 640,
+      "frameDurationsMs": [40, 60, 100, 40, 60, 50, 60, 70],
+      "effectColumns": [4, 5]
+    }
+  ],
+  "afterCombo": "idle"
+}
