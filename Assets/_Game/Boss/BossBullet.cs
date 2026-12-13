@@ -462,7 +462,7 @@ public class BossBullet : MonoBehaviour, IParryable
                 new DamageInfo(
                     damage,
                     gameObject,
-                    canBeParried) { burst = Burst });
+                    canBeParried) { burst = Burst, guardHit = GuardHitKind.Bullet });
 
             // 玩家可能在 TakeDamage 內完成彈反
             // 此時不可刪除子彈

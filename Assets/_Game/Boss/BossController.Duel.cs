@@ -384,7 +384,7 @@ public partial class BossController
             if (collider.transform!=player && !collider.transform.IsChildOf(player)) continue;
             var target=player.GetComponentInChildren<IDamageable>();
             if (target==null) continue;
-            target.TakeDamage(new DamageInfo(damage,SlashSource().gameObject,canParry));
+            target.TakeDamage(DamageInfo.BossAttack(damage,SlashSource().gameObject,canParry));
             return true;
         }
         return false;

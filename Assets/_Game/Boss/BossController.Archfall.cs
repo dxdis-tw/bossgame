@@ -51,7 +51,7 @@ public partial class BossController
             if(target!=null)
             {
                 archContactSpent=true;
-                target.TakeDamage(new DamageInfo(18f,gameObject,false));
+                target.TakeDamage(DamageInfo.BossAttack(18f,gameObject));
             }
             break;
         }

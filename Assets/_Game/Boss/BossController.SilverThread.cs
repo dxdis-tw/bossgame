@@ -76,7 +76,7 @@ public partial class BossController
                     hurtbox.bounds.max.x >= silverThread.Left && hurtbox.bounds.min.x <= silverThread.Right)
                 {
                     var target = hurtbox.GetComponentInParent<IDamageable>();
-                    target?.TakeDamage(new DamageInfo(ThreadDamage, SlashSource().gameObject, slashCanBeParried));
+                    target?.TakeDamage(DamageInfo.BossAttack(ThreadDamage, SlashSource().gameObject, slashCanBeParried));
                     if (currentState != BossState.SilverThread) yield break;
                 }
             }

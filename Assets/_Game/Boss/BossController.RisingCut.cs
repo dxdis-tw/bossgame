@@ -217,7 +217,7 @@ public partial class BossController
                 var bounds = hit.collider.bounds;
                 risingContact = new Vector2(bounds.center.x - facing * (bounds.extents.x + .16f),
                     bounds.min.y + bounds.size.y * .74f);
-                target.TakeDamage(new DamageInfo(16f, SlashSource().gameObject, slashCanBeParried));
+                target.TakeDamage(DamageInfo.BossAttack(16f, SlashSource().gameObject, slashCanBeParried));
                 return true;
             }
         }

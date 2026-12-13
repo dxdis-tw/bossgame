@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>長劍普攻、大招與收招後的雙手側持待機。</summary>
+/// <summary>長劍普攻、大招、格擋與收招後的雙手側持待機。</summary>
 [DefaultExecutionOrder(-50)]
 public sealed partial class LongswordComboAttack : MonoBehaviour
 {
@@ -11,7 +11,11 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     const int StageCount = 4;
     const int FrameCount = 8;
     const int FirstHitFrame = 4;
+    const int GuardWalkColumns = 3;
+    const int GuardWalkRows = 2;
     const float PixelsPerUnit = 190f;
+    // 格擋圖的斗篷和靴子比長劍待機圖亮，校正這個姿勢的色調。
+    static readonly Color GuardTint = new Color(.91f, .91f, .88f);
     static readonly float[] DamageMultipliers = { 1f, 1f, 1.2f, 1.5f };
     static readonly float[] AdvanceDistances = { .15f, .15f, .10f, .25f };
 
@@ -33,6 +37,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     {
         public int cellSize;
         public int[] pivotFromBottomLeft;
+        public int[] guardWalkFrameDurationsMs;
         public IdleTiming idle;
         public AttackTiming[] attacks;
     }
@@ -51,15 +56,19 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     bool hiddenOriginal, hiddenGhost, ownsRendering;
 
     ComboTiming timing;
-    Sprite[] attacks, effects, idle;
-    int stage = -1, frame, idleFrame = -1, strikeFacing, observedFacing;
-    bool startRequested, queued;
+    Sprite[] attacks, effects, idle, guardIdle, guardWalk, guardLoop;
+    Sprite guard;
+    int stage = -1, frame, idleFrame = -1, guardFrame, strikeFacing, observedFacing;
+    bool startRequested, queued, showingGuard;
     float elapsed, previousSpeedMultiplier, groundGraceUntil;
 
     public bool IsAttacking => stage >= 0 || IsCastingUltimate;
     bool IsHitFrame => frame == FirstHitFrame || frame == FirstHitFrame + 1;
-    bool Blocked => (health != null && health.IsDead) || player.CinematicLock ||
-        (parry != null && parry.IsParrying) || (dash != null && dash.IsDashing);
+    bool Unavailable => !player.enabled || (health != null && health.IsDead) ||
+        player.CinematicLock || (dash != null && dash.IsDashing);
+    bool IsGuarding => parry != null && parry.IsGuarding;
+    bool Blocked => Unavailable || IsGuarding || (parry != null && parry.IsParrying);
+    bool CanShowGuard => guard != null && !Unavailable && IsGuarding;
     bool CanStart => !IsAttacking && player.CanMove && player.IsGrounded && !Blocked;
     bool CanIdle => player.CanMove && player.IsGrounded && Mathf.Abs(player.MoveInput) <= .01f && !Blocked;
     float FrameDuration => timing.attacks[stage].frameDurationsMs[frame] * .001f;
@@ -74,7 +83,6 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             return;
         }
         player.TryGetComponent(out health);
-        player.TryGetComponent(out parry);
         player.TryGetComponent(out dash);
         attackAction = InputSystem.actions?.FindAction("Player/Attack");
         jumpAction = InputSystem.actions?.FindAction("Player/Jump");
@@ -111,6 +119,16 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         attacks = LoadSheet("Poses", FrameCount, StageCount);
         effects = LoadEffects();
         idle = LoadSheet("Idle", timing.idle.frameDurationsMs.Length, 1);
+        var guardTexture = LoadAtlas("Guard", 1, 1);
+        if (guardTexture != null)
+        {
+            guard = CreateCell(guardTexture, new Rect(0, 0, timing.cellSize, timing.cellSize));
+            guardIdle = LoadSheet("GuardIdle", timing.idle.frameDurationsMs.Length, 1);
+            if (ValidDurations(timing.guardWalkFrameDurationsMs, GuardWalkColumns * GuardWalkRows))
+                guardWalk = LoadSheet("GuardWalk", GuardWalkColumns, GuardWalkRows);
+        }
+        else if (parry != null)
+            Debug.LogWarning("長劍缺少格擋影格，無法顯示格擋姿勢。", this);
         return attacks != null && effects != null && idle != null;
     }
 
@@ -196,12 +214,17 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
                 (ultimateFrame < BeamFirstFrame && player.CinematicLock)) StopSequence();
             return;
         }
-        if (!player.enabled || Blocked)
+        if (CanShowGuard) return;
+        if (Blocked)
         {
             StopSequence();
             return;
         }
-        if (CanStart && TryStartUltimate()) return;
+        if (CanStart && TryStartUltimate())
+        {
+            showingGuard = false;
+            return;
+        }
 
         bool interrupt = (jumpAction?.WasPressedThisFrame() ?? false) ||
             (dashAction?.WasPressedThisFrame() ?? false) ||
@@ -226,6 +249,11 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             AdvanceUltimate();
             return;
         }
+        if (CanShowGuard)
+        {
+            ShowGuard();
+            return;
+        }
         if (startRequested)
         {
             startRequested = false;
@@ -234,6 +262,12 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
                 BeginAttack();
                 return;
             }
+        }
+        if (showingGuard)
+        {
+            if (CanIdle) EnterIdlePose();
+            else StopSequence();
+            return;
         }
 
         if (IsAttacking)
@@ -253,8 +287,44 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         if (pose.enabled) pose.color = original.color;
     }
 
+    void ShowGuard()
+    {
+        if (!showingGuard)
+        {
+            showingGuard = true;
+            guardLoop = null;
+            startRequested = false;
+            ReleaseAttack();
+            idleFrame = -1;
+            HideOriginalRenderers();
+        }
+        pose.sprite = GuardPose();
+        pose.flipX = false;
+        pose.color = original.color * GuardTint;
+        pose.enabled = true;
+    }
+
+    Sprite GuardPose()
+    {
+        bool walking = Mathf.Abs(player.MoveInput) > .01f && Mathf.Abs(body.linearVelocity.x) > .01f;
+        Sprite[] nextLoop = player.IsGrounded ? (walking ? guardWalk : guardIdle) : null;
+        if (guardLoop != nextLoop)
+        {
+            guardLoop = nextLoop;
+            guardFrame = 0;
+            elapsed = 0f;
+        }
+        else if (guardLoop != null)
+        {
+            int[] durations = walking ? timing.guardWalkFrameDurationsMs : timing.idle.frameDurationsMs;
+            AdvanceLoop(ref guardFrame, durations, Time.deltaTime);
+        }
+        return guardLoop != null ? guardLoop[guardFrame] : guard;
+    }
+
     void BeginAttack()
     {
+        showingGuard = false;
         HideOriginalRenderers();
         idleFrame = -1;
         previousSpeedMultiplier = player.SpeedMultiplier;
@@ -304,7 +374,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         if (frame == FirstHitFrame)
         {
             strike.StartAdvance(AdvanceDistances[stage] * Mathf.Max(0f, advanceScale), FrameDuration);
-            SoundManager.PlayEffect(stage >= 2 ? SoundManager.SwordHeavy : SoundManager.SwordSwing);
+            SoundManager.PlayEffect(stage == StageCount - 1 ? SoundManager.SwordHeavy : SoundManager.SwordSwing);
         }
         if (IsHitFrame) DealDamage();
     }
@@ -347,6 +417,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
 
     void EnterIdlePose()
     {
+        showingGuard = false;
         idleFrame = 0;
         elapsed = 0f;
         pose.flipX = false;
@@ -357,14 +428,18 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
 
     void AdvanceIdle(float deltaTime)
     {
-        elapsed += deltaTime;
-        int[] durations = timing.idle.frameDurationsMs;
-        while (elapsed >= durations[idleFrame] * .001f)
-        {
-            elapsed -= durations[idleFrame] * .001f;
-            idleFrame = (idleFrame + 1) % idle.Length;
-        }
+        AdvanceLoop(ref idleFrame, timing.idle.frameDurationsMs, deltaTime);
         pose.sprite = idle[idleFrame];
+    }
+
+    void AdvanceLoop(ref int frameIndex, int[] durations, float deltaTime)
+    {
+        elapsed += deltaTime;
+        while (elapsed >= durations[frameIndex] * .001f)
+        {
+            elapsed -= durations[frameIndex] * .001f;
+            frameIndex = (frameIndex + 1) % durations.Length;
+        }
     }
 
     void ReleaseAttack()
@@ -406,6 +481,8 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         ReleaseUltimate(refundBeforeLaunch: true);
         ReleaseAttack();
         idleFrame = -1;
+        showingGuard = false;
+        guardLoop = null;
         if (!ownsRendering) return;
         ownsRendering = false;
         if (pose != null) pose.enabled = false;
@@ -415,10 +492,16 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             if (floatingWeapon[i] != null) floatingWeapon[i].forceRenderingOff = hiddenWeapon[i];
     }
 
-    void OnEnable() => EnableUltimateInput();
+    void OnEnable()
+    {
+        parry = GetComponentInParent<PlayerParry>();
+        if (parry != null) parry.UseHeldGuard(this);
+        EnableUltimateInput();
+    }
 
     void OnDisable()
     {
+        if (parry != null) parry.ReleaseHeldGuard(this);
         DisableUltimateInput();
         StopSequence();
     }

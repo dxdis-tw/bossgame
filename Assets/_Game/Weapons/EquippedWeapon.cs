@@ -11,6 +11,7 @@ public sealed class EquippedWeapon : MonoBehaviour
     [SerializeField, Min(.01f)] float followTime = .12f;
     [SerializeField, Min(0)] float bobAmplitude = .08f;
     [SerializeField, Min(0)] float bobFrequency = 1.2f;
+    [SerializeField, Min(.01f)] float equippedScale = 1f;
 
     [SerializeField] bool useUchigatanaParryVisual;
     [Tooltip("打刀連擊的傷害、速度、大小、判定範圍與前進距離")]
@@ -28,7 +29,7 @@ public sealed class EquippedWeapon : MonoBehaviour
         player = GetComponentInParent<PlayerController>();
         mount = transform.parent;
         originalPosition = transform.localPosition;
-        originalScale = transform.localScale;
+        originalScale = transform.localScale * equippedScale;
         if (useUchigatanaParryVisual && player != null)
         {
             if (GetComponent<UchigatanaParryVisual>() == null) gameObject.AddComponent<UchigatanaParryVisual>();

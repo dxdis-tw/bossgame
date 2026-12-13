@@ -43,7 +43,7 @@ internal sealed class DuelMoonwaveContact : MonoBehaviour, IDamageable, IParryab
                 swept.min.y <= target.max.y && swept.max.y >= target.min.y)
             {
                 hitPlayer = true;
-                player.TakeDamage(new DamageInfo(Damage, gameObject, true));
+                player.TakeDamage(DamageInfo.BossAttack(Damage, gameObject, true));
             }
         }
         previous = current;

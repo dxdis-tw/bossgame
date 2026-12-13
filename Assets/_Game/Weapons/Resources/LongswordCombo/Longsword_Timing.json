@@ -3,6 +3,7 @@
   "pivotFromBottomLeft": [314, 54],
   "poses": "Longsword_Poses.png",
   "effects": "Longsword_FX.png",
+  "guardWalkFrameDurationsMs": [120, 100, 110, 120, 100, 110],
   "idle": {
     "atlas": "Longsword_Idle.png",
     "frameDurationsMs": [140, 140, 140, 140],

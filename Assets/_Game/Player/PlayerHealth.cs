@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// 玩家血量。受傷時依序檢查：
 ///   1. 衝刺無敵中、或其他程式要求無敵（ExtraInvincible，弓的大招施放中）→ 不受傷
-///   2. 彈刀窗口中且攻擊可彈 → 彈刀成功，不受傷
+///   2. 長劍格擋會擋下黃彈、減免紅彈和 Boss 招式的傷害；打刀在窗口內彈反可彈的攻擊
 ///   3. 受傷後的短暫無敵中 → 只有同一輪連射的後續子彈能再扣血
 ///   4. 扣血
 /// </summary>
@@ -19,6 +19,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public SpriteRenderer spriteToFlash;
     public Color hurtColor = Color.red;
 
+    const float HeldGuardDamageMultiplier = .2f;
     public float CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
     internal bool IgnoresProjectileHits => dash != null && (dash.IsDashing || dash.IsInvincible);
@@ -59,7 +60,25 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (dash != null && dash.IsInvincible) return;
         if (ExtraInvincible) return;   // 例如弓的大招施放中
 
-        if (parry != null && parry.IsParryWindowActive && info.canBeParried)
+        float damage = info.amount;
+        if (parry != null && parry.IsGuarding)
+        {
+            if (info.guardHit == GuardHitKind.BossAttack)
+            {
+                if (parry.IsPerfectGuardActive)
+                {
+                    GameEvents.RaisePlayerParried();
+                    return;
+                }
+                damage *= HeldGuardDamageMultiplier;
+            }
+            else
+            {
+                if (info.canBeParried) return;
+                if (info.guardHit == GuardHitKind.Bullet) damage *= HeldGuardDamageMultiplier;
+            }
+        }
+        else if (parry != null && info.canBeParried && parry.IsParryWindowActive)
         {
             parry.OnParrySuccess(info);
             return;
@@ -68,7 +87,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         bool sameBurst = info.burst != null && ReferenceEquals(info.burst, lastDamagingBurst);
         if (hurtInvincibleTimer > 0f && !sameBurst) return;
 
-        CurrentHealth = Mathf.Max(CurrentHealth - info.amount, 0f);
+        CurrentHealth = Mathf.Max(CurrentHealth - damage, 0f);
         hurtInvincibleTimer = hurtInvincibleDuration;
         lastDamagingBurst = info.burst;
         GameEvents.RaisePlayerHealthChanged(CurrentHealth, maxHealth);

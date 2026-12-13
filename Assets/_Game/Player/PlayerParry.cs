@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 /// 彈刀：按下後開一個很短的「彈刀窗口」，窗口內被可彈刀的攻擊打到就不扣血。
 /// 沒彈到東西的話會有短暫硬直，避免玩家一直狂按。
 /// 彈到東西之後可以馬上再按，連射的子彈可以一發一發彈掉（12-01 D 改：以前要等這次窗口結束才能再按）。
+/// 裝備長劍時，同一個按鍵改為按住格擋。
 ///
 /// 按鍵：滑鼠右鍵、搖桿 LB（PS 手把的 L1）。可以在 Inspector 的 Parry Action 加其他按鍵。
 /// 拿弓時不能彈刀（AllowParry = false，由弓的 BowWeapon 設定）。
@@ -22,6 +23,8 @@ public class PlayerParry : MonoBehaviour
     public float whiffStunDuration = 0.3f;
     [Tooltip("彈刀成功後到下次能彈刀的冷卻（秒），設 0 代表可以連續彈")]
     public float successCooldown = 0f;
+    [SerializeField, Min(0f), Tooltip("長劍剛按下格擋時的完美格擋窗口（秒）")]
+    float perfectGuardWindow = .15f;
 
     [Header("連續彈刀（12-01 D 改）")]
     [Tooltip("彈到東西之後可以馬上再按、重新開一個彈刀窗口（Boss 連射 3 發間隔只有 0.2 秒，要一發一發彈）。" +
@@ -56,10 +59,18 @@ public class PlayerParry : MonoBehaviour
     /// </summary>
     public bool AllowParry { get; set; } = true;
 
+    bool UsesHeldGuard => heldGuardOwner != null && heldGuardOwner.isActiveAndEnabled;
+    bool CanHoldGuard => UsesHeldGuard && isActiveAndEnabled && AllowParry &&
+        controller != null && controller.isActiveAndEnabled && controller.CanMove && (dash == null || !dash.IsDashing);
+    internal bool IsGuarding => CanHoldGuard && parryAction.IsPressed();
+    internal bool IsPerfectGuardActive => IsGuarding && Time.time < perfectGuardUntil;
+
     PlayerController controller;
     PlayerDash dash;
+    MonoBehaviour heldGuardOwner;
     bool parriedSomething;
     float cooldownTimer;
+    float perfectGuardUntil = float.NegativeInfinity;
     float bufferedPressTime = -1f;   // 窗口裡提早按的時間（-1 = 沒有）
     Coroutine parryRoutine;
     Color originalColor;
@@ -79,13 +90,62 @@ public class PlayerParry : MonoBehaviour
         return action;
     }
 
-    void OnEnable() => parryAction.Enable();
-    void OnDisable() => parryAction.Disable();
+    void OnEnable()
+    {
+        parryAction.performed += StartPerfectGuard;
+        parryAction.Enable();
+    }
+
+    void OnDisable()
+    {
+        parryAction.performed -= StartPerfectGuard;
+        parryAction.Disable();
+        perfectGuardUntil = float.NegativeInfinity;
+    }
+
+    void StartPerfectGuard(InputAction.CallbackContext _)
+    {
+        if (CanHoldGuard) perfectGuardUntil = Time.time + perfectGuardWindow;
+    }
+
+    internal void UseHeldGuard(MonoBehaviour owner)
+    {
+        heldGuardOwner = owner;
+        perfectGuardUntil = float.NegativeInfinity;
+        if (parryRoutine == null) return;
+
+        StopCoroutine(parryRoutine);
+        parryRoutine = null;
+        if (IsParryWindowActive)
+        {
+            if (spriteToFlash != null) spriteToFlash.color = originalColor;
+        }
+        else
+        {
+            controller.CanMove = true;
+            controller.CanTurnWhileLocked = false;
+        }
+        IsParryWindowActive = false;
+        IsParrying = false;
+        bufferedPressTime = -1f;
+    }
+
+    internal void ReleaseHeldGuard(MonoBehaviour owner)
+    {
+        if (heldGuardOwner != owner) return;
+        heldGuardOwner = null;
+        perfectGuardUntil = float.NegativeInfinity;
+    }
 
     void Update()
     {
         cooldownTimer -= Time.deltaTime;
 
+        if (UsesHeldGuard)
+        {
+            if (!IsGuarding) perfectGuardUntil = float.NegativeInfinity;
+            return;
+        }
         if (!parryAction.WasPressedThisFrame()) return;
         if (!AllowParry) return;  // 拿弓時不能彈刀
         if (dash != null && dash.IsDashing) return;

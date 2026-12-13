@@ -90,6 +90,10 @@ public class PlayerController : MonoBehaviour
     /// <summary>移動速度倍率（1 = 正常）。弓拉弓時會調低，放箭或取消後還原</summary>
     public float SpeedMultiplier { get; set; } = 1f;
 
+    const float GuardMoveSpeedMultiplier = .5f;
+    internal float HorizontalMoveSpeed => moveSpeed * SpeedMultiplier *
+        (parry != null && parry.IsGuarding ? GuardMoveSpeedMultiplier : 1f);
+
     /// <summary>真的起跳的那一瞬間會發出（包含土狼時間跳、落地前提早按的跳）。動畫用它播起跳動作</summary>
     public event System.Action Jumped;
 
@@ -99,6 +103,7 @@ public class PlayerController : MonoBehaviour
     public float LastSnapbackInput { get; private set; }
 
     Rigidbody2D rb;
+    PlayerParry parry;
     InputAction moveAction;
     InputAction jumpAction;
     ContactFilter2D groundFilter;
@@ -122,6 +127,7 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        TryGetComponent(out parry);
         rb.freezeRotation = true; // 角色不要被撞到翻倒
         rb.interpolation = RigidbodyInterpolation2D.Interpolate; // 畫面比較順
 
@@ -241,7 +247,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
         if (!CanMove) return;
-        rb.linearVelocity = new Vector2(MoveInput * moveSpeed * SpeedMultiplier, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(MoveInput * HorizontalMoveSpeed, rb.linearVelocity.y);
     }
 
     /// <summary>

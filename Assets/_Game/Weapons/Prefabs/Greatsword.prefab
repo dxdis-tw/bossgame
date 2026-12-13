@@ -144,6 +144,7 @@ MonoBehaviour:
   followTime: 0.12
   bobAmplitude: 0.08
   bobFrequency: 1.2
+  equippedScale: 0.8
 --- !u!114 &6335974995533324416
 MonoBehaviour:
   m_ObjectHideFlags: 0

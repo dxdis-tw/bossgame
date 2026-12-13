@@ -56,7 +56,7 @@ public class TestProjectile : MonoBehaviour, IParryable
         {
             if (target is PlayerHealth player && player.IgnoresProjectileHits) return;
 
-            target.TakeDamage(new DamageInfo(damage, gameObject, canBeParried));
+            target.TakeDamage(new DamageInfo(damage, gameObject, canBeParried) { guardHit = GuardHitKind.Bullet });
             if (ignoreTarget == hit) return; // 剛剛被彈開了，子彈繼續飛
             Destroy(gameObject);
             return;

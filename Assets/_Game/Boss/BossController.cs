@@ -903,7 +903,7 @@ public partial class BossController : MonoBehaviour, IDamageable
             if (col.transform != player && !col.transform.IsChildOf(player)) continue;
             IDamageable target = player.GetComponent<IDamageable>();
             if (target == null) target = player.GetComponentInChildren<IDamageable>();
-            if (target != null) target.TakeDamage(new DamageInfo(damage, SlashSource().gameObject, parryable));
+            if (target != null) target.TakeDamage(DamageInfo.BossAttack(damage, SlashSource().gameObject, parryable));
             break;  // 玩家有好幾個碰撞框時也只打一次
         }
     }
@@ -1352,7 +1352,7 @@ public partial class BossController : MonoBehaviour, IDamageable
                 if (col == null || (col.transform != player && !col.transform.IsChildOf(player))) continue;
                 IDamageable target = player.GetComponent<IDamageable>();
                 if (target == null) target = player.GetComponentInChildren<IDamageable>();
-                if (target != null) target.TakeDamage(new DamageInfo(laserDamage, gameObject, false));
+                if (target != null) target.TakeDamage(DamageInfo.BossAttack(laserDamage, gameObject));
                 break;  // 玩家有好幾個碰撞框時也只打一次
             }
         }

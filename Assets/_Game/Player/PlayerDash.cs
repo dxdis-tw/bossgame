@@ -126,10 +126,10 @@ public class PlayerDash : MonoBehaviour
         while (chain);
 
         rb.gravityScale = originalGravity;
-        // 不歸零：直接換成跑步速度（有按方向就繼續跑、沒按就停），上下速度 0（空中的話開始往下掉）
-        rb.linearVelocity = new Vector2(controller.MoveInput * controller.moveSpeed * controller.SpeedMultiplier, 0f);
         controller.CanMove = true;
         IsDashing = false;
+        // 衝刺結束後直接接回一般移動或格擋走路的速度。
+        rb.linearVelocity = new Vector2(controller.MoveInput * controller.HorizontalMoveSpeed, 0f);
         cooldownTimer = cooldown;
 
         // 有冷卻時，衝刺中按的那一下留給冷卻結束（在 dashBuffer 秒內）。暫停、死亡中不留，免得之後突然衝出去
