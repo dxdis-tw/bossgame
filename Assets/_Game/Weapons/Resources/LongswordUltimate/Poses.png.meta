@@ -1,0 +1,1380 @@
+fileFormatVersion: 2
+guid: f8f164c113eed92438f5258d778bcfab
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 467088334518793691
+    second: Poses_0
+  - first:
+      213: -4039062038680468553
+    second: Poses_1
+  - first:
+      213: 3303914287116795491
+    second: Poses_2
+  - first:
+      213: -8771228306782293385
+    second: Poses_3
+  - first:
+      213: -503143103535102532
+    second: Poses_4
+  - first:
+      213: 8842209052697198971
+    second: Poses_5
+  - first:
+      213: 633867654995940895
+    second: Poses_6
+  - first:
+      213: 8212201993089617724
+    second: Poses_7
+  - first:
+      213: 6544560567805743289
+    second: Poses_8
+  - first:
+      213: -2537761194642623719
+    second: Poses_9
+  - first:
+      213: -476598765626332833
+    second: Poses_10
+  - first:
+      213: 5312299309567188144
+    second: Poses_11
+  - first:
+      213: 8663890455244336740
+    second: Poses_12
+  - first:
+      213: -2198007894261325851
+    second: Poses_13
+  - first:
+      213: 3958147844678105602
+    second: Poses_14
+  - first:
+      213: -7036065722974484349
+    second: Poses_15
+  - first:
+      213: 8999894069163298480
+    second: Poses_16
+  - first:
+      213: -3982294466348544484
+    second: Poses_17
+  - first:
+      213: -627082221918159687
+    second: Poses_18
+  - first:
+      213: -8413436572039592802
+    second: Poses_19
+  - first:
+      213: -2455184646716716777
+    second: Poses_20
+  - first:
+      213: 5780892704039211611
+    second: Poses_21
+  - first:
+      213: 5887742455741153200
+    second: Poses_22
+  - first:
+      213: -1575801146281064366
+    second: Poses_23
+  - first:
+      213: -4236843368323238846
+    second: Poses_24
+  - first:
+      213: 6087536643473181388
+    second: Poses_25
+  - first:
+      213: -5746423720278557065
+    second: Poses_26
+  - first:
+      213: 4296142812750073464
+    second: Poses_27
+  - first:
+      213: 3863738808820808414
+    second: Poses_28
+  - first:
+      213: -3435505605526803269
+    second: Poses_29
+  - first:
+      213: 3187025917591548454
+    second: Poses_30
+  - first:
+      213: -3465462136085595046
+    second: Poses_31
+  - first:
+      213: 1455416668052323498
+    second: Poses_32
+  - first:
+      213: 2212244217429873199
+    second: Poses_33
+  - first:
+      213: -1954707393479386276
+    second: Poses_34
+  - first:
+      213: -6203419188781959552
+    second: Poses_35
+  - first:
+      213: -8327860009856758335
+    second: Poses_36
+  - first:
+      213: 3616840701839133165
+    second: Poses_37
+  - first:
+      213: 4469552602292013812
+    second: Poses_38
+  - first:
+      213: 5593772851286672805
+    second: Poses_39
+  - first:
+      213: -641858237531868942
+    second: Poses_40
+  - first:
+      213: -8264414452685909203
+    second: Poses_41
+  - first:
+      213: 9025425747645781206
+    second: Poses_42
+  - first:
+      213: -4893637023205475120
+    second: Poses_43
+  - first:
+      213: 3861667805560841089
+    second: Poses_44
+  - first:
+      213: 8976038453075326790
+    second: Poses_45
+  - first:
+      213: 5885536042122485343
+    second: Poses_46
+  - first:
+      213: -327515062164389208
+    second: Poses_47
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Poses_0
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 3008
+        width: 135
+        height: 144
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd5b8b19d5e6b7600800000000000000
+      internalID: 467088334518793691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_1
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 3008
+        width: 145
+        height: 145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b38fa6c97e52f7c0800000000000000
+      internalID: -4039062038680468553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_2
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 3007
+        width: 89
+        height: 176
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36e3feb0a8cd9dd20800000000000000
+      internalID: 3303914287116795491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_3
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 3007
+        width: 88
+        height: 176
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 772f362b356564680800000000000000
+      internalID: -8771228306782293385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_4
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 2735
+        width: 88
+        height: 199
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb54a9a530a7409f0800000000000000
+      internalID: -503143103535102532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_5
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 2735
+        width: 88
+        height: 199
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7182cf0946d5ba70800000000000000
+      internalID: 8842209052697198971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_6
+      rect:
+        serializedVersion: 2
+        x: 562
+        y: 2736
+        width: 111
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1694aa1643fbc800800000000000000
+      internalID: 633867654995940895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_7
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 2736
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3f8cddd33a97f170800000000000000
+      internalID: 8212201993089617724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_8
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 2464
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b0171f6923f2da50800000000000000
+      internalID: 6544560567805743289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_9
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 2464
+        width: 112
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9133e8c93af08ccd0800000000000000
+      internalID: -2537761194642623719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_10
+      rect:
+        serializedVersion: 2
+        x: 562
+        y: 2463
+        width: 111
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f59e372a2f7c269f0800000000000000
+      internalID: -476598765626332833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_11
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 2463
+        width: 111
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bc1e47831419b940800000000000000
+      internalID: 5312299309567188144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_12
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 2191
+        width: 111
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46e6cbd37725c3870800000000000000
+      internalID: 8663890455244336740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_13
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 2191
+        width: 111
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ef9c09377b1f71e0800000000000000
+      internalID: -2198007894261325851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_14
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 2192
+        width: 112
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20a348a5e7a2ee630800000000000000
+      internalID: 3958147844678105602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_15
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 2192
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 388cdcde08fda5e90800000000000000
+      internalID: -7036065722974484349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_16
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 1920
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0be8f90f8fb06ec70800000000000000
+      internalID: 8999894069163298480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_17
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 1920
+        width: 112
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1e8a4e284c0cb8c0800000000000000
+      internalID: -3982294466348544484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_18
+      rect:
+        serializedVersion: 2
+        x: 560
+        y: 1919
+        width: 113
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9bcfa95aa082c47f0800000000000000
+      internalID: -627082221918159687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_19
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 1919
+        width: 113
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e94cc4793087d3b80800000000000000
+      internalID: -8413436572039592802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_20
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 1647
+        width: 113
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 719057a629e6dedd0800000000000000
+      internalID: -2455184646716716777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_21
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 1647
+        width: 113
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5297ec294bd93050800000000000000
+      internalID: 5780892704039211611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_22
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 1648
+        width: 112
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bfff63a19675b150800000000000000
+      internalID: 5887742455741153200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_23
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 1648
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2588347d431a12ae0800000000000000
+      internalID: -1575801146281064366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_24
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 1376
+        width: 112
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 244bf1e7765b335c0800000000000000
+      internalID: -4236843368323238846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_25
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 1376
+        width: 112
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cca8467f2564b7450800000000000000
+      internalID: 6087536643473181388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_26
+      rect:
+        serializedVersion: 2
+        x: 559
+        y: 1375
+        width: 112
+        height: 245
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77efaef721a9040b0800000000000000
+      internalID: -5746423720278557065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_27
+      rect:
+        serializedVersion: 2
+        x: 813
+        y: 1375
+        width: 113
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87ec0525027fe9b30800000000000000
+      internalID: 4296142812750073464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_28
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 1103
+        width: 115
+        height: 245
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edab7a4c9f1ce9530800000000000000
+      internalID: 3863738808820808414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_29
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 1103
+        width: 116
+        height: 245
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbc26b69ad1a250d0800000000000000
+      internalID: -3435505605526803269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_30
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 1103
+        width: 117
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 622f10cbf279a3c20800000000000000
+      internalID: 3187025917591548454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_31
+      rect:
+        serializedVersion: 2
+        x: 806
+        y: 1103
+        width: 118
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5c3d0c4c8438efc0800000000000000
+      internalID: -3465462136085595046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_32
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 831
+        width: 118
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aacf07b9fbda23410800000000000000
+      internalID: 1455416668052323498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_33
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 832
+        width: 150
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f22d150156873be10800000000000000
+      internalID: 2212244217429873199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_34
+      rect:
+        serializedVersion: 2
+        x: 536
+        y: 831
+        width: 145
+        height: 186
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5bd4db6bfb7fd4e0800000000000000
+      internalID: -1954707393479386276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_35
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 832
+        width: 171
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0863fcb6d1709e9a0800000000000000
+      internalID: -6203419188781959552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_36
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 560
+        width: 171
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cd8e45a17f7d6c80800000000000000
+      internalID: -8327860009856758335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_37
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 559
+        width: 172
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de9cb4a9479913230800000000000000
+      internalID: 3616840701839133165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_38
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 559
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fac98c396a070e30800000000000000
+      internalID: 4469552602292013812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_39
+      rect:
+        serializedVersion: 2
+        x: 847
+        y: 559
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a58a2b65c211ad40800000000000000
+      internalID: 5593772851286672805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_40
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 287
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f031cb6559a717f0800000000000000
+      internalID: -641858237531868942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_41
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 287
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d235d0f87d6ee4d80800000000000000
+      internalID: -8264414452685909203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_42
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 287
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d4571316e0c04d70800000000000000
+      internalID: 9025425747645781206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_43
+      rect:
+        serializedVersion: 2
+        x: 847
+        y: 287
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dc33241e0f461cb0800000000000000
+      internalID: -4893637023205475120
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_44
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 15
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 183240fb866679530800000000000000
+      internalID: 3861667805560841089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_45
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 15
+        width: 173
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6473dcd7a6b419c70800000000000000
+      internalID: 8976038453075326790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_46
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 15
+        width: 161
+        height: 128
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5e187fe8df9da150800000000000000
+      internalID: 5885536042122485343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Poses_47
+      rect:
+        serializedVersion: 2
+        x: 875
+        y: 16
+        width: 135
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a20a1549ce647bf0800000000000000
+      internalID: -327515062164389208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Poses_0: 467088334518793691
+      Poses_1: -4039062038680468553
+      Poses_10: -476598765626332833
+      Poses_11: 5312299309567188144
+      Poses_12: 8663890455244336740
+      Poses_13: -2198007894261325851
+      Poses_14: 3958147844678105602
+      Poses_15: -7036065722974484349
+      Poses_16: 8999894069163298480
+      Poses_17: -3982294466348544484
+      Poses_18: -627082221918159687
+      Poses_19: -8413436572039592802
+      Poses_2: 3303914287116795491
+      Poses_20: -2455184646716716777
+      Poses_21: 5780892704039211611
+      Poses_22: 5887742455741153200
+      Poses_23: -1575801146281064366
+      Poses_24: -4236843368323238846
+      Poses_25: 6087536643473181388
+      Poses_26: -5746423720278557065
+      Poses_27: 4296142812750073464
+      Poses_28: 3863738808820808414
+      Poses_29: -3435505605526803269
+      Poses_3: -8771228306782293385
+      Poses_30: 3187025917591548454
+      Poses_31: -3465462136085595046
+      Poses_32: 1455416668052323498
+      Poses_33: 2212244217429873199
+      Poses_34: -1954707393479386276
+      Poses_35: -6203419188781959552
+      Poses_36: -8327860009856758335
+      Poses_37: 3616840701839133165
+      Poses_38: 4469552602292013812
+      Poses_39: 5593772851286672805
+      Poses_4: -503143103535102532
+      Poses_40: -641858237531868942
+      Poses_41: -8264414452685909203
+      Poses_42: 9025425747645781206
+      Poses_43: -4893637023205475120
+      Poses_44: 3861667805560841089
+      Poses_45: 8976038453075326790
+      Poses_46: 5885536042122485343
+      Poses_47: -327515062164389208
+      Poses_5: 8842209052697198971
+      Poses_6: 633867654995940895
+      Poses_7: 8212201993089617724
+      Poses_8: 6544560567805743289
+      Poses_9: -2537761194642623719
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

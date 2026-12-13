@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>長劍四段普攻與攻擊後的雙手側持待機。</summary>
+/// <summary>長劍普攻、大招與收招後的雙手側持待機。</summary>
 [DefaultExecutionOrder(-50)]
-public sealed class LongswordComboAttack : MonoBehaviour
+public sealed partial class LongswordComboAttack : MonoBehaviour
 {
     const string ResourceRoot = "LongswordCombo/Longsword_";
     const int StageCount = 4;
@@ -56,7 +56,7 @@ public sealed class LongswordComboAttack : MonoBehaviour
     bool startRequested, queued;
     float elapsed, previousSpeedMultiplier, groundGraceUntil;
 
-    public bool IsAttacking => stage >= 0;
+    public bool IsAttacking => stage >= 0 || IsCastingUltimate;
     bool IsHitFrame => frame == FirstHitFrame || frame == FirstHitFrame + 1;
     bool Blocked => (health != null && health.IsDead) || player.CinematicLock ||
         (parry != null && parry.IsParrying) || (dash != null && dash.IsDashing);
@@ -92,6 +92,7 @@ public sealed class LongswordComboAttack : MonoBehaviour
         hiddenWeapon = new bool[floatingWeapon.Length];
         pose = CreateRenderer("Longsword Pose", original.sortingOrder);
         effect = CreateRenderer("Longsword Effect", original.sortingOrder + 2);
+        LoadUltimate();
     }
 
     bool LoadFrames()
@@ -189,11 +190,18 @@ public sealed class LongswordComboAttack : MonoBehaviour
     void Update()
     {
         if (pose == null || Time.timeScale <= 0f) return;
+        if (IsCastingUltimate)
+        {
+            if (!player.enabled || (health != null && health.IsDead) ||
+                (ultimateFrame < BeamFirstFrame && player.CinematicLock)) StopSequence();
+            return;
+        }
         if (!player.enabled || Blocked)
         {
             StopSequence();
             return;
         }
+        if (CanStart && TryStartUltimate()) return;
 
         bool interrupt = (jumpAction?.WasPressedThisFrame() ?? false) ||
             (dashAction?.WasPressedThisFrame() ?? false) ||
@@ -213,6 +221,11 @@ public sealed class LongswordComboAttack : MonoBehaviour
     void LateUpdate()
     {
         if (pose == null || !player.enabled || Time.timeScale <= 0f) return;
+        if (IsCastingUltimate)
+        {
+            AdvanceUltimate();
+            return;
+        }
         if (startRequested)
         {
             startRequested = false;
@@ -304,6 +317,11 @@ public sealed class LongswordComboAttack : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (IsCastingUltimate)
+        {
+            if (player.enabled && !Blocked) StopHorizontalMotion();
+            return;
+        }
         if (!IsAttacking || !player.enabled || Blocked || Time.timeScale <= 0f) return;
         strike.ApplyAdvance(body, strikeFacing);
         if (IsHitFrame) DealDamage();
@@ -324,10 +342,17 @@ public sealed class LongswordComboAttack : MonoBehaviour
             StopSequence();
             return;
         }
+        EnterIdlePose();
+    }
+
+    void EnterIdlePose()
+    {
         idleFrame = 0;
         elapsed = 0f;
         pose.flipX = false;
+        pose.color = original.color;
         pose.sprite = idle[idleFrame];
+        pose.enabled = true;
     }
 
     void AdvanceIdle(float deltaTime)
@@ -344,7 +369,7 @@ public sealed class LongswordComboAttack : MonoBehaviour
 
     void ReleaseAttack()
     {
-        if (!IsAttacking) return;
+        if (stage < 0) return;
         stage = -1;
         queued = false;
         strike.StopAdvance();
@@ -378,6 +403,7 @@ public sealed class LongswordComboAttack : MonoBehaviour
     void StopSequence()
     {
         startRequested = false;
+        ReleaseUltimate(refundBeforeLaunch: true);
         ReleaseAttack();
         idleFrame = -1;
         if (!ownsRendering) return;
@@ -389,7 +415,13 @@ public sealed class LongswordComboAttack : MonoBehaviour
             if (floatingWeapon[i] != null) floatingWeapon[i].forceRenderingOff = hiddenWeapon[i];
     }
 
-    void OnDisable() => StopSequence();
+    void OnEnable() => EnableUltimateInput();
+
+    void OnDisable()
+    {
+        DisableUltimateInput();
+        StopSequence();
+    }
 
     static void ReleaseOwned(UnityEngine.Object asset)
     {
@@ -400,6 +432,7 @@ public sealed class LongswordComboAttack : MonoBehaviour
     void OnDestroy()
     {
         StopSequence();
+        DestroyUltimate();
         if (pose != null) ReleaseOwned(pose.gameObject);
         if (effect != null) ReleaseOwned(effect.gameObject);
         foreach (var sprite in ownedSprites) if (sprite != null) ReleaseOwned(sprite);
