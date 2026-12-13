@@ -49,7 +49,7 @@
 - 專案設定：**Enter Play Mode Options 開啟、Domain Reload 關閉**（static 變數會殘留到下一次 Play）；**Run In Background 關閉**。
 - 編輯器：VS Code + C# Dev Kit + Unity 擴充，.NET SDK 10。Shell 是 Windows PowerShell 5.1。
 - Git：用 **GitHub Desktop**，系統沒另外裝 Git。命令列用內建的 `$env:LOCALAPPDATA\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`
-  - **沒有 GitHub 登入憑證**：只能做本機操作（status、log、diff、show）。Fetch／Pull／Push 請使用者在 GitHub Desktop 按。
+  - **命令列可以 Push（12-14 才發現）**：以前以為沒有登入憑證，12-14 試了才知道內建 git 的 `credential.helper=manager`（Git Credential Manager）有存 GitHub 的登入，`git push origin main` 成功（`3d9d5c4`）。做法：先設 `$env:GIT_TERMINAL_PROMPT='0'`、`$env:GCM_INTERACTIVE='never'`，清掉 `GIT_ASKPASS`、`VSCODE_GIT_ASKPASS_*`（VS Code 的登入框），再 push → 沒憑證時直接失敗、不跳登入視窗。Fetch 用同一個憑證，應該也可以（還沒試）。**規則不變**：Push 前先列出檔案和 commit 訊息、等使用者同意（12-14 是使用者先說「做完自己推到github上」）；Fetch 前先說明要查什麼
   - 本機忽略清單 `.git/info/exclude`：`.vscode/`、`*.slnx`、`Test_C.unity.meta`、`AGENTS.md`（只影響本機）。
 - **交接給 Codex**（12-10）：Claude 用量用完時，使用者自己開 Codex（VS Code 的 OpenAI 官方擴充功能「Codex – OpenAI's coding agent」，或終端機打 `codex`；兩個共用 `~/.codex` 的登入和設定，額度都算使用者的 Plus）。專案根目錄的 `AGENTS.md`（Codex 會自動讀，只在本機、不上傳）叫它先讀 `CLAUDE.md`、照規則做、做完把改了什麼補進 `CLAUDE.md`。**Claude 快用完時**，使用者說「準備交接給 Codex」→ 把「下次對話從這裡開始」更新到最新。Claude 接回來時，先看 `CLAUDE.md` 和 `git status` 有沒有 Codex 改過的東西
 - GitHub App：已裝 **ChatGPT Codex Connector** 和 **Claude**（都只開放 bossgame）。repo 裡**沒有** `.github/workflows/` 也沒有 API 金鑰，隊友用 Claude 改 GitHub 用的是他們自己的額度。
@@ -226,8 +226,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | 改了程式裡的預設值（例：Boss 的 `jumpLockTime`），Play 時叫出來的 Boss 還是舊數字 | Unity 重新編譯時會把**記憶體裡載入中的物件**（包括 `Boss.prefab`）的欄位原樣保留，Prefab 檔裡沒寫的欄位就不會換成新預設值。不一定每次發生（看編譯當下 Prefab 有沒有載入）；12-01 第五輪使用者說「感覺跟之前一樣」很可能就是這個。查法：dll 時間晚於改檔、Prefab 沒寫那個欄位，但 Inspector 是舊值。**解法：把數值直接寫進 Prefab 檔**（PowerShell 插入一行；Unity 偵測到檔案改了會重新讀。Prefab 有寫的欄位以 Prefab 為準，之後改這個欄位要改 Prefab），或對 Prefab 按右鍵 → Reimport、或重開 Unity |
 | GitHub Desktop 跳出「Untrusted server」（`alive.github.com`、憑證無效） | 12-13 使用者截圖問。**按 Cancel，不要按「Add certificate」**（按了等於信任一張來路不明的憑證）。`alive.github.com` 是 GitHub 的即時通知服務，不是 Fetch／Pull／Push 用的連線。常見原因：電腦時間不對、學校或公共 Wi-Fi 攔截加密連線、防毒軟體的 HTTPS 掃描。先按 Fetch 看能不能正常連；在公共網路先不要 Push。原因還沒查（使用者沒回在哪個網路）。12-13 19:39、21:40 的 Pull 都成功（跟這個警告誰先誰後不確定） |
 
-## 隊友狀態（最後檢查：2026-12-13 晚上：使用者 19:39、21:40 Pull B 的 4 筆（fast-forward 到 `6bab343`），本機跟 GitHub 一致；12-10 的臺座和 `CLAUDE.md` 已上傳 `1372a2b`。12-14 凌晨 Claude 把 12-13 的跳過轉場、一階段脫身招式和 12-14 的二階段脫身招式＋投技（見下一段）一起 Commit，Push 結果見待辦最上面；這之後沒有 Fetch 過，GitHub 上有沒有隊友的新東西不知道）
-- **12-14 A：Boss 二階段也有脫身招式，炸地騰躍改成「裂地騰躍」＋投技**（使用者：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的，然後炸地的特效可以變成配合C做的空間裂隙，如果掉進了空間裂隙，會中boss的投技」「投技大概像是玩家掉進去空間裂隙後，上面突然開一個空間裂隙，玩家掉下來，並剛好被空中的boss給遇到且使用投技」「做完自己推到github上」；**使用者還沒試**）
+## 隊友狀態（最後檢查：2026-12-13 晚上：使用者 19:39、21:40 Pull B 的 4 筆（fast-forward 到 `6bab343`），本機跟 GitHub 一致；12-10 的臺座和 `CLAUDE.md` 已上傳 `1372a2b`。12-14 凌晨 Claude 把 12-13 的跳過轉場、一階段脫身招式和 12-14 的二階段脫身招式＋投技（見下一段）一起 Commit，用命令列 Push 成功（`3d9d5c4`，40 個檔案；`CLAUDE.md` 補記錄另外再傳一筆）。Push 時 GitHub 上還是 `6bab343`＝到那時隊友沒有新的上傳）
+- **12-14 A：Boss 二階段也有脫身招式，炸地騰躍改成「裂地騰躍」＋投技**（使用者：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的，然後炸地的特效可以變成配合C做的空間裂隙，如果掉進了空間裂隙，會中boss的投技」「投技大概像是玩家掉進去空間裂隙後，上面突然開一個空間裂隙，玩家掉下來，並剛好被空中的boss給遇到且使用投技」「做完自己推到github上」；**使用者還沒試**；12-14 已上傳 `3d9d5c4`）
   - **空間裂隙其實是 D 做的**（`Boss/DuelSpaceRift.cs`＋`Resources/DuelTrial/SpaceRift.shader`，D 的拱門落劍、上挑斬在用），不是 C。A 借 D 的 shader 自己畫（新檔 `RiftTear.cs`），D 的這兩個檔沒改
   - **二階段的翻身倒射**（Test_A 二階段按 G）：跟一階段一樣，但蹲、跳、停、掉下來都快 1/4（`phase2EscapeTimeScale` 0.75），往下射 5 發、扇形 50°（一階段 3 發、30°）。Boss 本體顯示一階段的 `Boss_Escape` 圖，劍疊在握劍的手上、畫在身體後面（`DuelSwordRig.FollowEscape`）
   - **裂地騰躍**（二階段的炸地騰躍；Test_A 二階段按 H）：
@@ -359,7 +359,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
     - Test_A：按 B 叫 Boss 時，地板兩端（x = ±10）會加看不見的牆（以前沒有牆，Boss 把出生點左右各 8 格當邊界，右邊界在地板外面），往左右哪邊逼都可以
     - 要看的：姿勢圖大小和腳的位置、黃光和紅光是不是在手掌上、子彈從手掌出來、紅框寬度、落地、難度（0 換難度）
     - 空中被打斷：按 G，Boss 跳起來之後馬上按 2（直接扣到一半血進二階段；TestAHelper 在每格更新裡扣血，正好是 `LandOnGround` 修改要處理的情況）→ 轉場倒下、爬起來時 Boss 要在地上，不能浮在空中
-  - **上傳要勾**（試過再傳，共 27 個）：
+  - **上傳**：12-14 跟二階段的脫身招式一起上傳了（`3d9d5c4`）。當時列的（共 27 個）：
     - `Assets/_Game/Boss/`：`BossController.Escape.cs`＋`.meta`（Unity 產生）、`BossController.cs`、`Animations/Boss.controller`、`Animations/Boss_Escape.anim`＋`.meta`、`Sprites/Boss_Escape_01～08.png`＋`.meta`（16 個）、`Tools~/build_escape.ps1`、`Reference~/Escape_Sheet_Codex.png`、`PROMPTS.md`
     - `Assets/_Game/Player/Testing/TestAHelper.cs`、`CLAUDE.md`
     - Unity 匯入新圖時如果改寫了 `.meta`（C 的 `BossSpriteImporter`），照 Unity 改的上傳
@@ -487,7 +487,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
       - 玩家不會變暗
       - 沒有字幕（跳過鍵 12-13 加了，見下一段）
       - D 的 `PhaseTwoTrialProbe`（只在 `PHASE_TWO_TRIAL` 出 Build 時編譯）的時間可能要調 → 12-07 D 自己改了
-  - **12-13 A：二階段轉場可以跳過**（使用者「把boss的二階段改成可以跳過」；Claude 理解成「跳過轉場的過場」，回覆時有講；**還沒上傳、使用者還沒試**）：
+  - **12-13 A：二階段轉場可以跳過**（使用者「把boss的二階段改成可以跳過」；Claude 理解成「跳過轉場的過場」，回覆時有講；使用者試過審查前的版本，見下面；**12-14 已上傳 `3d9d5c4`**）：
     - 只改 A 的兩個檔：`Boss/BossController.Cinematic.cs`（新欄位、`SkipTransition`、`StartCombatAfterSkip`）、`Boss/DuelCinematic.cs`（按鍵、提示、全黑淡出）。**D 的 `BossController.Duel.cs` 沒改**；沒有新檔、沒有新的 `.meta`。換行照原檔（`BossController.Cinematic.cs` 是 LF、`DuelCinematic.cs` 是 CRLF，都沒有 BOM）
     - 玩法：
       1. 過場開始 0.5 秒後，下方黑邊右邊出現「Hold Space / × to skip」。樣子照 D 勝利舞的「Press any key to skip」：字型 `GameHud.titleOptionFont`（Spectral，沒有 ✕ 這個字，所以用乘號 ×），Test_A 沒有 HUD 就用 Unity 內建字型
@@ -567,7 +567,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 - **C**：11-24 交了 Boss Prefab（`Boss/Boss.prefab`、`Boss/Animations/` 5 段動畫、`Editor/BossPrefabBuilder.cs`）。**12-01 起由 A 代改**（C 同意），見待辦
 - **D**：Main／Test_D、HUD、標題、走廊、暫停、勝敗、手繪背景都完成；11-17 走廊往右走進出口就開戰；11-24 Main 接上 C 的 Boss（`fc26e01`，BossSpawn y -1.9＝Boss 腳底在中心下方 0.8）；12-01 鏡頭震動、音樂音效
 - **場景**：`Main` **可以從標題完整打到勝敗**（11-24 起）。`Test_D` 的 TEST TOOLS → C BOSS 仍是 D 的橘色方塊＋C 的程式（沒動畫）。要看 B 的打刀彈刀動畫：開 `Main` → 走廊選打刀（F）→ 右鍵（D 的場景，離開按 Don't Save）
-- **Claude 沒辦法自己 Fetch**（repo 是私人的，登入在 GitHub Desktop 裡）。要看隊友新東西：請使用者按 **Fetch origin**（先別 Pull）→ Claude 用 `git log HEAD..origin/main --stat` 看。
+- **要看隊友新東西**：請使用者按 **Fetch origin**（先別 Pull），或 Claude 先說明、再自己用命令列 Fetch（12-14 起應該可以，見「環境」的 Git）→ Claude 用 `git log HEAD..origin/main --stat` 看。
 - **隊友改了 A 搬走或也在改的檔案時**：`git diff HEAD origin/main -- <路徑>` 看隊友改了什麼 → 抄進自己的檔案 → 自己新增的段落不要放在隊友也有改的位置（例如都加在檔案最後）→ 用 `git merge-file` 在 scratchpad 模擬三方合併確認 0 衝突 → 才讓使用者 Commit → Pull → Push（11-17 Bow.prefab 就是這樣合併成功的）。
 
 ## 待辦
@@ -575,7 +575,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 >
 > **最新現況（12-14）**：
 > - **Boss 二階段也有脫身招式，炸地騰躍改成「裂地騰躍」＋投技**（使用者 12-14：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的…掉進了空間裂隙，會中boss的投技」）：做好、命令列編譯 0 錯誤、Codex 審查 12 項（採用 9、部分採用 2、不採用 1）。**Unity 還沒匯入、使用者還沒試**。內容、試法見隊友狀態最上面那段
-> - 使用者說「做完自己推到github上」→ Claude 用命令列把 12-13 的跳過轉場、一階段脫身招式和 12-14 的這些一起 Commit 在 main 上（沒開分支，全隊都直接傳 main）。命令列之前沒有 GitHub 登入憑證，Push 可能失敗；**下次對話先用 `git status -sb` 看：寫著 `ahead` 就是還沒傳上去**，請使用者在 GitHub Desktop 按 Fetch →（有隊友的新東西就 Pull）→ Push
+> - 使用者說「做完自己推到github上」→ Claude 用命令列把 12-13 的跳過轉場、一階段脫身招式和 12-14 的這些一起 Commit 在 main 上（沒開分支，全隊都直接傳 main），**用命令列 Push 成功（`3d9d5c4`，40 個檔案）**。原本以為命令列沒有登入憑證，結果可以（見「環境」的 Git）
 > - 使用者點回 Unity 前先確認沒在 Play。Unity 會匯入 `DuelThrowPoses.png` 和 3 個新程式（`.meta` Claude 先照 Unity 的格式寫好了）；匯入後 GitHub Desktop 如果出現 `.meta` 的修改，是 Unity 改寫的，照 Unity 的上傳
 > - 群組要講（12-14 寫了草稿，問使用者貼了沒）：C＝改了 `BossController.cs`（選招、`TransitionToState` 1 行）、`Boss.controller`；D＝借 `SpaceRift.shader`、`DuelSwordRig` 多一個 partial 檔讀 private 欄位、`-check-rotation` 可能變長；B＝被抓時武器程式會關掉再打開、格擋擋不了投技
 > - 空間裂隙是 **D** 做的（使用者以為是 C），回覆時有講
@@ -583,8 +583,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > **最新現況（12-13）**：
 > - Claude 接回來時 `git status` 乾淨：Codex 12-10 改的臺座和 `CLAUDE.md` 使用者已上傳（`1372a2b`）
 > - B 12-10～12-13 傳了**大劍**（連擊、大招、按住格擋）和「衝刺時子彈直接穿過」，**改了 A 的** `PlayerController`、`PlayerDash`、`PlayerHealth`、`PlayerParry`、`TestProjectile`（見隊友狀態最上面）。使用者 19:39、21:40 Pull 了
-> - **二階段轉場可以跳過**（使用者「把boss的二階段改成可以跳過」）：12-13 做好、編譯 0 錯誤，使用者試過說「看起來沒有問題」（試的是 Codex 審查前的版本，見隊友狀態），12-14 跟脫身招式一起 Commit（見上面 12-14）。內容見隊友狀態「12-06 深夜 A 在 D 的轉場上加了過場演出」下面的 12-13 那段。檔案在 `Boss/`，群組要跟 C、D 講
-> - **Boss 一階段脫身招式**（使用者：被近戰逼到邊界只會後跳，要加帥氣的射擊動作離開邊界、畫圖用 Codex）：12-13 做好、命令列編譯 0 錯誤；使用者 12-13 深夜在 Test_A 試過（按 H、G 好幾次，0 錯誤），接著要二階段也有（見上面 12-14）；12-14 一起 Commit。內容、試法見隊友狀態 12-13 那段
+> - **二階段轉場可以跳過**（使用者「把boss的二階段改成可以跳過」）：12-13 做好、編譯 0 錯誤，使用者試過說「看起來沒有問題」（試的是 Codex 審查前的版本，見隊友狀態），12-14 跟脫身招式一起上傳（`3d9d5c4`）。內容見隊友狀態「12-06 深夜 A 在 D 的轉場上加了過場演出」下面的 12-13 那段。檔案在 `Boss/`，群組要跟 C、D 講
+> - **Boss 一階段脫身招式**（使用者：被近戰逼到邊界只會後跳，要加帥氣的射擊動作離開邊界、畫圖用 Codex）：12-13 做好、命令列編譯 0 錯誤；使用者 12-13 深夜在 Test_A 試過（按 H、G 好幾次，0 錯誤），接著要二階段也有（見上面 12-14）；12-14 一起上傳（`3d9d5c4`）。內容、試法見隊友狀態 12-13 那段
 > - 原本的全隊期限是 12-11；12-13 B 還在傳新功能，期限有沒有延後沒確認
 > - 還在等使用者回答：GitHub Desktop 跳出的憑證警告（見踩過的坑）是在哪個網路出現的
 >
@@ -606,7 +606,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 >   - Claude 列了兩批（① 弓 34 個、② 轉場 9 個，建議 ② 先跟 D 講好再傳），使用者放在同一個 commit `e83ec8f`（43 個檔案）
 >   - Pull 時跟 D 13:57 的 `2e5d9e4`（拔劍修正）在 `BossController.Duel.cs`、`DuelSwordRig.Moon.cs`、`PhaseTwoTrialProbe.cs` 衝突 → 使用者選「還是用昨晚的」→ Claude `git checkout --ours`＋`git add` 這 3 個（9 個轉場檔都＝`33a2f6d`）、平常和 `PHASE_TWO_TRIAL` 兩種設定命令列編譯 0 錯誤 → 使用者完成合併 `b712f4b`
 >   - Push 被擋（Newer commits on remote：D 14:33 又傳了配樂 `0979a05`）→ Fetch、Pull 自動合併 `927ebab`（沒衝突，配樂沒改程式）→ Push 成功
->   - **本機還沒上傳的**：12-07～12-10 整理的 `CLAUDE.md`
+>   - 12-07～12-10 整理的 `CLAUDE.md`：12-13 前已上傳（`1372a2b`）
 >   - 當時列的兩批（留作紀錄）：
 >   - ① **弓的大招重做**（使用者試過、要上傳；34 個檔案）：改了 `Weapons/Bow/BowUltimate.cs`、`BowUltimateFx.cs`、`UltimateArrow.cs`、`Player/TUNING.md`、`CLAUDE.md`；新檔 `Weapons/Bow/BowUltimateStage.cs`、`Resources/BowUltimate/BowUltimateAdditive.shader`、`BowUlt_Sigil.png`、`BowUlt_Burst_0～5.png`、`BowUlt_Star.png`、`BowUlt_Beam.png`、`BowUlt_Shade.png`、`Weapons/Bow/PROMPTS.md`（都有 `.meta`，Unity 都讀過了）、`Weapons/Bow/Reference~/` 2 張 Codex 原圖、`Weapons/Bow/Tools~/build_ultimate_fx.ps1`
 >   - ② **二階段轉場換回昨晚的版本**（使用者 12-07 下午說「轉場可以上傳」，Claude 理解成要傳現在電腦上的昨晚版本）：9 個檔案＝「二階段轉場比較」換的那些（見「工具」）。會把 GitHub 上 D 12-07 的轉場修改換回去 → Claude 建議先跟 D 講好再傳、跟 ① 分開 Commit（D 要退回也比較好退）
@@ -697,7 +697,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - 寫 `RiftTear.cs`、`PlayerGrabbed.cs`、`DuelSwordRig.Escape.cs`，改 `BossController.Escape.cs`、C 的 `BossController.cs`、`PlayerHealth.cs`、`TestAHelper.cs` → 命令列編譯 0 錯誤
 > - 使用者中途說「做完自己推到github上」
 > - Codex 審查 12 項：採用 9、部分採用 2、不採用 1（見隊友狀態 12-14）→ 修正、編譯 0 錯誤
-> - 補 `Boss/PROMPTS.md`「二階段投技 DuelThrow」、3 個新程式的 `.meta`、這份 `CLAUDE.md` → 命令列 Commit、試 Push
+> - 補 `Boss/PROMPTS.md`「二階段投技 DuelThrow」、3 個新程式的 `.meta`、這份 `CLAUDE.md` → 命令列 Commit、Push 成功（`3d9d5c4`；原本以為命令列沒有登入憑證）→ `CLAUDE.md` 補記錄上傳結果，另外再傳一筆
 >
 > **12-04 做了什麼**：上午（接 12-03 深夜的對話）：使用者提了上面 ★ 的 Boss 要求 → Claude 讀程式、整理成計畫檔；Codex CLI 改登入使用者自己的 ChatGPT Plus 帳號（做法見「環境」的 Codex CLI）；「在等你選擇」通知 12-03 深夜做好（見下面 12-03 晚上那段）。下午（新對話）：確認 Codex 不用 API 金鑰、跟全隊共用的帳號沒關係了；使用者定 Codex 的角色（第二審查員＋畫圖）；問 4 件事定案後做完 ★ → 編譯 0 錯誤 → 第一次 Codex 審查（採用 4／5 項）→ 使用者試玩說「不錯」→ 寫群組訊息、列上傳清單 → 使用者 Commit `bd037c6` → Fetch 時剛好有 D 的 `50e59f6`（勝利舞 60 fps）→ Pull 自動合併成 `d82ace9` → Push → 請 Claude 看 D 改了什麼（沒重疊、0 衝突、編譯 0 錯誤，見隊友狀態）
 >
