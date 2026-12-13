@@ -21,6 +21,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public float CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
+    internal bool IgnoresProjectileHits => dash != null && (dash.IsDashing || dash.IsInvincible);
 
     /// <summary>
     /// 其他程式要求的無敵（12-03 加，弓的大招施放中用）。true 時跟衝刺無敵一樣：打到不扣血。

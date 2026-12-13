@@ -54,6 +54,8 @@ public class TestProjectile : MonoBehaviour, IParryable
 
         if (hit.TryGetComponent(out IDamageable target))
         {
+            if (target is PlayerHealth player && player.IgnoresProjectileHits) return;
+
             target.TakeDamage(new DamageInfo(damage, gameObject, canBeParried));
             if (ignoreTarget == hit) return; // 剛剛被彈開了，子彈繼續飛
             Destroy(gameObject);

@@ -452,6 +452,12 @@ public class BossBullet : MonoBehaviour, IParryable
 
         if (damageable != null)
         {
+            PlayerHealth player =
+                other.GetComponentInParent<PlayerHealth>();
+
+            if (player != null && player.IgnoresProjectileHits)
+                return;
+
             damageable.TakeDamage(
                 new DamageInfo(
                     damage,
@@ -464,9 +470,6 @@ public class BossBullet : MonoBehaviour, IParryable
                 return;
 
             consumed = true;
-
-            PlayerHealth player =
-                other.GetComponentInParent<PlayerHealth>();
 
             if (player != null)
                 PlayHitPlayerSfx();
