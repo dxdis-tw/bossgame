@@ -13,12 +13,15 @@ using UnityEngine.SceneManagement;
 ///   - 隨時按 T 重新開始（12-03 從 R 改成 T：R 是大招鍵）
 ///   - 按 U：大招條直接加滿，測弓的大招（R／手把 R2 放）用；左上角顯示大招條（Test_A 沒有 D 的 HUD，12-03 加）
 ///   - 按 B 叫出 C 的 Boss：編輯器裡用 C 的正式 Boss.prefab（有動畫，12-01 改）；找不到時用紅色方塊＋C 的 BossController。
-///     射擊台會先關掉；左上角顯示 Boss 血量
+///     射擊台會先關掉；地板兩端加看不見的牆（12-13，跟 Main 一樣，Boss 才不會跳到地板外面）；左上角顯示 Boss 血量
 ///   - 按 2：Boss 還在一階段時直接扣到剩一半血 → 進二階段（測跳砍、近身快斬、突進斬用，12-01 加）
 ///   - 按 3：叫 Boss 馬上跳砍（看 12-01 新的跳砍動畫用，一階段也可以）
 ///   - 按 4／5／6：叫 Boss 馬上突進斬／近身快斬／後跳（12-03 舊招加回二階段時加的，一階段也可以）
 ///   - 按 7／8／9：叫 Boss 馬上上挑斬／拱門落劍／銀線（D 的招，用 D 的 Preview；只有二階段 Boss 站著待機時有反應，12-03 加）
 ///   - 按 1：叫 Boss 馬上放雷射（原本的狙擊，12-04 改成雷射時加的，一階段、二階段都可以）
+///   - 按 G／H：叫 Boss 馬上翻身倒射／炸地騰躍（被逼到邊緣時的脫身招式，12-13 加；不在角落也會出：翻過玩家、落在另一邊）。
+///     12-14 起二階段也有：H 是「裂地騰躍」（整片地板裂開，站在地上會掉進去、被 Boss 抓住摔，看到紅光就跳）。
+///     二階段轉場中（還沒拔劍）按沒反應
 ///   - 按 0：換難度 Easy → Normal → Hard → Hell（Test_A 沒有標題畫面，12-04 加）；左上角顯示目前難度
 ///   - 按 I：無敵開關。被打到照常判定（彈刀、衝刺躲開都照舊），只是馬上補滿血、不會死；
 ///     左上角顯示「被打到了」，看得出有沒有躲掉（測 Boss 招式用，12-01 加）
@@ -36,6 +39,7 @@ public class TestAHelper : MonoBehaviour
     const float BossSpawnX = 5f;  // 玩家在 x = -3、射擊台在 x = 8
     const float FloorTop = -2.5f; // Test_A 地板頂端的 y
     const string BossPrefabPath = "Assets/_Game/Boss/Boss.prefab";
+    const string ArenaWallName = "Test_A 地板邊的牆（看不見，叫 Boss 時加）";
 
     static TestAHelper instance;
 
@@ -105,6 +109,8 @@ public class TestAHelper : MonoBehaviour
         if (keyboard != null && keyboard.digit8Key.wasPressedThisFrame) PreviewDuelAttack(8);
         if (keyboard != null && keyboard.digit9Key.wasPressedThisFrame) PreviewDuelAttack(9);
         if (keyboard != null && keyboard.digit1Key.wasPressedThisFrame) ForceBossAttack(BossState.SnipeAttack);  // 雷射（12-04）
+        if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ForceBossAttack(BossState.VaultShot);         // 翻身倒射（12-13）
+        if (keyboard != null && keyboard.hKey.wasPressedThisFrame) ForceBossAttack(BossState.BlastJump);         // 炸地騰躍（12-13）
         if (keyboard != null && keyboard.digit0Key.wasPressedThisFrame) BossDifficulty.Step(1);                 // 換難度（12-04）
         if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
         {
@@ -137,6 +143,8 @@ public class TestAHelper : MonoBehaviour
 
         // 射擊台先關掉，才不會跟 Boss 的子彈混在一起
         foreach (var shooter in FindObjectsByType<TestShooter>()) shooter.enabled = false;
+        // Boss 一出生就往左右找牆，決定能移動的範圍，所以牆要先放好（12-13）
+        AddArenaWalls();
 
 #if UNITY_EDITOR
         var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(BossPrefabPath);
@@ -160,6 +168,27 @@ public class TestAHelper : MonoBehaviour
         body.bodyType = RigidbodyType2D.Kinematic;
         go.AddComponent<BoxCollider2D>();
         go.AddComponent<BossController>();
+    }
+
+    /// <summary>
+    /// 在地板左右兩端放看不見的牆，跟 Main 一樣（12-13，Codex 審查建議）。
+    /// Test_A 沒有牆時，Boss 把出生點左右各 8 格當邊界（x 約 -2.2～12.2），右邊界在地板（到 x = 10）外面，
+    /// 後跳、脫身招式會落到地板外、站在半空。牆只在叫 Boss 時加，之後玩家也走不出地板；按 T 重來時跟著場景一起消失
+    /// </summary>
+    void AddArenaWalls()
+    {
+        if (GameObject.Find(ArenaWallName) != null) return;
+        var ground = GameObject.Find("Ground");
+        var floor = ground != null ? ground.GetComponent<Collider2D>() : null;
+        if (floor == null) return;
+        Bounds b = floor.bounds;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            // 先放好位置再加碰撞框：碰撞框建立時就在這裡，Boss 同一格往左右找牆也找得到
+            var wall = new GameObject(ArenaWallName);
+            wall.transform.position = new Vector3(side < 0 ? b.min.x - 0.25f : b.max.x + 0.25f, b.max.y + 10f, 0f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.5f, 20f);
+        }
     }
 
     /// <summary>
@@ -189,7 +218,7 @@ public class TestAHelper : MonoBehaviour
         player.Heal(lost);
     }
 
-    /// <summary>按 1／3／4／5／6：叫 Boss 馬上出某一招（進二階段的拔劍演出中按沒反應，等演出完再按）</summary>
+    /// <summary>按 1／3／4／5／6／G／H：叫 Boss 馬上出某一招（進二階段的拔劍演出中按沒反應，等演出完再按）</summary>
     void ForceBossAttack(BossState attack)
     {
         var boss = FindAnyObjectByType<BossController>();
@@ -235,6 +264,7 @@ public class TestAHelper : MonoBehaviour
             : $"血量 {player.CurrentHealth:0} / {player.maxHealth:0}";
         text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段";
         text += "\nBoss 馬上出招　1：雷射　3：跳砍　4：突進斬　5：近身快斬　6：後跳";
+        text += "\n脫身　G：翻身倒射　H：炸地騰躍（二階段：裂地騰躍＋投技）";
         text += $"\n0：換難度【{BossDifficulty.Current}】（Easy → Normal → Hard → Hell）";
         text += "\n二階段待機時　7：上挑斬　8：拱門落劍　9：銀線";
         text += "\nU：大招條加滿　R 或手把 R2：放大招（要拿著弓）";

@@ -244,3 +244,169 @@ Composition: landscape 1536x1024. The top sixth and the bottom sixth will be cro
 
 Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
 ```
+
+## 一階段脫身招式 Escape（2026-12-13，8 格，Codex 生）
+
+**為什麼要新圖**：使用者 12-13：「如果是近戰，因為 boss 一階段只會後跳，所以很容易一直在邊界，看要不要加幾個帥氣的射擊動作讓他合理的離開邊界」「如果要畫圖用 codex」。一階段 Boss 被逼到牆邊時後跳跳不開（`CanBackstep`：背後貼牆就不跳），只能原地射擊。新招讓它翻過玩家頭頂、落在另一邊，程式是 `BossController.Escape.cs`（A 寫的）。Main 的左右牆看不見（`Left Boundary`／`Right Boundary` 的 SpriteRenderer 關著），所以不做「蹬牆」，兩招都是往玩家那邊飛過去。
+
+**成品**：
+- 圖：`Sprites/Boss_Escape_01.png`～`_08.png`
+  - 360×360，比刀砍的 320×200 大：翻身、炸飛時手腳伸得很開
+  - 中心點在圖的正中間、腳底在中心下方 80 像素，跟其他 Boss 圖一樣（`feetOffset` 0.8）；PPU 100、Point
+  - `.meta` 照 `Boss_JumpSlam_01.png.meta` 抄、換新 GUID（C 的 `BossSpriteImporter` 匯入時也會套一樣的設定）
+- 動畫：`Animations/Boss_Escape.anim`（照 `Boss_JumpSlam.anim` 做，24 fps、一格一個姿勢），`Boss.controller` 加了 `Escape` 狀態。程式用 `HoldFrame("Escape", 格)` 換格，不會自己播
+- 原圖：`Reference~/Escape_Sheet_Codex.png`
+
+| 格 | 姿勢 | 用在 |
+|---|---|---|
+| 1 | 深蹲 | 翻身倒射：起跳前蹲（身體微微發紅） |
+| 2 | 往前上方蹬地 | 翻身倒射：起跳 |
+| 3 | 頭下腳上、手掌朝下 | 翻身倒射：最高點（黃光、子彈從手掌出來） |
+| 4 | 空中抱膝 | 兩招：翻滾、往下掉 |
+| 5 | 三點著地 | 兩招：落地 |
+| 6 | 手掌壓地（正面） | 炸地騰躍：蓄力（紅框、紅光） |
+| 7 | 直直往上飛（正面） | 炸地騰躍：被炸飛 |
+| 8 | 往前滑翔 | 炸地騰躍：最高點附近 |
+
+- 格 6、7 Codex 畫成正面（提示詞寫側面），看起來還可以就沒重畫
+- 手掌位置（程式欄位，可以在 `Boss.prefab` 的 Inspector 改）：
+  - 格 3：圖內 (170, 280) → `vaultPalmOffset` (-0.10, -1.00)
+  - 格 6：圖內 (180, 252) → `blastPalmOffset` (0, -0.72)
+  - 換算：((x − 180) ÷ 100, (180 − y) ÷ 100)，x 往面向那邊
+- 換圖：同名 PNG 直接蓋掉（`.meta` 不動）；手掌的位置變了要重量、改上面兩個欄位
+
+### 怎麼生（Codex）
+
+1. 參考圖 `C:\Users\NICK\Desktop\project\codex-art\ref_boss_sheet_white.png`：`Reference~/Boss_ReferenceSheet_WhiteBG.png` 的複本（一階段的原圖表，白底）
+2. 提示詞存成檔案（`codex-art\_prompt_escape.txt`），Claude 在 PowerShell 跑：
+   `& "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" exec --skip-git-repo-check -C <codex-art> -i <參考圖> -o <回覆存檔> (Get-Content -Raw -Encoding UTF8 <提示詞檔>)`
+3. 圖存在 `C:\Users\NICK\.codex\generated_images\<編號>\`（12-13：1536×1024、真的透明）
+4. **額度**：有加「只畫一次」，這次只畫了一次，用掉使用者帳號 1 張
+
+```
+$imagegen Image 1 is the sprite sheet of the boss in my 2D side-scrolling game (rows: Idle, Shoot, Slash, Stagger, Death). He is a hooded spell-caster who shoots magic bolts from his OPEN PALM (see the Shoot row). Draw 8 NEW poses for this exact same character: acrobatic escape moves he uses to jump over the player when he is cornered at the edge of the arena.
+
+Keep EXACTLY the same character design and art style as image 1: small chibi proportions, dark hood with gold trim, white hair, dark face mask, red scarf, long tattered dark cloak with gold embroidery and red lining, dark armour, dark boots, the same painterly look, colours, line weight and level of detail. Same body size as in image 1.
+
+VERY IMPORTANT: draw NO weapon (no sword, no blade), NO magic effects, NO glow, NO energy balls, NO dust and NO motion lines. Both hands are empty; the casting hand is an OPEN PALM with the fingers spread. The game adds all the effects separately.
+
+Layout: 8 frames in a grid of 2 rows x 4 columns, read left to right, top row first. One character per cell, evenly spaced, not overlapping, each one centred in its cell, the same size in all 8 frames. Side view facing RIGHT in all frames, like image 1.
+
+1. CROUCH: a deep crouch just before jumping: knees deeply bent, body coiled low and leaning forward, both open hands low beside the knees, head tilted up, looking forward and up.
+2. LEAP: springing up off the ground at a steep angle (up and to the right): body stretched in a long diagonal line, the front knee drawn up high, the rear leg straight with the boot just leaving the ground, both arms swept back, cloak and scarf streaming down behind.
+3. UPSIDE-DOWN SHOT: high in the air in the middle of a forward somersault, completely UPSIDE DOWN: the head at the bottom of the cell and the boots at the top. One arm is stretched straight DOWN past the head toward the ground with the OPEN PALM facing the ground, as if firing a spell at an enemy directly below; the other arm is held out to the side for balance. The cloak and scarf hang down toward the ground.
+4. TUCK: a tight tucked ball in mid-air during the somersault: knees pulled to the chest, arms wrapped around the shins, the hood tucked in, the cloak wrapped around the whole body.
+5. LANDING: a low three-point landing: deep crouch with one knee bent sharply, the other leg extended back, one open hand pressed flat on the ground in front of the boots, the other arm stretched back and up, the cloak flaring out behind.
+6. GROUND BLAST: crouched low with the legs wide apart, leaning forward, one arm thrust straight DOWN in front of the body with the OPEN PALM slammed toward the ground just in front of the boots (casting an explosion into the ground), the other arm pulled back behind; the cloak and scarf blown upward.
+7. LAUNCH: blasted straight up into the air like a rocket: body straight and vertical, legs together with the boots pointing at the ground, both arms held straight down along the sides, the cloak and scarf whipping downward below the boots.
+8. GLIDE: flying forward high through the air: body almost horizontal and leaning forward (head to the right), one knee bent, both arms swept back, the cloak spread wide behind like wings.
+
+Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), no ground line, no shadow, no text, no labels, no frame numbers, no borders.
+
+Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
+```
+
+### 切圖
+
+```
+& Assets\_Game\Boss\Tools~\build_escape.ps1 -SheetPath <原圖> -IdlePath Assets\_Game\Boss\Sprites\Boss_Idle_01.png -OutDir <先輸出到 scratchpad> -PreviewPath <預覽圖> -Scale 0.44
+```
+
+- 人物用 alpha ≥ 32 的相連區塊找，不照格子切：格 8 的斗篷伸進格 7 的格子裡。小塊（12-13 是格 3 的一截圍巾）併到最近的人
+- **縮放**：12-13 是 0.44（格 7 身高 404 像素、待機 170）。Codex 畫的頭髮大小差很多，用頭算不準，改用身高。每格都沒有被畫布裁到
+- **對齊**（圖的中心＝Boss 的中心）：
+  - 地上的格（1、5、6）：最低的實心列對齊待機的腳底列；腳和撐地的手的中間對齊待機的
+  - 起跳的格（2、7）：最低的實心列對齊腳底列；身體重心的 x 對齊待機的
+  - 空中的格（3、4、8）：身體重心對齊待機的重心
+- 某格要微調水平位置用 `-XShift "格:像素"`；要把原圖上的點換成圖內座標和 Unity 位置用 `-SourcePoints "格,x,y"`
+- 預覽圖：待機＋8 格、腳底線、每格後面疊一個淡淡的待機，看大小和腳的位置
+- 8 張確認沒問題，再複製到 `Sprites/` 蓋掉同名檔
+- **12-14 起二階段也用這 8 張**（Boss 拿著劍）：劍疊在握劍的手上、畫在身體後面，位置和角度在 `DuelSwordRig.Escape.cs` 的 `escapeGrip`（圖內像素）、`escapeAngle`。換了這 8 張圖要一起重量
+
+## 二階段投技 DuelThrow（2026-12-14，8 格，Codex 生）
+
+**為什麼要新圖**：使用者 12-14：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的，然後炸地的特效可以變成配合 C 做的空間裂隙，如果掉進了空間裂隙，會中 boss 的投技。投技大概像是玩家掉進去空間裂隙後，上面突然開一個空間裂隙，玩家掉下來，並剛好被空中的 boss 給遇到且使用投技」。（空間裂隙其實是 D 做的：`DuelSpaceRift.cs`、`Resources/DuelTrial/SpaceRift.shader`。）D 的姿勢圖 `DuelPoses.png` 沒有抓人、甩人的動作，所以請 Codex 畫 8 格。程式是 `BossController.Escape.cs` 的 `RiftThrowRoutine` 和 `DuelSwordRig.Escape.cs`（A 寫的）。
+
+**成品**：
+- `Resources/DuelTrial/DuelThrowPoses.png`：1536×512＝4 欄 × 2 排，每格 384×256（跟 `DuelMeleePoses.png` 一樣）
+  - 靴底中心在格內 (192, 223)（從下面數 33 像素）、PPU 100
+  - 圖上沒畫劍：劍由 `DuelSwordRig.ShowThrow` 疊在握劍的拳頭上。抓人的手另外切一小塊（22×20）畫在玩家前面，看起來是抓著玩家的腳
+  - `.meta` 照 `DuelMeleePoses.png.meta` 抄、換新 GUID
+  - 程式用 `Resources.Load<Texture2D>("DuelTrial/DuelThrowPoses")` 讀、執行時切（`DuelSwordRig.LoadThrow`）。讀不到時 Console 有警告，掉進裂隙改成直接扣血、不抓人
+- 原圖：`Reference~/DuelThrow_Sheet_Codex.png`
+
+| 格 | 姿勢 | 用在 |
+|---|---|---|
+| 1 | 劈開天空（握劍的拳頭舉過頭） | 在玩家頭上劈開裂隙 |
+| 2 | 伸手（抓人的手往上張開） | 等玩家從裂隙掉下來 |
+| 3 | 抓住（手在頭上握緊） | 抓住玩家的腳 |
+| 4 | 往前甩 | 甩一圈 |
+| 5 | 倒立翻身 | 甩一圈（翻過去） |
+| 6 | 單膝跪地砸下 | 把玩家砸在地上（扣血） |
+| 7 | 起身丟出去 | 把玩家丟出去 |
+| 8 | 站好 | 收招 |
+
+每格量好的位置（`DuelSwordRig.Escape.cs`；單位，從靴底中心算、面向右，x 往面向那邊）：
+
+| 格 | 握劍的拳頭 `throwGrips` | 抓人的手 `throwHolds` | 劍的角度 `throwAngles` |
+|---|---|---|---|
+| 1 | (0.10, 1.83) | (-0.14, 0.62) | 180 |
+| 2 | (-0.22, 0.61) | (0.16, 1.78) | 340 |
+| 3 | (-0.19, 0.60) | (0.12, 1.66) | 340 |
+| 4 | (-0.37, 0.71) | (0.85, 0.69) | 260 |
+| 5 | (-0.86, 0.93) | (-0.17, -0.16) | 210 |
+| 6 | (-0.65, 0.76) | (0.38, 0.06) | 225 |
+| 7 | (-0.24, 0.69) | (0.66, 1.37) | 60 |
+| 8 | (-0.22, 0.98) | (0.28, 0.64) | 75 |
+
+- 角度：0＝刀尖朝下、90＝朝前、180＝朝上、超過 180＝往後。格 1 劈開天空時程式讓劍從 100 掃到 190
+- 換算：格內像素 (x, y)（左上原點）→ ((x − 192) ÷ 100, (223 − y) ÷ 100)
+- 換圖：同名 PNG 直接蓋掉（`.meta` 不動）；拳頭、抓人的手的位置變了要重量、改上面的表
+
+### 怎麼生（Codex）
+
+1. 參考圖 `C:\Users\NICK\Desktop\project\codex-art\ref_duel_poses_white.png`：D 的 `DuelPoses.png`（二階段的姿勢，4×4 格、15 個姿勢）墊白底
+2. 提示詞存成檔案（`codex-art\_prompt_throw.txt`），Claude 在 PowerShell 跑：
+   `& "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe" exec --skip-git-repo-check -C <codex-art> -i <參考圖> -o <回覆存檔> (Get-Content -Raw -Encoding UTF8 <提示詞檔>)`
+3. 圖存在 `C:\Users\NICK\.codex\generated_images\<編號>\`（12-14：1536×1024、真的透明）
+4. **額度**：有加「只畫一次」，只畫了一次，用掉使用者帳號 1 張
+
+```
+$imagegen Image 1 is the pose sheet of the boss in my 2D side-scrolling game (15 poses on a 4x4 grid). In these poses the boss holds NO sword: the game draws the sword as a separate sprite inside his clenched sword hand. Draw 8 NEW poses for this exact same character: an aerial GRAB-AND-SLAM throw. The enemy he grabs is NOT drawn: the game draws the enemy separately, held by the ankle in his grabbing hand.
+
+Keep EXACTLY the same character design and art style as image 1: small chibi proportions, dark hood with gold trim, white hair, dark face mask, red scarf, long tattered dark cloak with gold embroidery and red lining, dark armour, dark boots, the same painterly look, colours, line weight and level of detail. Same body size as in image 1.
+
+VERY IMPORTANT: draw NO sword, NO blade, NO hilt, NO weapon and NO second character. One hand is the SWORD HAND: an empty clenched fist, as if gripping a sword hilt. The other hand is the GRABBING HAND. No slash trails, no glow, no dust, no effects.
+
+Layout: 8 frames in a grid of 2 rows x 4 columns, read left to right, top row first. One character per cell, evenly spaced, not overlapping, the same size in all 8 frames. Draw every frame centred in its cell. Strict side view facing RIGHT in all frames, like image 1.
+
+1. SKY CUT: high in the air, body stretched upward, the sword fist swung straight up above the head (as if slashing the air above him open), the grabbing hand low beside the hip, cloak and scarf hanging down.
+2. REACH: in the air, upright, looking straight up, the grabbing hand stretched straight up above the head with the fingers spread open (ready to catch someone falling onto him), the sword fist low at his side.
+3. CATCH: in the air, the grabbing hand clenched tight high above the head (he has just caught an enemy by the ankle), elbow slightly bent, back arched, knees bent, cloak flaring.
+4. WHIRL: in the air, the body leaning far forward into a forward spin, the grabbing fist swung straight forward at shoulder height (arm fully extended to the right), the sword fist pulled back behind him, legs swinging up behind.
+5. FLIP: in the air, completely UPSIDE DOWN in the middle of a forward somersault (head at the bottom of the cell, boots at the top), the grabbing fist stretched straight down below the head toward the ground, the sword fist held out to the side.
+6. SLAM: crashed down onto one knee in a deep crouch, the grabbing arm fully extended forward and down with the fist pressed onto the ground far in front of the knee (slamming the caught enemy flat onto the floor), the sword fist pulled back and up behind, cloak flaring up from the impact.
+7. TOSS: rising from the kneel and twisting, the grabbing arm flung forward and up with the hand opening (throwing the enemy away), the sword fist at the hip.
+8. RISE: standing up straight in a calm ready stance, the empty grabbing hand lowered beside the body, the sword fist at the chest like the guard pose in image 1.
+
+Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), no ground line, no shadow, no text, no labels, no frame numbers, no borders.
+
+Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
+```
+
+### 切圖
+
+腳本沒有 BOM，PowerShell 5.1 要這樣跑（直接 `& 路徑` 中文註解會壞）：
+
+```
+$sb = [ScriptBlock]::Create((Get-Content -Raw -Encoding UTF8 Assets\_Game\Boss\Tools~\build_duel_throw.ps1))
+& $sb -SheetPath <原圖> -PosesPath Assets\_Game\Boss\Resources\DuelTrial\DuelPoses.png -OutSheet <先輸出到 scratchpad> -PreviewPath <預覽圖> -YShift "5:-20"
+```
+
+- **縮放**（`-Scale`，0＝自動）：第 8 格（站好）的身高縮到跟 D 的 Guard 一樣（168 像素）。12-14 自動算出 0.549
+- **對齊**：
+  - 地上的格（6、7、8）：最低的靴底列對齊第 223 列；白頭髮對齊 Guard 的頭
+  - 空中的格（`-AirFrames`，預設 1～5）：身體重心對齊 Guard 的重心（倒立的格 5 頭在下面，用頭對齊會被裁掉）
+- 某格要微調：`-XShift "格:像素"`（往右）、`-YShift "格:像素"`（往下，負數往上）。12-14 格 5（倒立）最下面那截被格子下緣裁到，用 `-YShift "5:-20"` 往上推
+- 量拳頭、抓人的手：`-Marks "格:x:y;格:x:y"` 在預覽圖上畫十字（格內像素），讀座標後照上面的換算填進 `DuelSwordRig.Escape.cs`
+- 確認沒問題，再複製到 `Resources/DuelTrial/DuelThrowPoses.png` 蓋掉

@@ -23,11 +23,15 @@ public enum BossState
     DuelAftercut,
     Archfall,
     RisingCut,
-    SilverThread
+    SilverThread,
+    // 2026-12-13 A 加：一階段被逼到邊緣時的脫身招式（BossController.Escape.cs）
+    VaultShot,
+    BlastJump
 }
 
 /// <summary>
-/// C 的 Boss。一階段：扇形彈、雷射（原本的狙擊，12-04 改）、連射，玩家太近會後跳；
+/// C 的 Boss。一階段：扇形彈、雷射（原本的狙擊，12-04 改）、連射，玩家太近會後跳，
+/// 被逼到邊緣跳不開時翻過玩家（翻身倒射、炸地騰躍，12-13 A，BossController.Escape.cs）；
 /// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
 /// 之後 D 的招（上挑斬 ↔ 拱門落劍，血 25% 以下加銀線）和 A 12-01 的舊招（突進斬、近身快斬、跳砍、
 /// 後跳接突進斬、5 發扇形、彈幕、狙擊）混著出，比例看 legacyAttackChance（12-03 使用者：舊招直接加回去）。
@@ -315,6 +319,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         if (nextState != BossState.Backstep) afterBackstep = BossState.Idle;
         currentState = nextState;
         StopAllCoroutines();
+        ReleaseRiftGrab();  // 12-14 A：被二階段投技抓住的玩家馬上放開（BossController.Escape.cs）
         attackPose = null;
         CleanupTelegraphs();
         LandOnGround();
@@ -340,6 +345,8 @@ public partial class BossController : MonoBehaviour, IDamageable
             case BossState.Backstep: StartCoroutine(BackstepRoutine()); break;
             case BossState.QuickSlash: StartCoroutine(QuickSlashRoutine()); break;
             case BossState.JumpSlam: StartCoroutine(JumpSlamRoutine()); break;
+            case BossState.VaultShot: StartCoroutine(VaultShotRoutine()); break;   // 12-13 A
+            case BossState.BlastJump: StartCoroutine(BlastJumpRoutine()); break;   // 12-13 A
             case BossState.Stagger: break;
             case BossState.Death: HandleDeath(); break;
         }
@@ -378,7 +385,10 @@ public partial class BossController : MonoBehaviour, IDamageable
         }
 
         float distance = DistanceToPlayer();
-        if (distance < backstepTriggerDistance && Time.time >= nextBackstepTime && CanBackstep())
+        // 12-13 A：被逼到邊緣（背後快沒空間）時翻過玩家，不然近戰會一直把 Boss 壓在牆邊（BossController.Escape.cs）
+        if (distance < backstepTriggerDistance && TryPickEscape(out BossState escape))
+            StartAttack(escape);
+        else if (distance < backstepTriggerDistance && Time.time >= nextBackstepTime && CanBackstep())
             TransitionToState(BossState.Backstep);
         else
             StartAttack(PickPhase1Attack());
@@ -395,10 +405,16 @@ public partial class BossController : MonoBehaviour, IDamageable
     /// 二階段選下一招（12-03 使用者：舊招直接加回去）：銀線該出就出銀線；
     /// 否則照 legacyAttackChance 擲骰，出 A 的舊招或 D 的招。
     /// 舊招不碰 D 的計數（上挑斬／落劍交替、銀線間隔都只在 ChooseDuelAttack 裡動），所以 D 的招本身的順序不變。
+    /// 12-14 A：被逼到角落、玩家貼近時先脫身（翻身倒射、裂地騰躍，見 BossController.Escape.cs），一樣不碰 D 的計數。
     /// </summary>
     private void StartPhaseTwoAttack()
     {
         bool threadDue = currentHealth <= maxHealth * .25f && normalAttacksBeforeSilverThread == 0;
+        if (!threadDue && DistanceToPlayer() < backstepTriggerDistance && TryPickEscape(out BossState escape))
+        {
+            StartAttack(escape);
+            return;
+        }
         BossState next = !threadDue && Random.value < legacyAttackChance
             ? PickPhase2Attack(DistanceToPlayer())
             : ChooseDuelAttack();
@@ -420,11 +436,13 @@ public partial class BossController : MonoBehaviour, IDamageable
             if (Time.time >= nextBackstepTime && CanBackstep())
                 AddOption(options, weights, BossState.Backstep, closeBackstepWeight);
             AddOption(options, weights, BossState.JumpSlam, closeJumpSlamWeight);
+            AddOption(options, weights, BossState.BlastJump, RiftJumpPickWeight());  // 12-14 A：裂地騰躍（冷卻中是 0、不會抽到）
         }
         else
         {
             AddOption(options, weights, BossState.Phase2SlashAttack, dashSlashWeight);
             AddOption(options, weights, BossState.JumpSlam, jumpSlamWeight);
+            AddOption(options, weights, BossState.BlastJump, RiftJumpPickWeight());  // 12-14 A：裂地騰躍
             if (!IsRangedAttack(lastAttack))  // 遠程為輔：剛射過就換近戰
             {
                 AddOption(options, weights, BossState.UltimateAttack, ultimateWeight);
@@ -518,6 +536,9 @@ public partial class BossController : MonoBehaviour, IDamageable
     public void ForceAttack(BossState attack)
     {
         if (currentState == BossState.Phase2Transition || currentState == BossState.Death) return;
+        // 12-13 A：脫身招式（Test_A 按 G／H）只在出得了的時候（一階段劍插在地上、12-14 起二階段劍拿在手上）。
+        // 出不了（例如二階段轉場還沒拔劍）就不理會，不要打斷 Boss 正在做的招（Codex 審查建議）
+        if ((attack == BossState.VaultShot || attack == BossState.BlastJump) && !CanEscapeNow()) return;
         afterBackstep = BossState.Idle;  // 接彈幕的後跳途中按 6，新的後跳不要沿用排好的射擊（Codex 審查建議）
         StartAttack(attack);
     }
@@ -1073,13 +1094,24 @@ public partial class BossController : MonoBehaviour, IDamageable
         else transform.position = new Vector3(p.x, p.y, transform.position.z);
     }
 
-    /// <summary>被打斷（硬直、死亡）時，如果在半空中就回到地上。</summary>
+    /// <summary>被打斷（硬直、死亡、進二階段）時，如果在半空中就回到地上。</summary>
     private void LandOnGround()
     {
-        if (!started || Mathf.Abs(transform.position.y - groundY) < 0.001f) return;
-        Vector3 p = transform.position; p.y = groundY;
-        transform.position = p;
-        if (body != null) body.position = p;
+        if (!started) return;
+        // 12-13 A：用物理的位置判斷、決定落點。transform 開了插值，會比物理的位置慢一格：
+        // 以前用 transform，剛離地時判斷不到、空中快速移動時落點會往回拉一點（Codex 審查建議）
+        Vector2 at = body != null ? body.position : (Vector2)transform.position;
+        if (Mathf.Abs(at.y - groundY) >= 0.001f)
+        {
+            Vector3 p = new Vector3(at.x, groundY, transform.position.z);
+            transform.position = p;
+            if (body != null) body.position = p;
+        }
+        // 12-13 A：空中的招式（後跳、跳砍、脫身）每個物理步用 MovePosition 排好下一步。在物理步以外被打斷（例：一格裡扣血進二階段）時，
+        // 下一步已經排好了（在半空中），直接設 position 不保證會取消它，Boss 會在下一個物理步被拉回空中、整段轉場浮在那裡。
+        // 再排一次「站在地上這裡」蓋掉（同一個物理步裡最後一次 MovePosition 算數）；沒有排好的移動時就是原地不動。
+        // 副作用：排完最後一步馬上換招（後跳落地接下一招）時，停在最後一步的前一步（後跳差不到 0.01 格）
+        if (body != null) body.MovePosition(new Vector2(at.x, groundY));
     }
 
     private float ClampX(float x) => Mathf.Clamp(x, minX, maxX);

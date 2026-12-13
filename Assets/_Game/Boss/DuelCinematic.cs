@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -23,6 +24,10 @@ using UnityEngine.UI;
 ///   畫布放在場景最上層（Unity 手冊：Screen Space Overlay 的畫布要放最上層，不然可能畫不出來），由這個元件負責刪。
 /// 暫停：D 的暫停會關掉場上所有元件（包括這個），OnDisable 把畫布藏起來、OnEnable 再打開，所以暫停選單不會被蓋住。
 /// 出錯：讀不到 D 的月光材質、圖時 Begin 會丟例外，BossController 接住後拿掉演出，轉場照 D 原本的時間跑（不會卡住）。
+/// 跳過（12-13 A，使用者：「把 Boss 的二階段改成可以跳過」）：開始 SkipDelay 秒後，下方黑邊右邊出現「Hold Space / × to skip」
+///   （樣子照 D 的勝利舞「Press any key to skip」）。提示出現後重新按下、按住 skipHold 秒 → 收掉過場、畫面黑一下再亮回來，
+///   BossController.SkipTransition 把 Boss 擺成轉場最後的樣子。要按住、要重新按，是因為轉場開始時玩家通常正在連按。
+///   玩家恢復操作（月光大斬出手前約 1 秒）之後就不能跳過。
 /// </summary>
 [DefaultExecutionOrder(1000)]  // 在 D 移動鏡頭（DuelAwakeningFx.LateUpdate）之後才擺暗場，才不會慢一格
 internal sealed class DuelCinematic : MonoBehaviour
@@ -33,6 +38,8 @@ internal sealed class DuelCinematic : MonoBehaviour
         public float darkness;   // 場景最暗時的黑色不透明度（0～1）
         public float callTime;   // 趴平後，劍的月光照過來（停格）的秒數
         public float cutinTime;  // 每張特寫的秒數（含淡入淡出），0 = 不放
+        public float skipHold;   // 跳過要按住幾秒，0 = 一按就跳過（12-13）
+        public System.Action onSkip;  // 跳過時呼叫（BossController.SkipTransition）；null = 不能跳過
     }
 
     // 停格的位置是照 D 的動畫量的（30 格／秒）：
@@ -45,6 +52,10 @@ internal sealed class DuelCinematic : MonoBehaviour
     static readonly Color MoonTint = new Color(.62f, .82f, .86f);
     static readonly Color DrawnTint = new Color(.88f, .97f, .98f);
     static readonly Color MoonColor = new Color(.36f, .96f, .80f);  // 跟 D 的月光特效同一種青綠色
+    // 跳過（12-13）
+    const float SkipDelay = .5f;  // 轉場開始幾秒後才能跳過（黑邊先滑進來）
+    const float SkipFlash = .35f; // 跳過時畫面從全黑亮回來的秒數
+    static readonly Color SkipInk = new Color(.86f, .81f, .69f);  // 跟 D 的勝利舞「Press any key to skip」同一種顏色
 
     Settings settings;
     DuelSwordRig rig;
@@ -65,6 +76,12 @@ internal sealed class DuelCinematic : MonoBehaviour
     readonly SpriteRenderer[] motes = new SpriteRenderer[14];
     Sprite[] pillarFrames;
     readonly List<Object> owned = new List<Object>();  // 這裡用程式建的物件、材質、圖，刪掉時一起清
+
+    InputAction skipAction;      // 跳過鍵：鍵盤 Space、手把 ×（程式裡建的，不在共用的 InputSystem_Actions）
+    Text skipHint;
+    Image skipTrack, skipFill;   // 提示下面的細線：淡的是全長，亮的是按住了多少
+    float skipHeld;              // 已經按住幾秒（真實時間）
+    bool skipArmed;              // 提示出現之後重新按下、還沒放開
 
     static float Ease(float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t));
     static float Remap(float raw, float at, float hold) => raw < at ? raw : raw < at + hold ? at : raw - hold;
@@ -92,6 +109,7 @@ internal sealed class DuelCinematic : MonoBehaviour
         // 先把畫面上的東西都建好（出錯會丟例外，這時還沒鎖玩家、還沒改 Boss 的顏色），最後才鎖玩家
         BuildWorldLayers(actor);
         BuildCanvas();
+        if (s.onSkip != null) BuildSkip();
         (actorColor, gloveColor) = rig.BodyColors;
         ready = true;
         if (s.lockPlayer && player != null)
@@ -121,6 +139,7 @@ internal sealed class DuelCinematic : MonoBehaviour
     void LateUpdate()
     {
         if (!ready || finished || rig == null) return;
+        if (UpdateSkip()) return;  // 12-13：剛跳過（畫面已經收掉，這個元件也快被刪掉了）
         float now = Time.time;
         if (moon == null) moon = GetComponent<DuelMoonlight>();
         // 劍離開石頭（D 的 Release）→ 月光爆開
@@ -194,6 +213,9 @@ internal sealed class DuelCinematic : MonoBehaviour
 
         // 8. 特寫
         UpdateCutin();
+
+        // 9. 跳過的提示（12-13）
+        UpdateSkipHint(t);
 
         if (endedAt >= 0f && keep <= 0f) Finish();
     }
@@ -275,6 +297,7 @@ internal sealed class DuelCinematic : MonoBehaviour
     void Finish()
     {
         finished = true;
+        skipAction?.Disable();
         Unlock();
         RestoreColors();
         if (canvas) Destroy(canvas.gameObject);
@@ -285,14 +308,120 @@ internal sealed class DuelCinematic : MonoBehaviour
     }
 
     // D 的暫停會關掉這個元件、繼續時再打開；場地被關掉（回標題、重來）時也會先關掉
-    void OnEnable() { if (canvas) canvas.enabled = true; }
-    void OnDisable() { if (canvas) canvas.enabled = false; }
+    void OnEnable()
+    {
+        if (canvas) canvas.enabled = true;
+        if (!finished) skipAction?.Enable();
+    }
+
+    void OnDisable()
+    {
+        if (canvas) canvas.enabled = false;
+        skipAction?.Disable();
+        skipArmed = false;  // 暫停時按著的不算，繼續之後要重新按
+        skipHeld = 0f;
+    }
 
     void OnDestroy()
     {
         Unlock();
         RestoreColors();
+        skipAction?.Dispose();
         foreach (var thing in owned) if (thing) Destroy(thing);
+    }
+
+    // ───── 跳過（12-13 A）─────
+
+    /// <summary>每格檢查跳過鍵。回傳 true = 剛跳過</summary>
+    bool UpdateSkip()
+    {
+        if (skipAction == null) return false;
+        // 黑邊滑進來之後、玩家還被鎖住（還沒回到戰鬥畫面）的時候才能跳過
+        bool open = endedAt < 0f && Time.time - begun >= SkipDelay;
+        // 提示出現之後重新按下才算：轉場前就一直按著的不算
+        bool fresh = open && skipAction.WasPressedThisFrame();
+        if (fresh && settings.skipHold <= 0f) { Skip(); return true; }  // 0 = 一按就跳過（按下、放開在同一格也算）
+        if (!open) skipArmed = false;
+        else if (fresh) { skipArmed = true; skipHeld = 0f; }  // 每次重新按下都從 0 開始算
+        if (skipArmed && !skipAction.IsPressed()) skipArmed = false;  // 放開就重來
+        if (!skipArmed) skipHeld = 0f;
+        // 按下的那一格不算時間：卡頓時那一格很長，短按才不會一下子被算成按滿（12-13 Codex 審查建議）。
+        // 用真實時間：頓幀不會讓它變慢
+        else if (!fresh) skipHeld += Time.unscaledDeltaTime;
+        if (!skipArmed || skipHeld < settings.skipHold) return false;
+        Skip();
+        return true;
+    }
+
+    void Skip()
+    {
+        var skip = settings.onSkip;
+        Finish();     // 收掉黑邊、特寫、暗場、月光、提示；玩家解鎖；Boss 的顏色還原
+        FlashBlack(); // 畫面先全黑再亮回來，遮住鏡頭、Boss 一下子換位置
+        skip();       // BossController.SkipTransition：Boss 拿著劍站好；轉場物件（包括這個元件）會被刪掉
+    }
+
+    /// <summary>跳過時：全黑 → SkipFlash 秒亮回來。用 UI 內建的淡出（不受暫停、頓幀影響），時間到自己刪掉</summary>
+    static void FlashBlack()
+    {
+        var go = new GameObject("Phase-two skip fade (A)", typeof(RectTransform), typeof(Canvas));
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1;  // 跟過場的畫布一樣：D 的 HUD 之上、打擊回饋和勝利舞之下
+        var black = Panel<Image>("Black", go.transform, Vector2.zero, Vector2.one);
+        black.color = Color.black;
+        black.CrossFadeAlpha(0f, SkipFlash, true);
+        Destroy(go, SkipFlash + .1f);
+    }
+
+    /// <summary>右下角（下方黑邊裡）的提示＋按住進度的細線</summary>
+    void BuildSkip()
+    {
+        skipAction = new InputAction("Skip phase-two cinematic", InputActionType.Button);
+        skipAction.AddBinding("<Keyboard>/space");
+        skipAction.AddBinding("<Gamepad>/buttonSouth");  // PS 手把的 ×（Xbox 手把的 A）
+        if (isActiveAndEnabled) skipAction.Enable();
+
+        // 字型、大小、顏色、位置照 D 的勝利舞提示（VictoryCutscene.BuildHint）。Test_A 沒有 D 的 HUD，用 Unity 內建字型
+        var hud = FindAnyObjectByType<GameHud>();
+        var label = new GameObject("Skip hint", typeof(RectTransform));
+        label.transform.SetParent(canvas.transform, false);
+        skipHint = label.AddComponent<Text>();
+        skipHint.font = hud != null && hud.titleOptionFont != null ? hud.titleOptionFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        // 字型沒有 ✕（U+2715），用 ×（乘號）代表 PS 手把的叉叉鍵
+        skipHint.text = settings.skipHold > 0f ? "Hold Space / × to skip" : "Press Space / × to skip";
+        skipHint.fontSize = 22;
+        skipHint.alignment = TextAnchor.LowerRight;
+        skipHint.horizontalOverflow = HorizontalWrapMode.Overflow;
+        skipHint.raycastTarget = false;
+        skipHint.enabled = false;
+        var rect = skipHint.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.right;
+        rect.anchoredPosition = new Vector2(-32f, 26f);
+        rect.sizeDelta = new Vector2(420f, 40f);
+
+        skipTrack = new GameObject("Skip progress", typeof(RectTransform)).AddComponent<Image>();
+        skipTrack.transform.SetParent(canvas.transform, false);
+        skipTrack.raycastTarget = false;
+        var track = skipTrack.rectTransform;
+        track.anchorMin = track.anchorMax = track.pivot = Vector2.right;
+        track.anchoredPosition = new Vector2(-32f, 20f);
+        track.sizeDelta = new Vector2(Mathf.Clamp(skipHint.preferredWidth, 120f, 420f), 2f);
+        skipFill = Panel<Image>("Held", track, Vector2.zero, new Vector2(0f, 1f));
+        skipTrack.gameObject.SetActive(settings.skipHold > 0f);
+    }
+
+    void UpdateSkipHint(float t)
+    {
+        if (skipHint == null) return;
+        // 黑邊滑進來後淡入；回到戰鬥畫面（不能再跳過）時馬上消失
+        float alpha = endedAt < 0f ? .78f * Ease((t - SkipDelay) / .35f) : 0f;
+        skipHint.enabled = alpha > .003f;
+        skipHint.color = new Color(SkipInk.r, SkipInk.g, SkipInk.b, alpha);
+        skipTrack.color = new Color(SkipInk.r, SkipInk.g, SkipInk.b, alpha * .3f);
+        skipFill.color = new Color(1f, .96f, .86f, alpha > .003f ? 1f : 0f);
+        float held = settings.skipHold > 0f ? Mathf.Clamp01(skipHeld / settings.skipHold) : 0f;
+        skipFill.rectTransform.anchorMax = new Vector2(held, 1f);
     }
 
     // ───── 建立畫面上的東西 ─────
@@ -329,11 +458,16 @@ internal sealed class DuelCinematic : MonoBehaviour
     void BuildCanvas()
     {
         // 放在場景最上層（不掛在 Boss 底下），由這個元件刪（Finish、OnDestroy）
-        var go = Own(new GameObject("Phase-two cinematic (A)", typeof(RectTransform), typeof(Canvas)));
+        var go = Own(new GameObject("Phase-two cinematic (A)", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler)));
         canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 1;  // D 的 HUD（0）之上；D 的打擊回饋（50）、勝利舞（100）之下
         canvas.enabled = isActiveAndEnabled;
+        // 12-13：跳過的提示文字跟著螢幕大小縮放（照 D 的勝利舞提示）。黑邊、特寫是照比例擺的，不受影響
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1600f, 900f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         cutin = Panel<RawImage>("Close-up", go.transform, new Vector2(0f, BarSize), new Vector2(1f, 1f - BarSize));
         cutin.enabled = false;
         var top = Panel<Image>("Letterbox top", go.transform, new Vector2(0f, 1f), Vector2.one);
