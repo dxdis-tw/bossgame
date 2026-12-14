@@ -6,28 +6,31 @@ using UnityEngine;
 /// 玩家貼近（backstepTriggerDistance 以內）而且 Boss 背後離牆不到 escapeCornerRoom 時出，兩招輪流、共用冷卻：
 /// - 翻身倒射 VaultShot：蹲 → 跳過玩家頭頂 → 最高點頭下腳上，手上閃黃光，往下對玩家射黃色扇形（可以彈）
 ///   → 抱膝翻滾 → 落在玩家另一邊
-/// - 炸地騰躍 BlastJump：手掌壓地（地上紅框，爆炸前手上閃紅光）→ 腳下爆炸（不能彈：紅光後抓時機衝刺、看到紅光就跳、或退出紅框）
-///   → 被炸飛過玩家頭頂、滑翔 → 落在另一邊
+/// - 裂地騰躍＋投技（程式裡的名字沿用 12-13 的「炸地騰躍」BossState.BlastJump；12-14 起一、二階段都是裂隙＋投技，不再爆炸）：
+///   手掌壓地 → 裂縫從手掌往左右衝出去（地上紅框，裂開前手上閃紅光）→ 地板裂開（D 的空間裂隙的畫法，RiftTear.cs）。
+///   裂開後 riftCaptureWindow 秒內站在裂隙上的玩家掉進去 → Boss 被炸到空中、往上劈開天空
+///   → 玩家從天上的裂隙掉下來、剛好被 Boss 抓住 → 甩一圈砸在地上（扣 riftThrowDamage，不能彈、不能擋）→ 丟出去。
+///   沒抓到人：滑翔、落在玩家另一邊。
+///   裂隙多長：一階段從手掌往左右各 phase1RiftHalfWidth（12-14 使用者：「一階段也要是投技，只是裂隙的範圍變小」）；
+///   二階段整片地板（牆到牆）。
+///   躲法：看到紅光就跳（在空中不會掉進去），或一直衝刺（衝刺中不會掉進去）；一階段也可以退到紅框外面。
 /// 落地後面向玩家，Boss 背後有空間了，之後玩家再貼近就會照原本的後跳。
+/// 平常（沒被逼到角落）也會出裂地騰躍（12-14 使用者：「投技在版邊或平常都使得出來」）：冷卻 riftJumpCooldown 好了以後，
+/// 每次選招有 riftJumpChance 的機率出。一階段的裂隙短，只在玩家貼近時出；二階段整片地板，不管遠近。
 /// 姿勢圖：Sprites/Boss_Escape_01～08（Codex 畫的，見 PROMPTS.md「一階段脫身招式」），
 /// 動畫 Boss_Escape（一格一個姿勢，用 HoldFrame 換）。
 ///
 /// 二階段（12-14 A，使用者：「二階段也要有這些動作，甚至變更快更有威脅」）：
-/// - 兩招都快 1/4（phase2EscapeTimeScale），翻身倒射改射 5 發、扇形更開。
+/// - 兩招都快 1/4（phase2EscapeTimeScale），翻身倒射改射 5 發、扇形更開，裂地騰躍的裂隙開滿整片地板。
 ///   Boss 本體顯示同一套圖，劍疊在握劍的手上（DuelSwordRig.Escape.cs）。
-/// - 炸地騰躍改成「裂地騰躍」：手掌壓地 → 裂縫從手掌衝向兩邊的牆（整片地板紅框，裂開前手上閃紅光）
-///   → 整片地板裂開（D 的空間裂隙的畫法，RiftTear.cs）。裂開後 riftCaptureWindow 秒內站在地上的玩家掉進裂隙
-///   → Boss 被炸到空中、往上劈開天空 → 玩家從天上的裂隙掉下來、剛好被 Boss 抓住
-///   → 甩一圈砸在地上（扣 riftThrowDamage，不能彈、不能擋）→ 丟出去。
-///   躲法：看到紅光就跳（在空中不會掉進去），或一直衝刺（衝刺中不會掉進去）。
-/// - 除了被逼到角落，二階段平常選招也會出裂地騰躍（riftJumpWeight，冷卻 riftJumpCooldown）。
-/// - 投技的姿勢圖：Resources/DuelTrial/DuelThrowPoses（Codex 畫的 8 格，見 PROMPTS.md「二階段投技」）；沒讀到時掉進裂隙直接扣血。
+/// - 投技的姿勢圖：Resources/DuelTrial/DuelThrowPoses（Codex 畫的 8 格，見 PROMPTS.md「二階段投技」）；
+///   一階段也用這套（劍還插在地上，手上沒有劍）。沒讀到時掉進裂隙直接扣血。
 /// </summary>
 public partial class BossController
 {
-    [Header("Phase 1 Escape 脫身（12-13 A：被逼到邊緣時翻過玩家）")]
+    [Header("Phase 1 Escape 脫身（12-13 A：被逼到邊緣時翻過玩家；12-14 起二階段也有）")]
     [Tooltip("玩家貼近時，Boss 背後離牆比這個近（單位）就算被逼到角落，改出脫身招式（翻過玩家、落在另一邊）。" +
-             "0 = 不出脫身招式（跟以前一樣只會後跳）")]
+             "0 = 被逼到角落時不出脫身招式（照原本的後跳）；平常的裂地騰躍另外看 Rift Jump Chance")]
     [SerializeField] private float escapeCornerRoom = 2f;
     [Tooltip("兩次脫身之間至少隔幾秒（兩招共用）")]
     [SerializeField] private float escapeCooldown = 4f;
@@ -56,25 +59,16 @@ public partial class BossController
     [Tooltip("倒立那一格（第 3 格）往下伸的手掌：相對 Boss 中心，x 往面向那邊（12-13 量的）。子彈和黃光從這裡出來")]
     [SerializeField] private Vector2 vaultPalmOffset = new Vector2(-0.1f, -1f);
 
-    [Header("炸地騰躍 BlastJump")]
-    [Tooltip("手掌壓地到爆炸的秒數。紅光在爆炸前 parryCueLead（0.35）秒閃：紅光後 0.15～0.35 秒衝刺（衝刺無敵只有 0.2 秒，跟跳砍一樣），" +
-             "或看到紅光就跳、退出紅框都躲得掉")]
-    [SerializeField] private float blastWindup = 0.55f;
-    [Tooltip("爆炸的半徑（以 Boss 腳下為中心，地上的紅框就是這麼寬）")]
-    [SerializeField] private float blastRadius = 1.9f;
-    [Tooltip("爆炸打中扣多少血（不能彈）")]
-    [SerializeField] private float blastDamage = 20f;
-    [Tooltip("爆炸時鏡頭晃多大（0～1，用 D 的 CameraShake）")]
-    [SerializeField, Range(0f, 1f)] private float blastShake = 0.35f;
-    [Tooltip("被炸飛到最高點的秒數")]
+    [Header("裂地騰躍：炸飛、滑翔、落地（12-13 A 的炸地騰躍留下來的；一、二階段共用）")]
+    [Tooltip("地板裂開時被炸到最高點的秒數")]
     [SerializeField] private float blastRiseTime = 0.32f;
     [Tooltip("炸飛多高（Boss 中心比站著時高多少）")]
     [SerializeField] private float blastHeight = 3.6f;
-    [Tooltip("在最高點附近滑翔的秒數")]
+    [Tooltip("沒抓到人時：在最高點附近滑翔的秒數")]
     [SerializeField] private float blastGlideTime = 0.28f;
-    [Tooltip("滑翔完掉到地上的秒數")]
+    [Tooltip("沒抓到人時：滑翔完掉到地上的秒數")]
     [SerializeField] private float blastFallTime = 0.28f;
-    [Tooltip("炸地那一格（第 6 格）壓在地上的手掌：相對 Boss 中心（12-13 量的；正面的姿勢，手在正中間）。紅光閃在這裡、爆炸也從這裡")]
+    [Tooltip("壓地那一格（第 6 格）壓在地上的手掌：相對 Boss 中心（12-13 量的；正面的姿勢，手在正中間）。紅光閃在這裡、裂縫也從這裡開")]
     [SerializeField] private Vector2 blastPalmOffset = new Vector2(0f, -0.72f);
 
     [Header("二階段的脫身招式（12-14 A：更快、更兇）")]
@@ -84,15 +78,18 @@ public partial class BossController
     [SerializeField, Min(1)] private int phase2VaultBullets = 5;
     [Tooltip("二階段翻身倒射的扇形角度")]
     [SerializeField] private float phase2VaultSpread = 50f;
-    [Tooltip("二階段平常選招時出裂地騰躍的比例（跟上面「二階段舊招」的比例一起抽）。0 = 只在被逼到角落時出")]
-    [SerializeField, Range(0f, 1f)] private float riftJumpWeight = 0.2f;
-    [Tooltip("兩次裂地騰躍之間至少隔幾秒")]
-    [SerializeField] private float riftJumpCooldown = 8f;
 
-    [Header("裂地騰躍 RiftJump（二階段的炸地騰躍＋投技，12-14 A）")]
-    [Tooltip("手掌壓地到整片地板裂開的秒數（裂縫從手掌往兩邊的牆衝過去）。紅光在裂開前 parryCueLead（0.35）秒閃：看到紅光就跳")]
+    [Header("裂地騰躍 RiftJump（裂隙＋投技，12-14 A；一、二階段都有）")]
+    [Tooltip("平常（沒被逼到角落）冷卻好了以後，每次選招出裂地騰躍的機率。一階段只在玩家貼近（Backstep Trigger Distance 以內）時；" +
+             "二階段不管遠近。0 = 只在被逼到角落時出")]
+    [SerializeField, Range(0f, 1f)] private float riftJumpChance = 0.3f;
+    [Tooltip("兩次裂地騰躍之間至少隔幾秒（被逼到角落時，冷卻中改出翻身倒射）")]
+    [SerializeField] private float riftJumpCooldown = 8f;
+    [Tooltip("一階段的裂隙從手掌往左右各開多長（單位，碰到牆就停）。二階段整片地板（牆到牆）")]
+    [SerializeField, Min(0.5f)] private float phase1RiftHalfWidth = 3f;
+    [Tooltip("手掌壓地到地板裂開的秒數（裂縫從手掌往左右衝出去）。紅光在裂開前 parryCueLead（0.35）秒閃：看到紅光就跳")]
     [SerializeField] private float riftWindup = 0.6f;
-    [Tooltip("地板裂開後幾秒內，站在地上（沒跳、沒在衝刺）的玩家會掉進裂隙")]
+    [Tooltip("地板裂開後幾秒內，站在裂隙上（沒跳、沒在衝刺）的玩家會掉進去")]
     [SerializeField] private float riftCaptureWindow = 0.3f;
     [Tooltip("腳離地板多高以內算「站在地上」（單位）")]
     [SerializeField] private float riftCaptureHeight = 0.35f;
@@ -120,8 +117,10 @@ public partial class BossController
     [SerializeField] private float riftTossDistance = 2.4f;
     [Tooltip("丟出去飛幾秒")]
     [SerializeField] private float riftTossTime = 0.34f;
-    [Tooltip("玩家被丟到地上後躺幾秒才爬起來（這段 Boss 也在收招）")]
+    [Tooltip("玩家被丟到地上後躺幾秒才開始爬起來")]
     [SerializeField] private float riftGetUpTime = 0.35f;
+    [Tooltip("玩家自己爬起來（撐起來蹲著 → 站好）要幾秒。站好才能動，Boss 也等站好之後再收招 Escape Land Recovery 秒、出下一招")]
+    [SerializeField, Min(0.05f)] private float riftRiseTime = 0.38f;
 
     // Boss_Escape 動畫的格（從 1 開始；Codex 畫的 8 個姿勢）
     private const int EscapeCrouch = 1, EscapeLeap = 2, EscapeInverted = 3, EscapeTuck = 4,
@@ -137,6 +136,8 @@ public partial class BossController
     private const float RiftLieLift = 0.35f;     // 玩家躺在地上時腳的高度（身體才不會一半在地板下面）
     private const float RiftThrowRoom = 3.2f;    // 往前摔需要的空間（Boss 中心到牆），不夠就往後摔
     private const float RiftWallMargin = 1.9f;   // 丟出去的落點離牆至少多遠（躺著的身體不會插進牆）
+    private const float RiftEdgeInset = 0.1f;    // 裂隙兩端收窄的地方不算：玩家的中心要在裂隙裡面這麼多才會掉進去
+    private const float RiftTossBounce = 0.6f;   // 丟出去時彈多高（躺著、不翻滾；12-14 以前翻一圈、彈 1.3）
     private float nextEscapeTime;
     private BossState lastEscape = BossState.Idle;
     private int escapeArt = -1;                  // -1 = 還沒查；0 = Boss.controller 裡沒有 Boss_Escape；1 = 有
@@ -144,30 +145,46 @@ public partial class BossController
     private float nextRiftJumpTime;
     private bool riftWatching, riftCaptured, riftSinkDone, riftThrowStarted;
     private float riftHoldUntil;                 // 地板裂隙張開到什麼時候（抓到人時延長到玩家沉下去）
+    private float riftMinX, riftMaxX;            // 這次地板裂隙的左右兩端（一階段比較短；站在範圍外不會掉進去）
+    private bool riftThrowPosing;                // 一階段的投技正借 D 的 DuelSwordRig 擺姿勢（做完、被打斷時要換回 Boss 本體的圖）
     private PlayerGrabbed riftGrab;
 
     // ───────────── 選招 ─────────────
 
     /// <summary>
-    /// Boss 被逼到角落（背後離牆不到 escapeCornerRoom）時選一招脫身，兩招輪流（第一次隨機）。
-    /// 冷卻中、玩家另一邊也沒空間、沒有姿勢圖時不出（照原本的後跳或射擊）。呼叫的地方已經確認玩家貼近。
-    /// 二階段的炸地騰躍（裂地騰躍）還在冷卻時改出翻身倒射。
+    /// 選脫身招式（一階段：玩家貼近時呼叫；二階段：每次選招都呼叫）。
+    /// - 被逼到角落（玩家貼近、Boss 背後離牆不到 escapeCornerRoom、玩家另一邊有空間）：兩招輪流（第一次隨機），
+    ///   裂地騰躍還在冷卻時改出翻身倒射。
+    /// - 平常（12-14 使用者：「投技在版邊或平常都使得出來」）：裂地騰躍冷卻好了，有 riftJumpChance 的機率出。
+    ///   一階段的裂隙短，只在玩家貼近時出；二階段整片地板，不管遠近。
+    /// 剛脫身過（escapeCooldown）、沒有姿勢圖時不出（照原本的後跳或其他招）。
     /// </summary>
     private bool TryPickEscape(out BossState escape)
     {
         escape = BossState.Idle;
-        if (escapeCornerRoom <= 0f || Time.time < nextEscapeTime || !CanEscapeNow()) return false;
-        float x = transform.position.x;
-        float dir = EscapeDirection(x);
-        float roomBehind = dir > 0f ? x - minX : maxX - x;
-        if (roomBehind >= escapeCornerRoom) return false;
-        if ((EscapeLandX(x, dir) - PlayerX(x)) * dir < EscapeMinBeyond) return false;  // 玩家另一邊也沒空間
-
-        if (lastEscape == BossState.VaultShot) escape = BossState.BlastJump;
-        else if (lastEscape == BossState.BlastJump) escape = BossState.VaultShot;
-        else escape = Random.value < 0.5f ? BossState.VaultShot : BossState.BlastJump;
-        if (escape == BossState.BlastJump && isPhase2 && !RiftJumpReady()) escape = BossState.VaultShot;
-        return true;
+        if (Time.time < nextEscapeTime || !CanEscapeNow()) return false;
+        bool close = DistanceToPlayer() < backstepTriggerDistance;
+        if (close && escapeCornerRoom > 0f)
+        {
+            float x = transform.position.x;
+            float dir = EscapeDirection(x);
+            float roomBehind = dir > 0f ? x - minX : maxX - x;
+            // 背後快沒空間，而且玩家另一邊有空間落地
+            if (roomBehind < escapeCornerRoom && (EscapeLandX(x, dir) - PlayerX(x)) * dir >= EscapeMinBeyond)
+            {
+                if (lastEscape == BossState.VaultShot) escape = BossState.BlastJump;
+                else if (lastEscape == BossState.BlastJump) escape = BossState.VaultShot;
+                else escape = Random.value < 0.5f ? BossState.VaultShot : BossState.BlastJump;
+                if (escape == BossState.BlastJump && !RiftJumpReady()) escape = BossState.VaultShot;
+                return true;
+            }
+        }
+        if ((close || isPhase2) && RiftJumpReady() && Random.value < riftJumpChance)
+        {
+            escape = BossState.BlastJump;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -176,11 +193,8 @@ public partial class BossController
     /// </summary>
     private bool CanEscapeNow() => HasEscapeArt() && (isPhase2 ? DuelSwordDrawn : !DuelSwordDrawn);
 
-    /// <summary>二階段的裂地騰躍冷卻好了沒有</summary>
-    private bool RiftJumpReady() => isPhase2 && Time.time >= nextRiftJumpTime && CanEscapeNow();
-
-    /// <summary>二階段平常選招時，裂地騰躍的比例（冷卻中、剛脫身過 = 0）。BossController.PickPhase2Attack 用</summary>
-    private float RiftJumpPickWeight() => RiftJumpReady() && Time.time >= nextEscapeTime ? riftJumpWeight : 0f;
+    /// <summary>裂地騰躍的冷卻好了沒有（一、二階段共用）</summary>
+    private bool RiftJumpReady() => Time.time >= nextRiftJumpTime && CanEscapeNow();
 
     private bool HasEscapeArt()
     {
@@ -192,7 +206,7 @@ public partial class BossController
             if (controller != null)
                 foreach (AnimationClip clip in controller.animationClips)
                     if (clip != null && clip.name == "Boss_Escape") { escapeArt = 1; break; }
-            if (escapeArt == 0) Debug.LogWarning("Boss：Boss.controller 裡沒有 Escape 動畫（Boss_Escape），不出脫身招式（翻身倒射、炸地騰躍）。");
+            if (escapeArt == 0) Debug.LogWarning("Boss：Boss.controller 裡沒有 Escape 動畫（Boss_Escape），不出脫身招式（翻身倒射、裂地騰躍）。");
         }
         return escapeArt == 1;
     }
@@ -312,90 +326,19 @@ public partial class BossController
         }
     }
 
-    // ───────────── 炸地騰躍 ─────────────
+    // ───────────── 裂地騰躍（BossState.BlastJump） ─────────────
 
-    /// <summary>炸地騰躍：手掌壓地（紅框＋紅光）→ 腳下爆炸（不能彈）→ 被炸飛過玩家頭頂、滑翔 → 落在另一邊。二階段改成裂地騰躍</summary>
+    /// <summary>
+    /// BossState.BlastJump 的招式。名字沿用 12-13 的炸地騰躍（腳下爆炸）；12-14 起一、二階段都是裂地騰躍＋投技
+    /// （使用者：「一階段也要是投技，只是裂隙的範圍變小」），不再爆炸。
+    /// </summary>
     private IEnumerator BlastJumpRoutine()
     {
         if (!CanEscapeNow()) { TransitionToState(BossState.Idle); yield break; }
-        if (isPhase2)
-        {
-            yield return RiftJumpRoutine();
-            yield break;
-        }
-        nextEscapeTime = Time.time + escapeCooldown;
-        lastEscape = BossState.BlastJump;
-        escapeFrame = 0;
-
-        // 1. 手掌壓地（第 6 格）：腳下紅框；爆炸前 parryCueLead 秒手上閃紅光。
-        //    衝刺無敵只有 0.2 秒，要在紅光後 0.15～0.35 秒按（跟跳砍一樣）；看到紅光就跳、或退出紅框也躲得掉
-        //    往哪邊飛在出招這一刻就決定：玩家看到紅光衝刺穿過 Boss、停在 Boss 和牆中間時，還是往空的那邊飛出角落
-        FacePlayer();
-        EscapePose(EscapeBlast);
-        Vector2 from = BodyPosition();
-        float dir = EscapeDirection(from.x);
-        float blastX = from.x + facing * blastPalmOffset.x;
-        SpriteRenderer mark = CreateGroundMark(blastX, blastRadius * 2f, false);
-        float start = Time.time;
-        float windup = Mathf.Max(blastWindup, parryCueLead);
-        float cueTime = start + windup - parryCueLead;
-        StartCoroutine(ParryCueAt(cueTime, blastPalmOffset, false));
-        while (Time.time < start + windup)
-        {
-            SetTint(0.5f * Mathf.Clamp01((Time.time - start) / windup));
-            UpdateGroundMark(mark, cueTime, false);
-            yield return null;
-        }
-        SetTint(0f);
-        if (mark != null) RemoveTelegraph(mark.gameObject);
-
-        // 2. 爆炸：判定、光、灰塵、鏡頭震動、聲音
-        Vector2 center = new Vector2(blastX, groundY - feetOffset + 0.3f);
-        BlastHitAt(center, blastRadius, blastDamage);
-        StartCoroutine(BlastBurst(center, blastRadius));
-        StartCoroutine(GroundDust(blastX, blastRadius * 2.6f, 0.35f));
-        CameraShake.Shake(blastShake);
-        SoundManager.PlayEffect(SoundManager.BossSlashHeavy);
-
-        // 3. 被炸飛（第 7 格）→ 快到頂點時換成滑翔（第 8 格，頭朝飛的方向）。落點照玩家現在的位置算
-        float landX = EscapeLandX(from.x, dir);
-        FaceDirection(dir);
-        EscapePose(EscapeLaunch);
-        Vector2 apex = new Vector2(Mathf.Lerp(from.x, landX, 0.4f), groundY + blastHeight);
-        bool gliding = false;
-        yield return Fly(from, apex, blastRiseTime, true, k =>
-        {
-            if (!gliding && k >= 0.55f) { gliding = true; EscapePose(EscapeGlide); }
-        });
-        EscapePose(EscapeGlide);
-        Vector2 glideTo = new Vector2(Mathf.Lerp(from.x, landX, 0.72f), groundY + blastHeight - 0.35f);
-        yield return Fly(apex, glideTo, blastGlideTime, false);
-
-        // 4. 抱膝翻滾掉下去（第 4 格），飛過玩家之後轉身面向玩家
-        EscapePose(EscapeTuck);
-        Vector2 fallFrom = BodyPosition();
-        yield return Fly(fallFrom, new Vector2(landX, groundY), blastFallTime, false,
-            k => EscapeFacePlayerFrom(Mathf.Lerp(fallFrom.x, landX, k)));
-
-        // 5. 落地（第 5 格）
-        yield return EscapeLanding(landX);
+        yield return RiftJumpRoutine();
     }
 
-    /// <summary>爆炸：center 半徑 radius 內的玩家扣血（不能彈；衝刺無敵躲得掉，跳得夠高也打不到）</summary>
-    private void BlastHitAt(Vector2 center, float radius, float damage)
-    {
-        if (player == null) return;
-        foreach (Collider2D col in Physics2D.OverlapCircleAll(center, radius, slashHitLayers))
-        {
-            if (col == null || (col.transform != player && !col.transform.IsChildOf(player))) continue;
-            IDamageable target = player.GetComponent<IDamageable>();
-            if (target == null) target = player.GetComponentInChildren<IDamageable>();
-            if (target != null) target.TakeDamage(DamageInfo.BossAttack(damage, gameObject));
-            break;  // 玩家有好幾個碰撞框時也只打一次
-        }
-    }
-
-    /// <summary>爆炸的光：白色中心、紅色往外擴散、一圈光環擴散到 radius，0.35 秒淡掉（畫在玩家前面）</summary>
+    /// <summary>光爆：白色中心、紅色往外擴散、一圈光環擴散到 radius，0.35 秒淡掉（畫在玩家前面）。投技抓住玩家時閃在手上</summary>
     private IEnumerator BlastBurst(Vector2 center, float radius)
     {
         if (softSprite == null) softSprite = CreateRoundSprite(false);
@@ -427,9 +370,12 @@ public partial class BossController
         if (root != null) RemoveTelegraph(root);
     }
 
-    // ───────────── 裂地騰躍（二階段，12-14 A） ─────────────
+    // ───────────── 裂地騰躍＋投技（12-14 A） ─────────────
 
-    /// <summary>二階段的炸地騰躍：整片地板裂開，站在地上的玩家掉進去 → 從天上的裂隙掉下來被 Boss 抓住摔（見最上面的說明）</summary>
+    /// <summary>
+    /// 裂地騰躍：地板裂開，站在裂隙上的玩家掉進去 → 從天上的裂隙掉下來被 Boss 抓住摔（見最上面的說明）。
+    /// 一階段的裂隙從手掌往左右各 phase1RiftHalfWidth；二階段整片地板（牆到牆）。
+    /// </summary>
     private IEnumerator RiftJumpRoutine()
     {
         float now = Time.time;
@@ -440,19 +386,22 @@ public partial class BossController
         riftWatching = riftCaptured = riftSinkDone = riftThrowStarted = false;
         riftGrab = null;
 
-        // 1. 手掌壓地（第 6 格，劍舉在後面）：裂縫從手掌往兩邊的牆衝過去；整片地板紅框；裂開前 parryCueLead 秒手上閃紅光
+        // 1. 手掌壓地（第 6 格；二階段劍舉在後面）：裂縫從手掌往左右衝出去（二階段一路到牆）；裂隙的範圍畫紅框；裂開前 parryCueLead 秒手上閃紅光
         FacePlayer();
         EscapePose(EscapeBlast);
         Vector2 from = BodyPosition();
+        // 往哪邊飛在出招這一刻就決定（往玩家那邊）：玩家看到紅光衝刺穿過 Boss、停在 Boss 和牆中間時，還是往空的那邊飛出角落
         float dir = EscapeDirection(from.x);
         float floor = groundY - feetOffset;
         ArenaWalls(out float leftWall, out float rightWall);
         float palmX = Mathf.Clamp(from.x + facing * blastPalmOffset.x, leftWall + 0.2f, rightWall - 0.2f);
-        SpriteRenderer mark = CreateGroundMark((leftWall + rightWall) * 0.5f, rightWall - leftWall, false);
+        riftMinX = isPhase2 ? leftWall : Mathf.Max(leftWall, palmX - phase1RiftHalfWidth);
+        riftMaxX = isPhase2 ? rightWall : Mathf.Min(rightWall, palmX + phase1RiftHalfWidth);
+        SpriteRenderer mark = CreateGroundMark((riftMinX + riftMaxX) * 0.5f, riftMaxX - riftMinX, false);
         RiftTear crackLeft = CreateRiftTear("Rift crack L（地板裂縫）");
         RiftTear crackRight = CreateRiftTear("Rift crack R（地板裂縫）");
-        if (crackLeft != null) crackLeft.SetLine(new Vector2(palmX, floor), new Vector2(leftWall, floor));
-        if (crackRight != null) crackRight.SetLine(new Vector2(palmX, floor), new Vector2(rightWall, floor));
+        if (crackLeft != null) crackLeft.SetLine(new Vector2(palmX, floor), new Vector2(riftMinX, floor));
+        if (crackRight != null) crackRight.SetLine(new Vector2(palmX, floor), new Vector2(riftMaxX, floor));
         float start = Time.time;
         float windup = Mathf.Max(riftWindup, parryCueLead);
         float cueTime = start + windup - parryCueLead;
@@ -462,7 +411,7 @@ public partial class BossController
             float k = Mathf.Clamp01((Time.time - start) / windup);
             SetTint(0.5f * k);
             UpdateGroundMark(mark, cueTime, false);
-            float grow = Mathf.SmoothStep(0f, 1f, k / 0.6f);  // 前 6 成的時間裂到牆邊
+            float grow = Mathf.SmoothStep(0f, 1f, k / 0.6f);  // 前 6 成的時間裂到兩端
             float crackWidth = Mathf.Lerp(0.02f, 0.07f, k);
             if (crackLeft != null) crackLeft.Set(grow, crackWidth, 0.9f);
             if (crackRight != null) crackRight.Set(grow, crackWidth, 0.9f);
@@ -473,19 +422,26 @@ public partial class BossController
         if (crackLeft != null) RemoveTelegraph(crackLeft.gameObject);
         if (crackRight != null) RemoveTelegraph(crackRight.gameObject);
 
-        // 2. 整片地板裂開：riftCaptureWindow 秒內站在地上的玩家掉進去（RiftCaptureWatch）
+        // 2. 地板裂開：riftCaptureWindow 秒內站在裂隙上的玩家掉進去（RiftCaptureWatch）
         RiftTear floorRift = CreateRiftTear("Floor rift（地板裂隙）");
-        if (floorRift != null) floorRift.SetLine(new Vector2(leftWall, floor), new Vector2(rightWall, floor));
+        if (floorRift != null) floorRift.SetLine(new Vector2(riftMinX, floor), new Vector2(riftMaxX, floor));
         riftHoldUntil = Time.time + riftCaptureWindow;
         StartCoroutine(FloorRiftLife(floorRift));
-        StartCoroutine(GroundDust(palmX, blastRadius * 2.6f, 0.35f));
+        StartCoroutine(GroundDust(palmX, Mathf.Min(4.9f, riftMaxX - riftMinX), 0.35f));
         CameraShake.Shake(riftRuptureShake);
         SoundManager.PlayEffect(SoundManager.BossSlashHeavy);
         riftWatching = true;
         StartCoroutine(RiftCaptureWatch(floor, riftCaptureWindow));
 
-        // 3. 被炸到空中（第 7 格 → 第 8 格）。落點照玩家現在的位置算（沒抓到人時用）
+        // 3. 被炸到空中（第 7 格 → 第 8 格）。落點照玩家現在的位置算（沒抓到人時用）。
+        //    平常出招時玩家可能背對著牆（玩家另一邊落不下）：Boss 背後有空間就改往後飛。被逼到角落時背後沒空間，不會改。
+        //    要不要改跟落點用同一個時間的玩家位置（Codex 審查建議）
         float landX = EscapeLandX(from.x, dir);
+        if ((landX - PlayerX(from.x)) * dir < EscapeMinBeyond && (dir > 0f ? from.x - minX : maxX - from.x) >= EscapeMinFlight)
+        {
+            dir = -dir;
+            landX = EscapeLandX(from.x, dir);
+        }
         FaceDirection(dir);
         EscapePose(EscapeLaunch);
         Vector2 apex = new Vector2(Mathf.Lerp(from.x, landX, 0.4f), groundY + blastHeight);
@@ -495,10 +451,11 @@ public partial class BossController
             if (!gliding && k >= 0.55f) { gliding = true; EscapePose(EscapeGlide); }
         });
 
-        // 4. 在最高點浮著等：還在收人、或玩家正在沉下去（最多等 1 秒，保險）
+        // 4. 在最高點浮著等：還在收人、或玩家正在沉下去（保險：最多等到收人的時間＋沉下去的時間，至少 1 秒）
         EscapePose(EscapeGlide);
         float hoverStart = Time.time;
-        while ((riftWatching || (riftCaptured && !riftSinkDone && RiftGrabAlive())) && Time.time - hoverStart < 1f)
+        float hoverMax = Mathf.Max(1f, riftCaptureWindow + RiftSinkTime + 0.2f);
+        while ((riftWatching || (riftCaptured && !riftSinkDone && RiftGrabAlive())) && Time.time - hoverStart < hoverMax)
         {
             SetPosition(apex + new Vector2(0f, 0.05f * Mathf.Sin((Time.time - hoverStart) * 9f)));
             yield return null;
@@ -511,7 +468,8 @@ public partial class BossController
             yield break;
         }
 
-        // 6. 沒抓到：滑翔 → 抱膝翻滾掉下去 → 落地（跟一階段一樣，快一點）
+        // 6. 沒抓到：收人到此為止（Boss 開始滑翔之後不會再抓人；Codex 審查建議）→ 滑翔 → 抱膝翻滾掉下去 → 落地
+        riftWatching = false;
         Vector2 glideFrom = BodyPosition();
         Vector2 glideTo = new Vector2(Mathf.Lerp(from.x, landX, 0.72f), groundY + blastHeight - 0.35f);
         yield return Fly(glideFrom, glideTo, EscapeTime(blastGlideTime), false);
@@ -522,12 +480,12 @@ public partial class BossController
         yield return EscapeLanding(landX);
     }
 
-    /// <summary>地板裂開後 window 秒內，每一格看玩家有沒有掉進去</summary>
+    /// <summary>地板裂開後 window 秒內，每一格看玩家有沒有掉進去（Boss 決定不等了、把 riftWatching 關掉時也停）</summary>
     private IEnumerator RiftCaptureWatch(float floor, float window)
     {
         float end = Time.time + window;
         // 跟 FloorRiftLife 用同一個判斷（<）：剛好等於截止時間的那一格，裂隙開始闔上、也不會再抓人（Codex 審查建議）
-        while (Time.time < end)
+        while (riftWatching && Time.time < end)
         {
             if (TryRiftCapture(floor)) break;
             yield return null;
@@ -536,7 +494,7 @@ public partial class BossController
     }
 
     /// <summary>
-    /// 玩家站在地上（沒跳、沒在衝刺、不是剛被打到的無敵中、不是弓的大招施放中）就掉進裂隙：抓住、開始往下沉。
+    /// 玩家站在裂隙上（riftMinX～riftMaxX；沒跳、沒在衝刺、不是剛被打到的無敵中、不是弓的大招施放中）就掉進裂隙：抓住、開始往下沉。
     /// 投技的圖沒讀到時改成直接扣血。回傳 true = 這次裂開已經處理完玩家（抓到或扣血）。
     /// </summary>
     private bool TryRiftCapture(float floor)
@@ -556,6 +514,9 @@ public partial class BossController
         var box = player.GetComponent<Collider2D>();
         float bottom = box != null ? box.bounds.min.y : player.position.y;
         if (bottom > floor + riftCaptureHeight) return false;
+        // 一階段的裂隙比較短：玩家（碰撞框的中間）要站在裂隙上面才會掉進去，兩端收窄的地方不算。二階段是牆到牆
+        float centerX = box != null ? box.bounds.center.x : player.position.x;
+        if (centerX < riftMinX + RiftEdgeInset || centerX > riftMaxX - RiftEdgeInset) return false;
 
         if (!DuelSwordRig.HasThrowArt)
         {
@@ -659,12 +620,15 @@ public partial class BossController
     /// <summary>
     /// 投技：劈開天空（第 1 格）→ 玩家從天上的裂隙掉下來（第 2 格伸手）→ 抓住（第 3 格）→ 甩一圈往下砸（第 4、5 格）
     /// → 砸地扣血（第 6 格）→ 丟出去（第 7 格）→ 起身（第 8 格）。Boss 和玩家都每一格擺（玩家黏在 Boss 的手上）。
+    /// 丟到地上之後玩家自己爬起來（PlayerGrabbed.GetUp），Boss 等玩家站好才收招、出下一招。
     /// 玩家中途不見了（死掉、被保險放開）時，Boss 照樣把動作做完，只是不扣血。
+    /// 一階段劍還插在地上：一樣用這套姿勢圖，手上沒有劍（劈開天空是空手往上劈）。
     /// </summary>
     private IEnumerator RiftThrowRoutine(PlayerGrabbed grab, Vector2 apex, float dir)
     {
         riftThrowStarted = true;
         escapeFrame = 0;  // 之後擺投技的姿勢（DuelThrowPoses），劍不再跟著 Boss_Escape 的手
+        riftThrowPosing = !DuelSwordDrawn;  // 一階段：做完、被打斷時要換回 Boss 本體的圖（ReleaseRiftGrab）
         float floor = groundY - feetOffset;
         ArenaWalls(out float leftWall, out float rightWall);
         float side = dir >= 0f ? 1f : -1f;
@@ -691,7 +655,7 @@ public partial class BossController
         if (sky != null)
             sky.SetLine(new Vector2(reach.x - side * riftSkyLength * 0.5f, skyY), new Vector2(reach.x + side * riftSkyLength * 0.5f, skyY));
         SoundManager.PlayEffect(SoundManager.BossSlash);
-        duel.Trail(true);
+        if (DuelSwordDrawn) duel.Trail(true);  // 一階段手上沒有劍，不拖尾
         const float CutTime = 0.16f, OpenTime = 0.24f, SkyWidth = 0.34f;
         float t0 = Time.time;
         while (Time.time - t0 < OpenTime)
@@ -791,7 +755,8 @@ public partial class BossController
             yield return null;
         }
 
-        // 6. 丟出去（第 7 格）：玩家飛出去、在空中翻一圈，躺在地上
+        // 6. 丟出去（第 7 格）：玩家躺著被甩出去、彈一下落在地上。
+        //    不翻滾（12-14 使用者：「投技摔到地上時，角色會再多翻一次，不用再多翻一次」；以前在空中翻一圈、彈 1.3 高）
         ShowGrabHand(grabHand, 0, side);
         float tossX = Mathf.Clamp(slamFeet.x + side * riftTossDistance, leftWall + RiftWallMargin, rightWall - RiftWallMargin);
         Vector2 tossTo = new Vector2(tossX, floor + RiftLieLift);
@@ -803,31 +768,28 @@ public partial class BossController
             SetPosition(slamPos);
             duel.ShowThrow(ThrowToss, side);
             if (GrabAlive(grab))
-                grab.Hold(Vector2.Lerp(slamFeet, tossTo, k) + Vector2.up * (4f * 1.3f * k * (1f - k)), -side * (90f + 360f * k));
+                grab.Hold(Vector2.Lerp(slamFeet, tossTo, k) + Vector2.up * (4f * RiftTossBounce * k * (1f - k)), -side * 90f);
             if (k >= 1f) break;
             yield return null;
         }
         if (GrabAlive(grab)) StartCoroutine(GroundDust(tossX + side * 0.6f, 1.8f, 0.3f));
 
-        // 7. 起身（第 8 格）：玩家躺一下、從躺著轉回站著，之後放開（站在地上、面向 Boss）
-        const float StandTime = 0.12f;
+        // 7. 玩家自己爬起來（12-14 使用者：「摔到地板上後角色自己再爬起來，爬起來後 boss 才繼續攻擊」）：
+        //    躺 riftGetUpTime 秒 → 撐起來蹲著 → 站好，由玩家那邊自己演（PlayerGrabbed.GetUp），站好才放開。
+        //    Boss 擺起身的姿勢（第 8 格）等玩家站好
+        float getUpTime = GrabAlive(grab) ? grab.GetUp(tossTo, -side * 90f, riftGetUpTime, riftRiseTime) : 0f;
+        float giveUpAt = Time.time + getUpTime + 1f;  // 保險：玩家那邊沒有放開時最多多等 1 秒
         t0 = Time.time;
-        while (Time.time - t0 < riftGetUpTime + StandTime)
+        while (GrabAlive(grab) && Time.time < giveUpAt)
         {
-            float u = Time.time - t0;
             SetPosition(slamPos);
-            duel.ShowThrow(u < StandTime ? ThrowToss : ThrowRise, side);
-            if (GrabAlive(grab))
-            {
-                float rise = Mathf.SmoothStep(0f, 1f, (u - riftGetUpTime) / StandTime);
-                grab.Hold(new Vector2(tossX, Mathf.Lerp(floor + RiftLieLift, floor, rise)), -side * 90f * (1f - rise));
-            }
+            duel.ShowThrow(Time.time - t0 < 0.12f ? ThrowToss : ThrowRise, side);
             yield return null;
         }
         if (GrabAlive(grab)) grab.Release(new Vector2(tossX, floor));
         riftGrab = null;
 
-        // 8. 收招：Boss 起身（第 8 格）後回待機
+        // 8. 收招：玩家站好之後，Boss（第 8 格）再停 escapeLandRecovery 秒才回待機、出下一招
         duel.ShowThrow(ThrowRise, side);
         yield return new WaitForSeconds(Rec(escapeLandRecovery));
         TransitionToState(BossState.Idle);
@@ -839,6 +801,7 @@ public partial class BossController
     /// <summary>
     /// 換招、硬直、死掉時馬上放開被投技抓住的玩家（BossController.TransitionToState 呼叫）。
     /// 不等預告裡的繫線被刪掉（Destroy 要到這一格最後才生效）：D 的勝利、敗北流程可能在同一格就暫停整個場景（Codex 審查建議）
+    /// 一階段的投技借 D 的 DuelSwordRig 擺姿勢：做完、被打斷時也在這裡換回 Boss 本體的圖（12-14）
     /// </summary>
     private void ReleaseRiftGrab()
     {
@@ -846,6 +809,11 @@ public partial class BossController
         riftGrab = null;
         riftWatching = false;
         if (GrabAlive(grab)) grab.Release();
+        if (riftThrowPosing)
+        {
+            riftThrowPosing = false;
+            if (duel != null) duel.EndThrowUnarmed();
+        }
     }
 
     /// <summary>

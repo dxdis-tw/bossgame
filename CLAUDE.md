@@ -122,7 +122,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 ### 測試工具（都在 `Player/`）
 - `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
-- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、**按 T 重來**（12-03 從 R 改成 T：R 是大招鍵；重來時也會清掉大招條等 `GameEvents` 的快照）；**按 U：弓的大招條直接加滿**、左上角顯示大招條（12-03 加，Test_A 沒有 D 的 HUD）；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；12-13 起也在地板兩端（x = ±10）加看不見的牆，Boss 才不會後跳、脫身到地板外面；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 4／5／6：Boss 馬上突進斬／近身快斬／後跳**（12-03 舊招加回二階段時加的；二階段拿著劍時是新姿勢，一階段是舊圖）；**按 7／8／9：D 的上挑斬／拱門落劍／銀線**（12-03 加，呼叫 D 的 `PreviewRisingCut` 等，只在二階段 Boss 站著待機時有反應）；**按 1：Boss 馬上放雷射**（原本的狙擊，一、二階段都可以）、**按 G／H：Boss 馬上翻身倒射／炸地騰躍**（12-13 加，被逼到牆邊時的脫身招式；12-14 起二階段也有，二階段的 H＝裂地騰躍＋投技；進二階段的轉場中按沒反應，見隊友狀態 12-13、12-14 那兩段）、**按 0：換難度** Easy → Normal → Hard → Hell（12-04 加，Test_A 沒有標題畫面；左上角顯示目前難度）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
+- `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、**按 T 重來**（12-03 從 R 改成 T：R 是大招鍵；重來時也會清掉大招條等 `GameEvents` 的快照）；**按 U：弓的大招條直接加滿**、左上角顯示大招條（12-03 加，Test_A 沒有 D 的 HUD）；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；12-13 起也在地板兩端（x = ±10）加看不見的牆，Boss 才不會後跳、脫身到地板外面；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 4／5／6：Boss 馬上突進斬／近身快斬／後跳**（12-03 舊招加回二階段時加的；二階段拿著劍時是新姿勢，一階段是舊圖）；**按 7／8／9：D 的上挑斬／拱門落劍／銀線**（12-03 加，呼叫 D 的 `PreviewRisingCut` 等，只在二階段 Boss 站著待機時有反應）；**按 1：Boss 馬上放雷射**（原本的狙擊，一、二階段都可以）、**按 G／H：Boss 馬上翻身倒射／炸地騰躍**（12-13 加，被逼到牆邊時的脫身招式；12-14 起二階段也有，二階段的 H＝裂地騰躍＋投技；12-14 下午起一階段的 H 也是裂地騰躍＋投技（裂隙短，手掌左右各 3 格）；進二階段的轉場中按沒反應，見隊友狀態 12-13、12-14 那三段）、**按 0：換難度** Easy → Normal → Hard → Hell（12-04 加，Test_A 沒有標題畫面；左上角顯示目前難度）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
 - **11-17：`Player.prefab` 根物件加了 Tag「Player」**。C 的 `BossController` 用 `FindGameObjectWithTag("Player")` 找玩家；以前只有 D 在 Main／Test_D 的場景覆寫裡補 Tag，Test_A 沒有 → Boss 找不到玩家。
 - **測弓打真 Boss 用 Test_A 按 B**：`Main`、`Test_D` 有選武器但 `bossPrefab` 都是空的（C 的 Prefab 還沒進來，進不了戰鬥）。等 C 交 Prefab、D 接進 Main 後，才能在 Main 完整打一場。
 - `Editor/TestSceneBuilder`：選單 **BossGame → A → 建立 Test_A 測試場景**。
@@ -226,18 +226,55 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | 改了程式裡的預設值（例：Boss 的 `jumpLockTime`），Play 時叫出來的 Boss 還是舊數字 | Unity 重新編譯時會把**記憶體裡載入中的物件**（包括 `Boss.prefab`）的欄位原樣保留，Prefab 檔裡沒寫的欄位就不會換成新預設值。不一定每次發生（看編譯當下 Prefab 有沒有載入）；12-01 第五輪使用者說「感覺跟之前一樣」很可能就是這個。查法：dll 時間晚於改檔、Prefab 沒寫那個欄位，但 Inspector 是舊值。**解法：把數值直接寫進 Prefab 檔**（PowerShell 插入一行；Unity 偵測到檔案改了會重新讀。Prefab 有寫的欄位以 Prefab 為準，之後改這個欄位要改 Prefab），或對 Prefab 按右鍵 → Reimport、或重開 Unity |
 | GitHub Desktop 跳出「Untrusted server」（`alive.github.com`、憑證無效） | 12-13 使用者截圖問。**按 Cancel，不要按「Add certificate」**（按了等於信任一張來路不明的憑證）。`alive.github.com` 是 GitHub 的即時通知服務，不是 Fetch／Pull／Push 用的連線。常見原因：電腦時間不對、學校或公共 Wi-Fi 攔截加密連線、防毒軟體的 HTTPS 掃描。先按 Fetch 看能不能正常連；在公共網路先不要 Push。原因還沒查（使用者沒回在哪個網路）。12-13 19:39、21:40 的 Pull 都成功（跟這個警告誰先誰後不確定） |
 
-## 隊友狀態（最後檢查：2026-12-13 晚上：使用者 19:39、21:40 Pull B 的 4 筆（fast-forward 到 `6bab343`），本機跟 GitHub 一致；12-10 的臺座和 `CLAUDE.md` 已上傳 `1372a2b`。12-14 凌晨 Claude 把 12-13 的跳過轉場、一階段脫身招式和 12-14 的二階段脫身招式＋投技（見下一段）一起 Commit，用命令列 Push 成功（`3d9d5c4`，40 個檔案；`CLAUDE.md` 補記錄另外再傳一筆）。Push 時 GitHub 上還是 `6bab343`＝到那時隊友沒有新的上傳）
+## 隊友狀態（最後檢查：2026-12-13 晚上：使用者 19:39、21:40 Pull B 的 4 筆（fast-forward 到 `6bab343`），本機跟 GitHub 一致；12-10 的臺座和 `CLAUDE.md` 已上傳 `1372a2b`。12-14 凌晨 Claude 把 12-13 的跳過轉場、一階段脫身招式和 12-14 的二階段脫身招式＋投技（見下面第二段）一起 Commit，用命令列 Push 成功（`3d9d5c4`，40 個檔案；`CLAUDE.md` 補記錄另外再傳一筆 `691a300`）。Push 時 GitHub 上還是 `6bab343`＝到那時隊友沒有新的上傳。12-14 下午的修改（下一段）還沒上傳）
+- **12-14 下午 A：投技一、二階段都有、平常也會出；摔地不翻滾、玩家自己爬起來**（使用者：「投技在版邊或平常都使得出來」「然後一階段也要是投技，只是裂隙的範圍變小」「投技摔到地上時，角色會再多翻一次，不用再多翻一次」「然後摔到地板上後角色自己再爬起來，爬起來後boss才繼續攻擊」；命令列編譯 0 錯誤；**使用者還沒試、還沒上傳**）
+  - **一階段也是投技**：12-13 的炸地騰躍（腳下爆炸，半徑 1.9、扣 20）拿掉，一、二階段都是裂地騰躍＋投技（程式裡的名字還是 `BossState.BlastJump`）
+    - 一階段的裂隙短：從手掌往左右各 3 格（`phase1RiftHalfWidth`，碰到牆就停），紅框也是這個範圍；二階段還是牆到牆
+    - 玩家（碰撞框的中間）要在裂隙上面才會掉進去，兩端各內縮 0.1（`RiftEdgeInset`，常數）
+    - 一階段多一種躲法：退到紅框外面
+    - 一階段手上沒劍（劍還插在地上）：用同一套投技圖（`DuelThrowPoses`，畫的就是同一個角色），劈天空是空手往上劈、沒有拖尾；做完或被打斷時換回 Boss 本體的圖（`DuelSwordRig.EndThrowUnarmed`）
+    - 投技扣血兩階段一樣 35（`riftThrowDamage`）。一階段要輕一點得另外加欄位，使用者還沒說
+    - 爆炸的程式（`BlastHitAt`）和欄位 `blastWindup`、`blastRadius`、`blastDamage`、`blastShake` 刪了；手掌壓地改用 `riftWindup` 0.6（以前一階段 0.55）
+  - **什麼時候出**（以前：一階段只在被逼到角落時出；二階段平常要在舊招裡抽到 `riftJumpWeight`）：
+    - 被逼到角落：跟以前一樣，翻身倒射和裂地騰躍輪流；裂地騰躍冷卻中改出翻身倒射
+    - 平常：裂地騰躍的冷卻（`riftJumpCooldown` 8 秒）和脫身的共用冷卻（`escapeCooldown` 4 秒）都好了以後，每次選招有 30% 出（`riftJumpChance`）。一階段只在玩家 3 格內（`backstepTriggerDistance`，原本會後跳的距離；裂隙短，玩家離太遠沒意義）；二階段不管遠近（銀線該出的時候不出）。Codex 提醒：實際出現的比例比 30% 低（冷卻）
+    - `riftJumpWeight` 拿掉了；`StartPhaseTwoAttack` 不再限定「玩家貼近」才試脫身（被逼到角落的判斷本來就要玩家貼近）
+    - 平常出招時，玩家可能背對著牆（玩家另一邊落不下）：Boss 背後有 4 格以上就改往後飛；被逼到角落時背後沒空間，不會改。這個判斷在起飛那一刻做，跟落點用同一個時間的玩家位置
+  - **丟出去不翻滾**：以前丟出去時在空中翻一圈（360°）、彈 1.3 高 → 現在躺著被甩出去、彈 0.6（`RiftTossBounce`，常數）
+  - **玩家自己爬起來**（`PlayerGrabbed.GetUp`）：落地後躺 `riftGetUpTime` 0.35 秒 → 撐起來蹲著（Land 圖，`riftRiseTime` 的前 6 成）→ 站好（Idle 圖，後 4 成）→ 放開、能動。`riftRiseTime` 0.38。Boss 擺起身的姿勢等玩家站好（保險：最多多等 1 秒），之後才收招 `escapeLandRecovery` 0.45（乘難度）、回待機、出下一招。以前是 Boss 算時間，躺完就直接放開（一下子站起來）
+    - 被抓到能動：約 2.6 秒（以前約 2.3）
+  - **檔案**（都是改，沒有新檔、沒有新 `.meta`）：
+    - A 的：`Boss/BossController.Escape.cs`、`Boss/DuelSwordRig.Escape.cs`（`ShowThrow` 在劍還沒拔出來時不動插著的劍、加 `EndThrowUnarmed`）、`Boss/RiftTear.cs`（警告的旗標每次 Play 重設）、`Player/PlayerGrabbed.cs`（`GetUp`）、`Player/Testing/TestAHelper.cs`（說明文字）
+    - C 的 `Boss/BossController.cs`：`StartPhaseTwoAttack` 的條件、`PickPhase2Attack` 拿掉裂地騰躍的兩行、註解
+    - `Boss/PROMPTS.md`：一階段也用投技的 8 格、第 8 格也用在等玩家爬起來
+  - D 的 `-check-rotation` 可能更長：二階段每次選招都可能先出裂地騰躍（冷卻 8 秒）。沒實際跑過
+  - Inspector 表已改成現在的樣子（見下一段的表）
+  - **Codex 審查 7 項（中 4、低 3），採用 3、部分採用 1、不採用 3**，改完命令列編譯 0 錯誤（警告還是那 26 個，都在 B、D 的檔案），沒有送第二輪：
+    - 採用（中）：爬起來的第一格位置和角度會跳一下、放開時會閃一下被抓前的圖 → 從躺著的位置、角度慢慢轉過去；放開前先換成站好的圖
+    - 部分採用（中）：往哪邊飛和落點用的是不同時間的玩家位置 → 「平常出招時改往後飛」的判斷移到起飛那一刻，跟落點用同一個位置。往哪邊飛還是在出招時決定（12-13 的設計：玩家衝刺穿過 Boss 也飛出角落）
+    - 採用（中）：`Rift Capture Window` 調很長時，Boss 已經決定滑翔了還會抓人 → 浮著等的時間照收人的時間算；開始滑翔就不再抓
+    - 不採用（中）：爬起來途中 Boss 被打斷（進二階段、死掉）會馬上放開。被抓著的時候 Boss 不會被打到硬直，實際上只剩進二階段的轉場和死掉，兩個都馬上接過場；讓玩家繼續爬會跟轉場的過場鎖打架。只有 Test_A 的測試鍵會在別的時候打斷
+    - 採用（低）：`RiftTear` 找不到 shader 的警告旗標在 Domain Reload 關著時不會重設 → 每次 Play 重設
+    - 不採用（低）：D 的 `HitFeedback` 閃白抄的是被藏起來的 Boss 原圖。D 的二階段姿勢本來就這樣（D 的程式）
+    - 不採用（低）：D 的暫停中如果有別的程式改了 Boss 的狀態，玩家的程式會被打開。正式流程沒有這種呼叫
+  - **試法**：
+    1. 先停止 Play → 點一下 Unity（讀新程式）→ Console 不能有紅字
+    2. 一階段：Test_A ▶ → Q（收弓）→ B（叫 Boss）→ I（無敵）→ 走到 Boss 旁邊（3 格內）→ H：紅框只有手掌左右各 3 格。站在紅框裡 → 被抓、投技；再按 H、退到紅框外 → 沒事
+    3. 看摔地：丟出去躺著飛、不翻滾 → 躺一下 → 撐起來 → 站好才能動 → Boss 之後才出下一招
+    4. 平常出：貼著 Boss、不按 H，等它自己出（一階段要在 3 格內；冷卻 8 秒）
+    5. 二階段：按 2 → 按住 Space 0.8 秒跳過轉場 → H：整片地板。也站遠一點等它自己出
+    6. Main 試一次
 - **12-14 A：Boss 二階段也有脫身招式，炸地騰躍改成「裂地騰躍」＋投技**（使用者：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的，然後炸地的特效可以變成配合C做的空間裂隙，如果掉進了空間裂隙，會中boss的投技」「投技大概像是玩家掉進去空間裂隙後，上面突然開一個空間裂隙，玩家掉下來，並剛好被空中的boss給遇到且使用投技」「做完自己推到github上」；**使用者還沒試**；12-14 已上傳 `3d9d5c4`）
   - **空間裂隙其實是 D 做的**（`Boss/DuelSpaceRift.cs`＋`Resources/DuelTrial/SpaceRift.shader`，D 的拱門落劍、上挑斬在用），不是 C。A 借 D 的 shader 自己畫（新檔 `RiftTear.cs`），D 的這兩個檔沒改
   - **二階段的翻身倒射**（Test_A 二階段按 G）：跟一階段一樣，但蹲、跳、停、掉下來都快 1/4（`phase2EscapeTimeScale` 0.75），往下射 5 發、扇形 50°（一階段 3 發、30°）。Boss 本體顯示一階段的 `Boss_Escape` 圖，劍疊在握劍的手上、畫在身體後面（`DuelSwordRig.FollowEscape`）
-  - **裂地騰躍**（二階段的炸地騰躍；Test_A 二階段按 H）：
+  - **裂地騰躍**（二階段的炸地騰躍；Test_A 二階段按 H；12-14 下午起一階段也是，裂隙短，見上一段）：
     1. 手掌壓地 0.6 秒（`riftWindup`，不加快）：整片地板紅框，裂縫從手掌往兩邊的牆衝過去；裂開前 0.35 秒手上閃紅光
     2. 整片地板（牆到牆）裂開，用 D 的空間裂隙的畫法：裂開後 0.3 秒內（`riftCaptureWindow`）站在地上的玩家掉進去（往下沉、看不到）
     3. Boss 被炸到空中。沒抓到人：跟一階段一樣滑翔、落在玩家另一邊
-    4. 抓到人＝**投技**（抓到後約 2.3 秒玩家不能動）：Boss 往上劈開天空 → 天上開一道裂隙、玩家掉下來 → 被 Boss 抓住腳 → 甩一圈砸在地上（扣 35，不能彈、不能擋）→ 丟出去 2.4 格 → 躺一下、爬起來，放開
+    4. 抓到人＝**投技**（抓到後約 2.6 秒玩家不能動；12-14 下午加了自己爬起來，以前約 2.3）：Boss 往上劈開天空 → 天上開一道裂隙、玩家掉下來 → 被 Boss 抓住腳 → 甩一圈砸在地上（扣 35，不能彈、不能擋）→ 丟出去 2.4 格（12-14 下午起躺著飛、不翻滾）→ 躺一下、自己爬起來（撐起來蹲著 → 站好），站好才放開
     - **躲法**：看到紅光就跳（在空中不會掉進去；太早跳會在 0.3 秒內落地被抓）；或一直衝刺，連衝蓋住裂開後的 0.3 秒（衝刺中、衝刺無敵中不會掉進去；只衝一下，衝完還在 0.3 秒內就會被抓）。剛被打到的受傷無敵中、弓的大招施放中、過場鎖住時也不會
-    - **什麼時候出**：被逼到角落時（跟一階段一樣；冷卻中改出翻身倒射）；平常選舊招時也會抽到（`riftJumpWeight` 0.2，約佔舊招的 1/6、二階段出招的 8%），冷卻 8 秒（`riftJumpCooldown`）。不碰 D 的輪替計數
-    - 時間（Normal）：出招到地板裂開 0.6 秒；沒抓到的話出招後約 1.3 秒落地、再收招 0.45 秒；抓到的話投技本身約 2 秒，之後 Boss 收招 0.45 秒
+    - **什麼時候出**：~~被逼到角落時（跟一階段一樣；冷卻中改出翻身倒射）；平常選舊招時也會抽到（`riftJumpWeight` 0.2，約佔舊招的 1/6、二階段出招的 8%）~~ → 12-14 下午改：被逼到角落、或平常每次選招 30%（`riftJumpChance`），見上一段。冷卻 8 秒（`riftJumpCooldown`）。不碰 D 的輪替計數
+    - 時間（Normal）：出招到地板裂開 0.6 秒；沒抓到的話出招後約 1.3 秒落地、再收招 0.45 秒；抓到的話投技本身約 2.3 秒（12-14 下午起含玩家自己爬起來；以前約 2 秒），玩家站好之後 Boss 收招 0.45 秒
   - **被抓住時玩家那邊**（新檔 `Player/PlayerGrabbed.cs`，抓住時才加到玩家身上、放開就刪掉）：
     - 過場鎖（`LockForCinematic`）；關物理（`simulated = false`：子彈、雷射、月光波都打不到）
     - 關掉 `WeaponMount` 底下開著的程式（B 的打刀、大劍、彈刀動畫、弓；跟 D 的暫停一樣的做法，關掉時它們自己還原）和 `PlayerAnimator`；其他 Renderer（B 的武器）藏起來
@@ -253,17 +290,24 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
     - `DuelSwordRig.Escape.cs` 是 D 的 `DuelSwordRig` 的另一個 partial 檔（D 的 `DuelSwordRig.cs` 沒改），讀 D 的 private 欄位 `root`、`original`、`actor`、`glove`、`blade`、`trackedHand`、`facing`，呼叫 `PlaceBlade`、`Held`、`Trail`、`InHand`、`Hand`
     - `RiftTear.cs` 用 D 的 `Resources/DuelTrial/SpaceRift.shader` 的參數（`_Shape`、`_Details`、`_SceneUV`、`_Backdrop`、`_SceneTint`），找背景的寫法照抄 `DuelSpaceRift`（找名字是「Arena Backdrop」的物件）
   - **B 要知道**：被抓住時 B 的武器程式會被關掉再打開（跟 D 的暫停一樣），它們的 `OnDisable`／`OnEnable` 要能還原。大劍按住格擋也會被抓（地板裂開時站在地上就抓），投技的傷害用一般的 `DamageInfo`（不是 `DamageInfo.BossAttack`），格擋不會減
-  - **Inspector**：`Boss.prefab` → Boss Controller，接在 12-13 的脫身欄位下面（`Boss.prefab` 沒改，用的是程式預設值；改了數值要寫進 Prefab，見踩過的坑）：
+  - **Inspector**（12-14 下午改成現在的樣子）：`Boss.prefab` → Boss Controller，接在 12-13 的 `Phase 1 Escape 脫身`、`翻身倒射 VaultShot` 下面（`Boss.prefab` 沒改，用的是程式預設值；改了數值要寫進 Prefab，見踩過的坑）：
 
 | 欄位 | 預設 | 作用 |
 |---|---|---|
+| **裂地騰躍：炸飛、滑翔、落地**（12-14 下午從 12-13 的「炸地騰躍 BlastJump」留下來的，一、二階段共用） | | |
+| `Blast Rise Time` | 0.32 | 地板裂開時被炸到最高點的秒數 |
+| `Blast Height` | 3.6 | 炸飛多高（Boss 中心比站著時高多少） |
+| `Blast Glide Time` | 0.28 | 沒抓到人時在最高點附近滑翔幾秒 |
+| `Blast Fall Time` | 0.28 | 沒抓到人時滑翔完掉到地上幾秒 |
+| `Blast Palm Offset` | (0, -0.72) | 壓在地上的手掌（紅光閃在這裡、裂縫從這裡開） |
 | **二階段的脫身招式** | | |
 | `Phase 2 Escape Time Scale` | 0.75 | 二階段兩招的秒數倍率（越小越快）。手掌壓地（`Rift Windup`）、投技、落地收招不乘 |
 | `Phase 2 Vault Bullets` | 5 | 二階段翻身倒射往下射幾發（全黃） |
 | `Phase 2 Vault Spread` | 50 | 扇形角度 |
-| `Rift Jump Weight` | 0.2 | 平常選舊招時抽到裂地騰躍的比例；0＝只在被逼到角落時出 |
-| `Rift Jump Cooldown` | 8 | 兩次裂地騰躍至少隔幾秒 |
-| **裂地騰躍 RiftJump** | | |
+| **裂地騰躍 RiftJump**（一、二階段都有） | | |
+| `Rift Jump Chance` | 0.3 | 平常（沒被逼到角落）冷卻好了以後，每次選招出裂地騰躍的機率。一階段只在玩家 3 格內；二階段不管遠近。0＝只在被逼到角落時出（12-14 下午取代 `Rift Jump Weight`） |
+| `Rift Jump Cooldown` | 8 | 兩次裂地騰躍至少隔幾秒（被逼到角落時，冷卻中改出翻身倒射） |
+| `Phase 1 Rift Half Width` | 3 | 一階段的裂隙從手掌往左右各開多長（碰到牆就停）。二階段牆到牆 |
 | `Rift Windup` | 0.6 | 手掌壓地到地板裂開（紅光在裂開前 0.35 秒） |
 | `Rift Capture Window` | 0.3 | 裂開後幾秒內站在地上會掉進去 |
 | `Rift Capture Height` | 0.35 | 腳離地板多高以內算站在地上 |
@@ -279,7 +323,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | `Rift Slam Hold` | 0.32 | 砸地後停幾秒 |
 | `Rift Toss Distance` | 2.4 | 丟出去多遠（離牆至少 1.9） |
 | `Rift Toss Time` | 0.34 | 丟出去飛幾秒 |
-| `Rift Get Up Time` | 0.35 | 被丟到地上後躺幾秒才爬起來 |
+| `Rift Get Up Time` | 0.35 | 被丟到地上後躺幾秒才開始爬起來 |
+| `Rift Rise Time` | 0.38 | 玩家自己爬起來（撐起來蹲著 → 站好）要幾秒。站好才能動，Boss 也等站好之後再收招 `Escape Land Recovery` 秒、出下一招（12-14 下午加） |
 
   - D 的 `-check-rotation`（`PhaseTwoRotationTests`）可能會變長：舊招多一個選項、被逼到角落會先脫身（都不碰 D 的計數，D 的招本身的順序不變）。沒實際跑過
   - 命令列編譯 0 錯誤（警告還是 B、D 檔案裡那 25 個）
@@ -310,7 +355,7 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
     2. 0.3 秒跳過玩家頭頂（最高點在起跳點和落點正中間，比站著高 3.2）
     3. 頭下腳上停 0.3 秒：手上黃光，0.15 秒後往下對玩家射 3 發黃色扇形（30°，可以彈）
     4. 抱膝翻滾掉下去 0.28 秒，落地收招 0.45 秒
-  - **炸地騰躍 BlastJump**（約 1.9 秒）：
+  - **炸地騰躍 BlastJump**（約 1.9 秒；**12-14 下午拿掉**：一階段也改成裂地騰躍＋投技，見最上面那段；下面留作紀錄）：
     1. 手掌壓地 0.55 秒：腳下紅框，爆炸前 0.35 秒手上紅光
     2. 腳下爆炸：半徑 1.9、扣 20、不能彈。紅光後 0.15～0.35 秒衝刺（衝刺無敵只有 0.2 秒，看到紅光馬上按會太早，跟跳砍一樣）、看到紅光就跳、或退出紅框都躲得掉。鏡頭震動、重斬聲
     3. 被炸飛 0.32 秒（比站著高 3.6）→ 滑翔 0.28 秒 → 抱膝掉下 0.28 秒 → 落地收招 0.45 秒
@@ -341,9 +386,9 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
     - 副作用：排完最後一步馬上換招時，停在最後一步的前一步。後跳落地馬上接下一招就是這樣，差不到 0.01 格（後跳越接近落點移動越少）；上挑斬、開場兩刀衝刺中被彈開時，停的位置比以前早一步
     - 這個問題（被拉回空中）沒有實際看到過，是 Claude 讀程式推斷的
   - **Inspector**：`Boss.prefab` → Boss Controller，最下面三組：
-    - `Phase 1 Escape 脫身`：`Escape Corner Room` 2（0＝不出脫身招式）、`Escape Cooldown` 4、`Escape Land Beyond` 3、`Escape Land Recovery` 0.45
+    - `Phase 1 Escape 脫身`：`Escape Corner Room` 2（0＝被逼到角落時不出脫身招式；12-14 下午起平常的裂地騰躍另外看 `Rift Jump Chance`）、`Escape Cooldown` 4、`Escape Land Beyond` 3、`Escape Land Recovery` 0.45
     - `翻身倒射 VaultShot`：蹲、上升、高度、停留、開槍時間、發數、扇形角度、下落、手掌位置 `Vault Palm Offset` (-0.1, -1)
-    - `炸地騰躍 BlastJump`：蓄力、半徑、傷害、震動、上升、高度、滑翔、下落、手掌位置 `Blast Palm Offset` (0, -0.72)
+    - `炸地騰躍 BlastJump`：蓄力、半徑、傷害、震動、上升、高度、滑翔、下落、手掌位置 `Blast Palm Offset` (0, -0.72)（12-14 下午：蓄力、半徑、傷害、震動刪了，剩下的改名「裂地騰躍：炸飛、滑翔、落地」，見 12-14 那段的表）
     - `Boss.prefab` 沒改，用的是程式預設值；改了數值要寫進 Prefab（見踩過的坑）
   - 命令列編譯 0 錯誤，警告還是那 25 個（都在 D、B 的檔案）
   - **Codex 審查 6 項（中 3、低 3），採用 3 項、部分採用 2 項、1 項不用改**，改完命令列編譯 0 錯誤，沒有送第二輪：
@@ -573,6 +618,11 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 待辦
 > **下次對話從這裡開始**（2026-12-10 交接給 Codex、12-13 Claude 接回來；接手的是 Codex 或 Claude 都先看這段）
 >
+> **最新現況（12-14 下午）**：
+> - 使用者接著要：「投技在版邊或平常都使得出來」「一階段也要是投技，只是裂隙的範圍變小」「摔到地上時角色會再多翻一次，不用」「摔到地板上後角色自己再爬起來，爬起來後 boss 才繼續攻擊」→ 做好、命令列編譯 0 錯誤、Codex 審查 7 項（採用 3、部分採用 1、不採用 3）。**使用者還沒試、還沒上傳**（6 個程式＋`Boss/PROMPTS.md`＋`CLAUDE.md`；沒有新檔）。內容、試法見隊友狀態最上面那段
+> - 上傳前要先問使用者（這次沒說「做完自己推」）
+> - 群組要補講：C＝`BossController.cs` 的選招又改了（裂地騰躍平常也會出）；D＝`-check-rotation` 可能更長、`DuelSwordRig.Escape.cs` 多一個 `EndThrowUnarmed`
+>
 > **最新現況（12-14）**：
 > - **Boss 二階段也有脫身招式，炸地騰躍改成「裂地騰躍」＋投技**（使用者 12-14：「二階段也要有這些動作，甚至變更快更有威脅，炸地翻騰變成全部地板的…掉進了空間裂隙，會中boss的投技」）：做好、命令列編譯 0 錯誤、Codex 審查 12 項（採用 9、部分採用 2、不採用 1）。**Unity 還沒匯入、使用者還沒試**。內容、試法見隊友狀態最上面那段
 > - 使用者說「做完自己推到github上」→ Claude 用命令列把 12-13 的跳過轉場、一階段脫身招式和 12-14 的這些一起 Commit 在 main 上（沒開分支，全隊都直接傳 main），**用命令列 Push 成功（`3d9d5c4`，40 個檔案）**。原本以為命令列沒有登入憑證，結果可以（見「環境」的 Git）
@@ -697,7 +747,8 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 > - 寫 `RiftTear.cs`、`PlayerGrabbed.cs`、`DuelSwordRig.Escape.cs`，改 `BossController.Escape.cs`、C 的 `BossController.cs`、`PlayerHealth.cs`、`TestAHelper.cs` → 命令列編譯 0 錯誤
 > - 使用者中途說「做完自己推到github上」
 > - Codex 審查 12 項：採用 9、部分採用 2、不採用 1（見隊友狀態 12-14）→ 修正、編譯 0 錯誤
-> - 補 `Boss/PROMPTS.md`「二階段投技 DuelThrow」、3 個新程式的 `.meta`、這份 `CLAUDE.md` → 命令列 Commit、Push 成功（`3d9d5c4`；原本以為命令列沒有登入憑證）→ `CLAUDE.md` 補記錄上傳結果，另外再傳一筆
+> - 補 `Boss/PROMPTS.md`「二階段投技 DuelThrow」、3 個新程式的 `.meta`、這份 `CLAUDE.md` → 命令列 Commit、Push 成功（`3d9d5c4`；原本以為命令列沒有登入憑證）→ `CLAUDE.md` 補記錄上傳結果，另外再傳一筆（`691a300`）
+> - 下午：使用者「投技在版邊或平常都使得出來」「一階段也要是投技，只是裂隙的範圍變小」→ 做到一半又說「摔到地上時角色會再多翻一次，不用再多翻一次」「摔到地板上後角色自己再爬起來，爬起來後boss才繼續攻擊」→ 一階段的爆炸換成短裂隙＋投技、平常 30% 出、丟出去不翻滾、`PlayerGrabbed.GetUp`、Boss 等玩家站好 → 命令列編譯 0 錯誤 → Codex 審查 7 項：採用 3、部分採用 1、不採用 3 → 修正、編譯 0 錯誤 → 更新 `CLAUDE.md`。還沒 Commit
 >
 > **12-04 做了什麼**：上午（接 12-03 深夜的對話）：使用者提了上面 ★ 的 Boss 要求 → Claude 讀程式、整理成計畫檔；Codex CLI 改登入使用者自己的 ChatGPT Plus 帳號（做法見「環境」的 Codex CLI）；「在等你選擇」通知 12-03 深夜做好（見下面 12-03 晚上那段）。下午（新對話）：確認 Codex 不用 API 金鑰、跟全隊共用的帳號沒關係了；使用者定 Codex 的角色（第二審查員＋畫圖）；問 4 件事定案後做完 ★ → 編譯 0 錯誤 → 第一次 Codex 審查（採用 4／5 項）→ 使用者試玩說「不錯」→ 寫群組訊息、列上傳清單 → 使用者 Commit `bd037c6` → Fetch 時剛好有 D 的 `50e59f6`（勝利舞 60 fps）→ Pull 自動合併成 `d82ace9` → Push → 請 Claude 看 D 改了什麼（沒重疊、0 衝突、編譯 0 錯誤，見隊友狀態）
 >

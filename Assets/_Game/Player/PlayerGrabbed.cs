@@ -2,15 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 玩家被抓住（12-14 A：Boss 二階段「裂地騰躍」的投技）。遊戲執行時由 Boss 加到玩家身上，放開時自己刪掉，不用放進 Prefab。
+/// 玩家被抓住（12-14 A：Boss「裂地騰躍」的投技，一、二階段都有）。遊戲執行時由 Boss 加到玩家身上，放開時自己刪掉，不用放進 Prefab。
 /// 抓住的時候：
 ///   - 鎖住操作（PlayerController 的過場鎖，誰鎖誰解）
 ///   - 關掉物理（不會被重力拉；子彈、刀、爆炸都找不到玩家的碰撞框，只有抓的人直接扣血）
 ///   - 暫停 PlayerAnimator 和武器底下的程式（它們的 OnDisable 會把角色圖、攻擊動作還原，跟 D 的暫停一樣）
 ///   - 角色圖改由抓的人每一格擺（腳的位置、角度、透明度），武器和其他圖先藏起來
+/// 摔到地上之後，抓的人呼叫 GetUp：玩家自己爬起來（躺著 → 撐起來蹲著 → 站好），站好才放開。
 /// 放開（Release）時全部照原樣還回去，站回地上。
 /// 抓的人換招、死掉時要自己馬上呼叫 Release（Boss：TransitionToState → ReleaseRiftGrab）；玩家死掉時 PlayerHealth 會先放開。
-/// 保險：抓的人不見了、繫在抓的人那邊的物件（tether）被刪掉、或 0.6 秒沒更新，下一格就自己放開。
+/// 保險：抓的人不見了、繫在抓的人那邊的物件（tether）被刪掉、或 0.6 秒沒更新（自己爬起來的時候不算），下一格就自己放開。
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerGrabbed : MonoBehaviour
@@ -35,8 +36,14 @@ public sealed class PlayerGrabbed : MonoBehaviour
     Vector3 visualPos, visualScale;
     Quaternion visualRot;
     Color visualColor;
-    Sprite visualSprite, poseSprite;
+    Sprite visualSprite, poseSprite, crouchSprite, standSprite;
     bool visualHidden;
+
+    // 自己爬起來（GetUp，12-14）
+    const float PushShare = 0.6f;    // 爬起來的時間：撐起來蹲著佔前 6 成，站直佔後 4 成
+    bool gettingUp;
+    float getUpStart, getUpLie, getUpRise, getUpAngle;
+    Vector2 getUpFeet;
     SpriteMaskInteraction visualMask;
 
     bool animatorWasEnabled;
@@ -111,8 +118,9 @@ public sealed class PlayerGrabbed : MonoBehaviour
         visual.forceRenderingOff = false;
         poseSprite = FirstSprite(animator != null ? animator.fallSprite : null, animator != null ? animator.apexSprite : null,
                                  animator != null ? animator.jumpSprite : null, animator != null ? animator.idleSprite : null, visual.sprite);
-        Sprite stand = FirstSprite(animator != null ? animator.idleSprite : null, visual.sprite);
-        if (stand != null) bodyHeight = Mathf.Max(.5f, stand.bounds.size.y * Mathf.Abs(visualScale.y));
+        standSprite = FirstSprite(animator != null ? animator.idleSprite : null, visual.sprite);
+        crouchSprite = FirstSprite(animator != null ? animator.landSprite : null, standSprite);  // 爬起來時撐著的姿勢（落地蹲姿）
+        if (standSprite != null) bodyHeight = Mathf.Max(.5f, standSprite.bounds.size.y * Mathf.Abs(visualScale.y));
 
         // 4. 其他的圖（武器、淡化的圖、武器的動作圖）先藏起來
         foreach (var r in GetComponentsInChildren<Renderer>(true))
@@ -142,11 +150,17 @@ public sealed class PlayerGrabbed : MonoBehaviour
     /// <summary>
     /// 每一格擺一次：腳在 feet（世界座標），整個人轉 worldAngle 度（以腳為軸，正 = 逆時針），
     /// alpha 透明度，stretch 沿著身體方向拉長／壓扁。圖固定用往下掉的圖（沒有就借最高點、往上跳、站立）。
+    /// 已經開始自己爬起來（GetUp）之後不理會。
     /// </summary>
     public void Hold(Vector2 feet, float worldAngle, float alpha = 1f, float stretch = 1f)
     {
-        if (released || visualT == null) return;
+        if (released || gettingUp || visualT == null) return;
         lastHold = Time.time;
+        Place(feet, worldAngle, alpha, stretch, poseSprite);
+    }
+
+    void Place(Vector2 feet, float worldAngle, float alpha, float stretch, Sprite sprite)
+    {
         Vector3 offset = transform.TransformVector(visualPos);
         var p = new Vector3(feet.x - offset.x, feet.y - offset.y, transform.position.z);
         transform.position = p;
@@ -155,12 +169,65 @@ public sealed class PlayerGrabbed : MonoBehaviour
         // 根物件的 scale.x 是 ±1（面向），子物件的角度要跟著鏡像，世界上看起來才是 worldAngle
         visualT.localRotation = Quaternion.Euler(0f, 0f, worldAngle * Mathf.Sign(transform.lossyScale.x));
         visualT.localScale = new Vector3(visualScale.x, visualScale.y * stretch, visualScale.z);
-        if (poseSprite != null) visual.sprite = poseSprite;
+        if (sprite != null) visual.sprite = sprite;
         // 只改透明度：被砸到時 PlayerHealth 的受傷閃紅改的顏色要看得到（Codex 審查建議）
         Color c = visual.color;
         c.a = visualColor.a * Mathf.Clamp01(alpha);
         visual.color = c;
         visual.forceRenderingOff = false;
+    }
+
+    /// <summary>
+    /// 被摔到地上之後自己爬起來（12-14 使用者：「摔到地板上後角色自己再爬起來，爬起來後 boss 才繼續攻擊」）。
+    /// feet、worldAngle：現在躺著的腳的位置和角度（跟 Hold 一樣）。
+    /// 躺 lieTime 秒 → 撐起來蹲著（落地蹲姿的圖，從半躺轉直）→ 站好（站立的圖）→ 放開（Released 變成 true）。
+    /// 站起來的地方在躺著的身體中間。從這裡開始抓的人不用再 Hold；放開之前一樣打不到、不能動。
+    /// 回傳到放開為止要幾秒（抓的人等 Released 變成 true 再出下一招）。
+    /// </summary>
+    public float GetUp(Vector2 feet, float worldAngle, float lieTime, float riseTime)
+    {
+        if (released || visualT == null) return 0f;
+        gettingUp = true;
+        getUpStart = Time.time;
+        getUpFeet = feet;
+        getUpAngle = worldAngle;
+        getUpLie = Mathf.Max(0f, lieTime);
+        getUpRise = Mathf.Max(0.05f, riseTime);
+        StepGetUp();
+        return getUpLie + getUpRise;
+    }
+
+    void StepGetUp()
+    {
+        float t = Time.time - getUpStart;
+        // 站起來的地方：躺著的身體中間（從腳往頭那邊挪 0.4 個身高），站在地板上
+        float headSide = -Mathf.Sin(getUpAngle * Mathf.Deg2Rad);
+        var stand = new Vector2(getUpFeet.x + headSide * bodyHeight * 0.4f, floorY);
+        if (t < getUpLie)
+        {
+            Place(getUpFeet, getUpAngle, 1f, 1f, poseSprite);  // 躺著
+            return;
+        }
+        float k = (t - getUpLie) / getUpRise;
+        if (k >= 1f)
+        {
+            // 站好了：放開時留在站立的圖（不要閃回被抓之前的圖，例如跑步；Codex 審查建議），接著交給 PlayerAnimator
+            if (standSprite != null) visualSprite = standSprite;
+            Release(stand);
+            return;
+        }
+        if (k < PushShare)
+        {
+            // 撐起來：蹲姿，從躺著的位置、角度接著慢慢轉直、挪到站起來的地方，從壓扁慢慢撐開（Codex 審查建議：不要跳一格）
+            float u = Mathf.SmoothStep(0f, 1f, k / PushShare);
+            Place(Vector2.Lerp(getUpFeet, stand, u), getUpAngle * (1f - u), 1f, Mathf.Lerp(0.75f, 1f, u), crouchSprite);
+        }
+        else
+        {
+            // 站直：站立的圖，從有點壓扁彈回原本的高度
+            float u = Mathf.SmoothStep(0f, 1f, (k - PushShare) / (1f - PushShare));
+            Place(stand, 0f, 1f, Mathf.Lerp(0.9f, 1f, u), standSprite);
+        }
     }
 
     /// <summary>面向（1 = 右、-1 = 左）</summary>
@@ -260,9 +327,12 @@ public sealed class PlayerGrabbed : MonoBehaviour
     void Update()
     {
         if (released) return;
-        // 保險：抓的人不見了、繫線被刪掉、或抓的人太久沒更新（例如它的程式出錯停了）→ 在原地放開
-        if (owner == null || (hasTether && tether == null) || Time.time - lastHold > MaxSilence)
-            Release();
+        // 保險：抓的人不見了、繫線被刪掉 → 在原地放開
+        if (owner == null || (hasTether && tether == null)) { Release(); return; }
+        // 自己爬起來：自己擺，抓的人不用再更新
+        if (gettingUp) { StepGetUp(); return; }
+        // 保險：抓的人太久沒更新（例如它的程式出錯停了）→ 在原地放開
+        if (Time.time - lastHold > MaxSilence) Release();
     }
 
     void OnDestroy()

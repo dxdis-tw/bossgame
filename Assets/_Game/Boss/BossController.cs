@@ -31,7 +31,7 @@ public enum BossState
 
 /// <summary>
 /// C 的 Boss。一階段：扇形彈、雷射（原本的狙擊，12-04 改）、連射，玩家太近會後跳，
-/// 被逼到邊緣跳不開時翻過玩家（翻身倒射、炸地騰躍，12-13 A，BossController.Escape.cs）；
+/// 被逼到邊緣跳不開時翻過玩家（翻身倒射、裂地騰躍＋投技，12-13／12-14 A，BossController.Escape.cs；裂地騰躍平常也會出）；
 /// 二階段半血時拔劍，以兩次雷衝和一次裂痕引爆開場，收招後持刀待機。
 /// 之後 D 的招（上挑斬 ↔ 拱門落劍，血 25% 以下加銀線）和 A 12-01 的舊招（突進斬、近身快斬、跳砍、
 /// 後跳接突進斬、5 發扇形、彈幕、狙擊）混著出，比例看 legacyAttackChance（12-03 使用者：舊招直接加回去）。
@@ -386,6 +386,7 @@ public partial class BossController : MonoBehaviour, IDamageable
 
         float distance = DistanceToPlayer();
         // 12-13 A：被逼到邊緣（背後快沒空間）時翻過玩家，不然近戰會一直把 Boss 壓在牆邊（BossController.Escape.cs）
+        // 12-14 A：沒被逼到角落時也有機會出裂地騰躍＋投技（一階段裂隙短，只在玩家貼近時）
         if (distance < backstepTriggerDistance && TryPickEscape(out BossState escape))
             StartAttack(escape);
         else if (distance < backstepTriggerDistance && Time.time >= nextBackstepTime && CanBackstep())
@@ -405,12 +406,13 @@ public partial class BossController : MonoBehaviour, IDamageable
     /// 二階段選下一招（12-03 使用者：舊招直接加回去）：銀線該出就出銀線；
     /// 否則照 legacyAttackChance 擲骰，出 A 的舊招或 D 的招。
     /// 舊招不碰 D 的計數（上挑斬／落劍交替、銀線間隔都只在 ChooseDuelAttack 裡動），所以 D 的招本身的順序不變。
-    /// 12-14 A：被逼到角落、玩家貼近時先脫身（翻身倒射、裂地騰躍，見 BossController.Escape.cs），一樣不碰 D 的計數。
+    /// 12-14 A：被逼到角落、玩家貼近時先脫身（翻身倒射、裂地騰躍，見 BossController.Escape.cs）；
+    /// 沒被逼到角落時，裂地騰躍冷卻好了也有機會出（不管遠近，riftJumpChance）。都不碰 D 的計數。
     /// </summary>
     private void StartPhaseTwoAttack()
     {
         bool threadDue = currentHealth <= maxHealth * .25f && normalAttacksBeforeSilverThread == 0;
-        if (!threadDue && DistanceToPlayer() < backstepTriggerDistance && TryPickEscape(out BossState escape))
+        if (!threadDue && TryPickEscape(out BossState escape))
         {
             StartAttack(escape);
             return;
@@ -436,13 +438,11 @@ public partial class BossController : MonoBehaviour, IDamageable
             if (Time.time >= nextBackstepTime && CanBackstep())
                 AddOption(options, weights, BossState.Backstep, closeBackstepWeight);
             AddOption(options, weights, BossState.JumpSlam, closeJumpSlamWeight);
-            AddOption(options, weights, BossState.BlastJump, RiftJumpPickWeight());  // 12-14 A：裂地騰躍（冷卻中是 0、不會抽到）
         }
         else
         {
             AddOption(options, weights, BossState.Phase2SlashAttack, dashSlashWeight);
             AddOption(options, weights, BossState.JumpSlam, jumpSlamWeight);
-            AddOption(options, weights, BossState.BlastJump, RiftJumpPickWeight());  // 12-14 A：裂地騰躍
             if (!IsRangedAttack(lastAttack))  // 遠程為輔：剛射過就換近戰
             {
                 AddOption(options, weights, BossState.UltimateAttack, ultimateWeight);

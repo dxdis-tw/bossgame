@@ -5,6 +5,7 @@ using UnityEngine;
 /// - 脫身招式：用一階段的 Boss_Escape 圖（Boss 本體的圖），劍疊在握劍的手上、畫在身體後面（照 D 的 FollowReaction）。
 /// - 投技：Resources/DuelTrial/DuelThrowPoses.png（Codex 畫的 8 格，每格 384×256，Boss/Tools~/build_duel_throw.ps1 切的，見 Boss/PROMPTS.md），
 ///   圖上沒有畫劍，劍由這裡疊在拳頭上（跟 D 的 DuelPoses 一樣）。
+///   一階段（劍還插在地上，12-14 起一階段也有投技）也用這套圖：不疊劍、插在地上的劍不動，做完用 EndThrowUnarmed 換回 Boss 本體的圖。
 /// 劍的角度：0 = 刀尖朝下、90 = 朝前、180 = 朝上、超過 180 = 往後。
 /// </summary>
 internal sealed partial class DuelSwordRig
@@ -127,7 +128,7 @@ internal sealed partial class DuelSwordRig
         int j = Mathf.Clamp(cell - 1, 0, throwPoses.Length - 1);
         facing = sign;
         trackedHand = new Vector3(throwGrips[j].x * sign, throwGrips[j].y, 0f);
-        blade.sortingOrder = original.sortingOrder + 1;
+        if (InHand) blade.sortingOrder = original.sortingOrder + 1;  // 一階段插在地上的劍不動
         original.forceRenderingOff = true;
         actor.enabled = true;
         actor.sprite = throwPoses[j];
@@ -138,6 +139,17 @@ internal sealed partial class DuelSwordRig
         glove.transform.position = Hand;
         if (InHand) PlaceBlade(Hand, sign * (angle ?? throwAngles[j]), sign);
         return true;
+    }
+
+    /// <summary>
+    /// 一階段（劍還插在地上）的投技做完、或被打斷（12-14 A）：換回 Boss 本體的圖，手的位置不再跟著投技的姿勢。
+    /// 拿著劍（二階段）時不理會：D 的 SyncDuelPresentation 會擺下一個姿勢。
+    /// </summary>
+    public void EndThrowUnarmed()
+    {
+        if (InHand) return;
+        trackedHand = null;
+        ShowNative();
     }
 
     /// <summary>投技第 cell 格抓人的手在世界座標的位置（玩家的腳黏在這裡）</summary>

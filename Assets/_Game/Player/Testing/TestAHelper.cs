@@ -19,9 +19,9 @@ using UnityEngine.SceneManagement;
 ///   - 按 4／5／6：叫 Boss 馬上突進斬／近身快斬／後跳（12-03 舊招加回二階段時加的，一階段也可以）
 ///   - 按 7／8／9：叫 Boss 馬上上挑斬／拱門落劍／銀線（D 的招，用 D 的 Preview；只有二階段 Boss 站著待機時有反應，12-03 加）
 ///   - 按 1：叫 Boss 馬上放雷射（原本的狙擊，12-04 改成雷射時加的，一階段、二階段都可以）
-///   - 按 G／H：叫 Boss 馬上翻身倒射／炸地騰躍（被逼到邊緣時的脫身招式，12-13 加；不在角落也會出：翻過玩家、落在另一邊）。
-///     12-14 起二階段也有：H 是「裂地騰躍」（整片地板裂開，站在地上會掉進去、被 Boss 抓住摔，看到紅光就跳）。
-///     二階段轉場中（還沒拔劍）按沒反應
+///   - 按 G／H：叫 Boss 馬上翻身倒射／裂地騰躍＋投技（被逼到邊緣時的脫身招式，12-13 加；不在角落也會出：翻過玩家、落在另一邊）。
+///     H：地板裂開，站在裂隙上會掉進去、被 Boss 抓住摔，看到紅光就跳。12-14 起一、二階段都是投技：
+///     一階段裂隙短（Boss 手掌左右各 3 格），二階段整片地板。二階段轉場中（還沒拔劍）按沒反應
 ///   - 按 0：換難度 Easy → Normal → Hard → Hell（Test_A 沒有標題畫面，12-04 加）；左上角顯示目前難度
 ///   - 按 I：無敵開關。被打到照常判定（彈刀、衝刺躲開都照舊），只是馬上補滿血、不會死；
 ///     左上角顯示「被打到了」，看得出有沒有躲掉（測 Boss 招式用，12-01 加）
@@ -110,7 +110,7 @@ public class TestAHelper : MonoBehaviour
         if (keyboard != null && keyboard.digit9Key.wasPressedThisFrame) PreviewDuelAttack(9);
         if (keyboard != null && keyboard.digit1Key.wasPressedThisFrame) ForceBossAttack(BossState.SnipeAttack);  // 雷射（12-04）
         if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ForceBossAttack(BossState.VaultShot);         // 翻身倒射（12-13）
-        if (keyboard != null && keyboard.hKey.wasPressedThisFrame) ForceBossAttack(BossState.BlastJump);         // 炸地騰躍（12-13）
+        if (keyboard != null && keyboard.hKey.wasPressedThisFrame) ForceBossAttack(BossState.BlastJump);         // 裂地騰躍＋投技（12-13 炸地騰躍、12-14 改）
         if (keyboard != null && keyboard.digit0Key.wasPressedThisFrame) BossDifficulty.Step(1);                 // 換難度（12-04）
         if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
         {
@@ -264,7 +264,7 @@ public class TestAHelper : MonoBehaviour
             : $"血量 {player.CurrentHealth:0} / {player.maxHealth:0}";
         text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段";
         text += "\nBoss 馬上出招　1：雷射　3：跳砍　4：突進斬　5：近身快斬　6：後跳";
-        text += "\n脫身　G：翻身倒射　H：炸地騰躍（二階段：裂地騰躍＋投技）";
+        text += "\n脫身　G：翻身倒射　H：裂地騰躍＋投技（一階段裂隙短）";
         text += $"\n0：換難度【{BossDifficulty.Current}】（Easy → Normal → Hard → Hell）";
         text += "\n二階段待機時　7：上挑斬　8：拱門落劍　9：銀線";
         text += "\nU：大招條加滿　R 或手把 R2：放大招（要拿著弓）";

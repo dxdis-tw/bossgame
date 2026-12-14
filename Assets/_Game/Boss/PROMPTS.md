@@ -268,6 +268,8 @@ Generate the image only once; do not make a second attempt. Do not create or edi
 | 7 | 直直往上飛（正面） | 炸地騰躍：被炸飛 |
 | 8 | 往前滑翔 | 炸地騰躍：最高點附近 |
 
+- 12-14 起炸地騰躍改成「裂地騰躍＋投技」（12-14 下午起一階段也是，不再爆炸），格 6～8 照樣用在壓地、被炸飛、滑翔。抓到人之後換成下面「二階段投技 DuelThrow」的 8 格
+
 - 格 6、7 Codex 畫成正面（提示詞寫側面），看起來還可以就沒重畫
 - 手掌位置（程式欄位，可以在 `Boss.prefab` 的 Inspector 改）：
   - 格 3：圖內 (170, 280) → `vaultPalmOffset` (-0.10, -1.00)
@@ -344,7 +346,9 @@ Generate the image only once; do not make a second attempt. Do not create or edi
 | 5 | 倒立翻身 | 甩一圈（翻過去） |
 | 6 | 單膝跪地砸下 | 把玩家砸在地上（扣血） |
 | 7 | 起身丟出去 | 把玩家丟出去 |
-| 8 | 站好 | 收招 |
+| 8 | 站好 | 等玩家自己爬起來（12-14 下午加）、收招 |
+
+- **12-14 下午起一階段也用這 8 張**（使用者：「一階段也要是投技，只是裂隙的範圍變小」）：劍還插在地上，手上沒有劍、沒有拖尾（第 1 格是空手往上劈）。做完或被打斷時換回 Boss 本體的圖（`DuelSwordRig.EndThrowUnarmed`）。圖畫的是同一個角色，不用另外畫
 
 每格量好的位置（`DuelSwordRig.Escape.cs`；單位，從靴底中心算、面向右，x 往面向那邊）：
 

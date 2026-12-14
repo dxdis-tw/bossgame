@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 一條空間裂隙（12-14 A：二階段「裂地騰躍」的地板裂隙、天上的裂隙、砸地的裂口）。
+/// 一條空間裂隙（12-14 A：「裂地騰躍」的地板裂隙、天上的裂隙、砸地的裂口；一階段的地板裂隙比較短，二階段牆到牆）。
 /// 畫法借 D 的 DuelSpaceRift：同一個 shader（Resources/DuelTrial/SpaceRift），D 的檔案沒有改。
 /// 跟 D 的不同：不跟著劍走，由呼叫的人直接給線段（SetLine）和每一格張開多少（Set），整片地板、天上都可以開。
 /// shader 讀不到、或顯示卡不支援時 Create 回傳 null（招式照常，只是沒有裂隙的畫面）。
@@ -11,6 +11,10 @@ internal sealed class RiftTear : MonoBehaviour
     static Material ink;
     static Sprite quad;
     static bool warned;
+
+    // 關掉 Domain Reload 時，上一次 Play 的「已經警告過」不要留到這一次（12-14 Codex 審查建議）
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetWarning() => warned = false;
     static readonly int Shape = Shader.PropertyToID("_Shape");
     static readonly int Details = Shader.PropertyToID("_Details");
 
