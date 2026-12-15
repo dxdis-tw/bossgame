@@ -12,17 +12,19 @@ using UnityEngine.SceneManagement;
 ///   - 死掉時顯示提示，幾秒後自動重來
 ///   - 隨時按 T 重新開始（12-03 從 R 改成 T：R 是大招鍵）
 ///   - 按 U：大招條直接加滿，測弓的大招（R／手把 R2 放）用；左上角顯示大招條（Test_A 沒有 D 的 HUD，12-03 加）
+///   - 場地（12-15）：一開始就換成 Main 的 Boss 戰場地（D 的手繪背景、石台、地板寬 25、鏡頭 6.8），見 TestAArena
 ///   - 按 B 叫出 C 的 Boss：編輯器裡用 C 的正式 Boss.prefab（有動畫，12-01 改）；找不到時用紅色方塊＋C 的 BossController。
-///     射擊台會先關掉；地板兩端加看不見的牆（12-13，跟 Main 一樣，Boss 才不會跳到地板外面）；左上角顯示 Boss 血量
-///   - 按 2：Boss 還在一階段時直接扣到剩一半血 → 進二階段（測跳砍、近身快斬、突進斬用，12-01 加）
-///   - 按 3：叫 Boss 馬上跳砍（看 12-01 新的跳砍動畫用，一階段也可以）
-///   - 按 4／5／6：叫 Boss 馬上突進斬／近身快斬／後跳（12-03 舊招加回二階段時加的，一階段也可以）
-///   - 按 7／8／9：叫 Boss 馬上上挑斬／拱門落劍／銀線（D 的招，用 D 的 Preview；只有二階段 Boss 站著待機時有反應，12-03 加）
-///   - 按 1：叫 Boss 馬上放雷射（原本的狙擊，12-04 改成雷射時加的，一階段、二階段都可以）
-///   - 按 G／H：叫 Boss 馬上翻身倒射／裂地騰躍＋投技（被逼到邊緣時的脫身招式，12-13 加；不在角落也會出：翻過玩家、落在另一邊）。
-///     H：地板裂開，站在裂隙上會掉進去、被 Boss 抓住摔，看到紅光就跳。12-14 起一、二階段都是投技：
-///     一階段裂隙短（Boss 手掌左右各 3 格），二階段整片地板。二階段轉場中（還沒拔劍）按沒反應
-///   - 按 0：換難度 Easy → Normal → Hard → Hell（Test_A 沒有標題畫面，12-04 加）；左上角顯示目前難度
+///     射擊台會先關掉；地板兩端加看不見的牆（12-13，跟 Main 一樣，Boss 才不會跳到地板外面）；左上角顯示 Boss 血量。
+///     12-15 起叫出來的 Boss 站著不動（只轉身面向玩家），用數字鍵叫它出招；按 M 切換成自己出招（跟正式戰鬥一樣）
+///   - 數字鍵：Boss 出招（12-15 重排）。一階段、二階段各一張表（BossMovesPhase1／BossMovesPhase2），
+///     Boss 在哪個階段就用哪一張，左上角會列出來。只在 Boss 站著待機時有反應，不會打斷出到一半的招。
+///     一階段：1 扇形彈 2 連射 3 雷射 4 後跳 5 翻身倒射 6 裂地騰躍＋投技
+///     二階段：1 五發扇形 2 彈幕 3 雷射 4 後跳接突進斬 5 翻身倒射 6 裂地騰躍＋投技 7 突進斬 8 近身快斬 9 跳砍
+///            先按 0 再按 0～4：開場兩刀、上挑斬、拱門落劍、銀線、殘影追斬。支援右側數字鍵盤
+///     月光大斬只在進二階段的轉場裡出（一階段按 7 或 P 看）
+///   - 按 P：Boss 還在一階段時直接扣到剩一半血 → 進二階段（12-15 從 2 改成 P）
+///   - 按 M：Boss 自己出招 開／關（12-15 加；預設關＝站著不動）
+///   - 按 L：換難度 Easy → Normal → Hard → Hell（Test_A 沒有標題畫面，12-04 加；12-15 從 0 改成 L）；左上角顯示目前難度
 ///   - 按 I：無敵開關。被打到照常判定（彈刀、衝刺躲開都照舊），只是馬上補滿血、不會死；
 ///     左上角顯示「被打到了」，看得出有沒有躲掉（測 Boss 招式用，12-01 加）
 ///   - 【手把測試】左上角顯示 Unity 讀到的手把、剛按的手把鍵、彈刀按鍵對應到哪些鍵；
@@ -60,6 +62,44 @@ public class TestAHelper : MonoBehaviour
     float lastPadTime = -10f;
     bool loggedSetup;
 
+    // ===== Boss 測試（12-15）=====
+    Transform arena;              // Main 的背景（TestAArena）；Boss 放這底下，D 的招才找得到背景
+    bool bossAutoAttack;          // M：Boss 自己出招（預設關＝站著不動，用數字鍵叫它出招）
+    bool choosingExtraMove;   // 二階段按 0 後，用下一個數字選第 10～14 招
+    string bossKeyText = "";
+    float bossKeyTime = -10f;
+
+    /// <summary>一階段（手上沒劍）的招式：數字鍵 → 招式</summary>
+    static readonly (string name, BossState move)[] BossMovesPhase1 =
+    {
+        ("扇形彈（3 發）", BossState.Phase1Attack),
+        ("連射（3 發）", BossState.BurstAttack),
+        ("雷射", BossState.SnipeAttack),
+        ("後跳（落地接雷射或連射）", BossState.Backstep),
+        ("翻身倒射", BossState.VaultShot),
+        ("裂地騰躍＋投技（裂隙短）", BossState.BlastJump),
+        ("轉場・月光大斬", BossState.Phase2Transition),
+    };
+
+    /// <summary>二階段（拿著劍）的招式。1～6 跟一階段同類的招放在同一個數字</summary>
+    static readonly (string name, BossState move)[] BossMovesPhase2 =
+    {
+        ("五發扇形", BossState.Phase2Attack),
+        ("彈幕（3 波）", BossState.UltimateAttack),
+        ("雷射", BossState.SnipeAttack),
+        ("後跳接突進斬", BossState.Backstep),
+        ("翻身倒射", BossState.VaultShot),
+        ("裂地騰躍＋投技（整片地板）", BossState.BlastJump),
+        ("突進斬", BossState.Phase2SlashAttack),
+        ("近身快斬", BossState.QuickSlash),
+        ("跳砍", BossState.JumpSlam),
+        ("開場兩刀", BossState.DuelOpening),
+        ("上挑斬", BossState.RisingCut),
+        ("拱門落劍", BossState.Archfall),
+        ("銀線", BossState.SilverThread),
+        ("殘影追斬", BossState.DuelAftercut),
+    };
+
     // 搖桿回彈保護（12-03）：PlayerController 擋掉回彈時記一筆，確認「快速撥搖桿會轉回去」是不是回彈造成的
     PlayerController controller;
     int loggedSnapbacks;
@@ -75,8 +115,111 @@ public class TestAHelper : MonoBehaviour
         DontDestroyOnLoad(go);  // 重新載入場景時保留自己
     }
 
-    void OnEnable() => InputSystem.onDeviceChange += OnDeviceChange;
-    void OnDisable() => InputSystem.onDeviceChange -= OnDeviceChange;
+    AudioSource music;
+    bool encounterEnded;
+
+    void OnEnable()
+    {
+        InputSystem.onDeviceChange += OnDeviceChange;
+        GameEvents.BossPhaseChanged += PlayPhaseMusic;
+        GameEvents.BossDied += PlayVictory;
+        GameEvents.PlayerDied += PlayDefeat;
+    }
+
+    void OnDisable()
+    {
+        InputSystem.onDeviceChange -= OnDeviceChange;
+        GameEvents.BossPhaseChanged -= PlayPhaseMusic;
+        GameEvents.BossDied -= PlayVictory;
+        GameEvents.PlayerDied -= PlayDefeat;
+    }
+
+    // ===== 跟 Main 一樣的聲音和鏡頭震動（12-15）=====
+    // 音效：Test_A 的 Main Camera 掛了 D 的 SoundManager，彈刀、受傷、打中 Boss、Boss 的招式、武器的聲音都照 Main 播。
+    // 音樂：D 的 SoundManager 要有 GameFlowController（Main 的流程）才會換音樂，Test_A 沒有，所以這裡照它的做法自己播：
+    //   沒叫 Boss＝走廊的音樂、叫出 Boss（一階段）＝戰鬥音樂、進二階段＝二階段音樂、Boss 倒下／玩家死掉＝勝利／失敗音效。
+    //   換曲時交叉淡化 musicFadeTime 秒（跟 Main 一樣），音量用遊戲設定裡的音樂音量。
+    // 鏡頭震動：D 的 GameFlowController 開場會在 Main Camera 掛 CameraShake，Test_A 這裡自己掛。
+    // （打擊手感 HitFeedback：頓幀、Boss 閃白、傷害數字、手把震動，要 D 的 GameFlowController 才會作用，Test_A 沒有）
+    const float MusicFadeTime = 0.8f;
+    AudioSource[] musicSources;   // 兩個輪流用，做淡入淡出（跟 SoundManager 一樣）
+    int activeMusic;
+    float musicFade = 1f;
+
+    // 音源跟著場景的攝影機，按 T 重來時會一起重建。
+    void UpdateMusic()
+    {
+        var camera = Camera.main;
+        if (camera != null && camera.GetComponent<CameraShake>() == null) camera.gameObject.AddComponent<CameraShake>();
+
+        if (music == null)
+        {
+            if (camera == null) return;
+            musicSources = new AudioSource[2];
+            for (int i = 0; i < musicSources.Length; i++)
+            {
+                musicSources[i] = camera.gameObject.AddComponent<AudioSource>();
+                musicSources[i].playOnAwake = false;
+                musicSources[i].loop = true;
+                musicSources[i].volume = 0f;
+            }
+            activeMusic = 0;
+            music = musicSources[0];
+            musicFade = 1f;
+            encounterEnded = false;
+            PlayMusic(SoundManager.MenuMusic);
+        }
+
+        // 淡入淡出用真實時間（頓幀、慢動作時也照常）
+        if (musicFade < 1f) musicFade = Mathf.Min(1f, musicFade + Time.unscaledDeltaTime / MusicFadeTime);
+        float level = SoundManager.MusicVolume;
+        var previous = musicSources[1 - activeMusic];
+        music.volume = level * musicFade;
+        previous.volume = level * (1f - musicFade);
+        if (musicFade >= 1f && previous.isPlaying) previous.Stop();
+    }
+
+    /// <summary>換背景音樂；name 是 null 時淡掉、不播</summary>
+    void PlayMusic(string name)
+    {
+        if (musicSources == null || music == null) return;   // 按 T 重來、攝影機重建前（下一格 UpdateMusic 會重新建）
+        var clip = name != null ? Resources.Load<AudioClip>("Sounds/" + name) : null;
+        if (music.clip == clip && (clip == null || music.isPlaying)) return;
+        // 換到另一個音源，舊的淡出
+        activeMusic = 1 - activeMusic;
+        music = musicSources[activeMusic];
+        music.clip = clip;
+        music.volume = 0f;
+        if (clip != null) music.Play(); else music.Stop();
+        musicFade = 0f;
+    }
+
+    void PlayPhaseMusic(int phase)
+    {
+        encounterEnded = false;
+        PlayMusic(phase >= 2 ? SoundManager.BattleMusicPhase2 : SoundManager.BattleMusic);
+    }
+
+    void PlayVictory() => EndMusic(SoundManager.VictoryJingle);
+    void PlayDefeat() => EndMusic(SoundManager.DefeatJingle);
+
+    void EndMusic(string jingle)
+    {
+        if (encounterEnded) return;
+        encounterEnded = true;
+        PlayMusic(null);   // 戰鬥音樂淡掉（Main 也是淡掉再響勝利／失敗音效）
+        // 掛在自己身上播：死掉 1.5 秒後自動重來會刪掉攝影機（和上面的 SoundManager），音效才不會播到一半斷掉
+        var clip = Resources.Load<AudioClip>("Sounds/" + jingle);
+        if (clip == null) return;
+        if (jingleSource == null)
+        {
+            jingleSource = gameObject.AddComponent<AudioSource>();
+            jingleSource.playOnAwake = false;
+        }
+        jingleSource.PlayOneShot(clip, SoundManager.SfxVolume);
+    }
+
+    AudioSource jingleSource;
 
     void OnDestroy()
     {
@@ -85,6 +228,7 @@ public class TestAHelper : MonoBehaviour
 
     void Update()
     {
+        UpdateMusic();
         if (player == null) player = FindAnyObjectByType<PlayerHealth>();
         if (parry == null) parry = FindAnyObjectByType<PlayerParry>();
         if (controller == null)
@@ -96,22 +240,16 @@ public class TestAHelper : MonoBehaviour
         ScanPadButtons();
         LogSnapback();
 
+        if (arena == null) arena = TestAArena.Build();   // 12-15：Main 的背景（按 T 重來、場景重新載入後再建一次）
+
         var keyboard = Keyboard.current;
         if (keyboard != null && keyboard.tKey.wasPressedThisFrame) { Restart(); return; }   // 12-03 從 R 改成 T（R 是大招鍵）
         if (keyboard != null && keyboard.uKey.wasPressedThisFrame) FillUltimate();
         if (keyboard != null && keyboard.bKey.wasPressedThisFrame) SpawnBoss();
-        if (keyboard != null && keyboard.digit2Key.wasPressedThisFrame) ForcePhaseTwo();
-        if (keyboard != null && keyboard.digit3Key.wasPressedThisFrame) ForceBossAttack(BossState.JumpSlam);
-        if (keyboard != null && keyboard.digit4Key.wasPressedThisFrame) ForceBossAttack(BossState.Phase2SlashAttack);
-        if (keyboard != null && keyboard.digit5Key.wasPressedThisFrame) ForceBossAttack(BossState.QuickSlash);
-        if (keyboard != null && keyboard.digit6Key.wasPressedThisFrame) ForceBossAttack(BossState.Backstep);
-        if (keyboard != null && keyboard.digit7Key.wasPressedThisFrame) PreviewDuelAttack(7);
-        if (keyboard != null && keyboard.digit8Key.wasPressedThisFrame) PreviewDuelAttack(8);
-        if (keyboard != null && keyboard.digit9Key.wasPressedThisFrame) PreviewDuelAttack(9);
-        if (keyboard != null && keyboard.digit1Key.wasPressedThisFrame) ForceBossAttack(BossState.SnipeAttack);  // 雷射（12-04）
-        if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ForceBossAttack(BossState.VaultShot);         // 翻身倒射（12-13）
-        if (keyboard != null && keyboard.hKey.wasPressedThisFrame) ForceBossAttack(BossState.BlastJump);         // 裂地騰躍＋投技（12-13 炸地騰躍、12-14 改）
-        if (keyboard != null && keyboard.digit0Key.wasPressedThisFrame) BossDifficulty.Step(1);                 // 換難度（12-04）
+        if (keyboard != null && keyboard.pKey.wasPressedThisFrame) ForcePhaseTwo();          // 12-15 從 2 改成 P
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleBossAutoAttack();   // 12-15
+        if (keyboard != null && keyboard.lKey.wasPressedThisFrame) BossDifficulty.Step(1);   // 換難度（12-04；12-15 從 0 改成 L）
+        if (keyboard != null) ReadBossMoveKeys(keyboard);                                     // 數字鍵：Boss 出招（12-15）
         if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
         {
             godMode = !godMode;
@@ -135,12 +273,16 @@ public class TestAHelper : MonoBehaviour
     /// <summary>
     /// 叫出 C 的 Boss。編輯器裡用 C 的正式 Boss.prefab（有動畫、圖、碰撞框）；
     /// 找不到 Prefab（或在 Build 裡）時，改用紅色方塊＋碰撞框＋C 的 BossController。
-    /// Boss 用 "Player" 標籤找玩家（Player.prefab 11-17 起有這個標籤）。已經有 Boss 就不重複叫
+    /// Boss 用 "Player" 標籤找玩家（Player.prefab 11-17 起有這個標籤）。已經有 Boss 就不重複叫。
+    /// 12-15：Boss 放在場地（TestAArena）底下，D 的招才找得到背景；一出生就設成站著不動（按 M 才自己出招）。
+    /// HoldAttacksForTest 在 Instantiate 之後馬上設，Boss 的 Start（第一次選招）在那之後才跑，不會先出一招
     /// </summary>
     void SpawnBoss()
     {
         if (FindAnyObjectByType<BossController>() != null) return;
 
+        bossAutoAttack = false;
+        choosingExtraMove = false;
         // 射擊台先關掉，才不會跟 Boss 的子彈混在一起
         foreach (var shooter in FindObjectsByType<TestShooter>()) shooter.enabled = false;
         // Boss 一出生就往左右找牆，決定能移動的範圍，所以牆要先放好（12-13）
@@ -151,13 +293,15 @@ public class TestAHelper : MonoBehaviour
         if (prefab != null)
         {
             // Boss 的腳底在中心下方 0.8（D 的 Main 也是照這個放）
-            var boss = Instantiate(prefab, new Vector3(BossSpawnX, FloorTop + 0.8f, 0f), Quaternion.identity);
+            var boss = Instantiate(prefab, new Vector3(BossSpawnX, FloorTop + 0.8f, 0f), Quaternion.identity, arena);
             boss.name = "C 的 Boss（測試用，按 B 叫出）";
+            if (boss.TryGetComponent<BossController>(out var controller)) controller.HoldAttacksForTest = !bossAutoAttack;
             return;
         }
 #endif
 
         var go = new GameObject("C 的 Boss（測試用，按 B 叫出）");
+        go.transform.SetParent(arena, false);
         go.transform.position = new Vector3(BossSpawnX, -1.3f, 0f);  // 站在 Test_A 地板上（地板頂端 y = -2.5，Boss 高 2.4）
         go.transform.localScale = new Vector3(1.6f, 2.4f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
@@ -167,7 +311,7 @@ public class TestAHelper : MonoBehaviour
         var body = go.AddComponent<Rigidbody2D>();
         body.bodyType = RigidbodyType2D.Kinematic;
         go.AddComponent<BoxCollider2D>();
-        go.AddComponent<BossController>();
+        go.AddComponent<BossController>().HoldAttacksForTest = !bossAutoAttack;
     }
 
     /// <summary>
@@ -192,7 +336,7 @@ public class TestAHelper : MonoBehaviour
     }
 
     /// <summary>
-    /// 按 2：Boss 還在一階段時，直接扣到剩一半血 → 進二階段（做法跟 D 的 Test_D「PHASE II」按鈕一樣）。
+    /// 按 P（12-15 以前是 2）：Boss 還在一階段時，直接扣到剩一半血 → 進二階段（做法跟 D 的 Test_D「PHASE II」按鈕一樣）。
     /// 不會累積大招（沒有發 PlayerDamageDealt）
     /// </summary>
     void ForcePhaseTwo()
@@ -218,21 +362,70 @@ public class TestAHelper : MonoBehaviour
         player.Heal(lost);
     }
 
-    /// <summary>按 1／3／4／5／6／G／H：叫 Boss 馬上出某一招（進二階段的拔劍演出中按沒反應，等演出完再按）</summary>
-    void ForceBossAttack(BossState attack)
+    /// <summary>Boss 現在用哪一張招式表（還沒拿劍＝一階段，拿著劍＝二階段）</summary>
+    static (string name, BossState move)[] BossMoves(BossController boss) =>
+        boss.TestInPhaseTwo ? BossMovesPhase2 : BossMovesPhase1;
+
+    // 上排與右側數字鍵盤共用一張表。先按 0 再按 2 就是第 12 招。
+    static int PressedDigit(Keyboard keyboard)
     {
-        var boss = FindAnyObjectByType<BossController>();
-        if (boss != null) boss.ForceAttack(attack);
+        for (int digit = 0; digit <= 9; digit++)
+        {
+            Key top = digit == 0 ? Key.Digit0 : Key.Digit1 + (digit - 1);
+            if (keyboard[top].wasPressedThisFrame || keyboard[Key.Numpad0 + digit].wasPressedThisFrame)
+                return digit;
+        }
+        return -1;
     }
 
-    /// <summary>按 7／8／9：D 的上挑斬／拱門落劍／銀線（D 的 Preview 只在二階段 Boss 站著待機時有反應）</summary>
-    void PreviewDuelAttack(int key)
+    void ReadBossMoveKeys(Keyboard keyboard)
+    {
+        int digit = PressedDigit(keyboard);
+        if (digit < 0) return;
+        var boss = FindAnyObjectByType<BossController>();
+        if (boss == null) return;
+        if (!boss.TestStandingIdle)
+        {
+            choosingExtraMove = false;
+            ShowBossKey(boss.TestInTransition ? "轉場中，請等 Boss 拿劍站好" : "Boss 還在出招，請等它站好");
+            return;
+        }
+        if (boss.TestInPhaseTwo && digit == 0 && !choosingExtraMove)
+        {
+            choosingExtraMove = true;
+            return;
+        }
+        int number = choosingExtraMove ? 10 + digit : digit;
+        choosingExtraMove = false;
+        var moves = BossMoves(boss);
+        if (number < 1 || number > moves.Length)
+        {
+            ShowBossKey($"這個階段沒有第 {number} 招");
+            return;
+        }
+        var (name, move) = moves[number - 1];
+        if (move == BossState.Phase2Transition) ForcePhaseTwo();
+        else boss.ForceAttack(move);
+        ShowBossKey(boss.TestStandingIdle ? $"「{name}」現在出不了" : $"第 {number} 招　{name}");
+    }
+
+    /// <summary>按 M：Boss 自己出招 開／關。站著不動的那一格關掉後，Boss 照正式戰鬥的方式選下一招</summary>
+    void ToggleBossAutoAttack()
     {
         var boss = FindAnyObjectByType<BossController>();
         if (boss == null) return;
-        if (key == 7) boss.PreviewRisingCut();
-        else if (key == 8) boss.PreviewArchfall();
-        else boss.PreviewSilverThread();
+        choosingExtraMove = false;
+        bossAutoAttack = !bossAutoAttack;
+        boss.HoldAttacksForTest = !bossAutoAttack;
+        // 若正式選招的倒數已經開始，重新進入待機才會立即停下。
+        if (!bossAutoAttack && boss.TestStandingIdle) boss.TransitionToState(BossState.Idle);
+        ShowBossKey(bossAutoAttack ? "Boss 自己出招【開】（跟正式戰鬥一樣）" : "Boss 自己出招【關】（打完這招就站著不動）");
+    }
+
+    void ShowBossKey(string text)
+    {
+        bossKeyText = text;
+        bossKeyTime = Time.unscaledTime;
     }
 
     /// <summary>按 U：弓的大招條直接加滿（弓收起來時也可以按，拿出弓就能放）</summary>
@@ -246,6 +439,9 @@ public class TestAHelper : MonoBehaviour
     void Restart()
     {
         deadTimer = 0f;
+        choosingExtraMove = false;
+        bossAutoAttack = false;
+        bossKeyText = string.Empty;
         player = null;
         GameEvents.ResetSessionState();   // 大招條、Boss 血量等等歸零（Test_A 沒有 D 的 GameFlow 幫忙清）
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
@@ -262,11 +458,20 @@ public class TestAHelper : MonoBehaviour
         string text = player == null
             ? "找不到玩家"
             : $"血量 {player.CurrentHealth:0} / {player.maxHealth:0}";
-        text += "\nT：重新開始　B：叫出 C 的 Boss　2：Boss 直接進二階段";
-        text += "\nBoss 馬上出招　1：雷射　3：跳砍　4：突進斬　5：近身快斬　6：後跳";
-        text += "\n脫身　G：翻身倒射　H：裂地騰躍＋投技（一階段裂隙短）";
-        text += $"\n0：換難度【{BossDifficulty.Current}】（Easy → Normal → Hard → Hell）";
-        text += "\n二階段待機時　7：上挑斬　8：拱門落劍　9：銀線";
+        text += "\nT：重新開始　B：叫出 C 的 Boss　P：Boss 直接進二階段";
+        text += $"\nM：Boss 自己出招【{(bossAutoAttack ? "開" : "關")}】　L：換難度【{BossDifficulty.Current}】";
+        var boss = FindAnyObjectByType<BossController>();
+        if (boss == null) text += "\n叫出 Boss 後用數字鍵叫它出招（一、二階段各一張表）";
+        else
+        {
+            text += boss.TestInPhaseTwo ? "\n【二階段招式】Boss 站著時按：" : "\n【一階段招式】Boss 站著時按：";
+            if (boss.TestInPhaseTwo) text += "\n第 10～14 招先按 0，再按個位數（例：第 12 招按 0 → 2）";
+            var moves = BossMoves(boss);
+            for (int i = 0; i < moves.Length; i++)
+                text += (i % 3 == 0 ? "\n　" : "　") + (i + 1) + " " + moves[i].name;
+            if (choosingExtraMove) text += "\n已按 0，請再按 0～4 選第 10～14 招";
+            else if (Time.unscaledTime - bossKeyTime < 2.5f) text += "\n→ " + bossKeyText;
+        }
         text += "\nU：大招條加滿　R 或手把 R2：放大招（要拿著弓）";
         if (GameEvents.UltimateCharge.HasValue)
         {
@@ -279,8 +484,9 @@ public class TestAHelper : MonoBehaviour
         if (godMode && Time.unscaledTime - lastHitTime < 1.5f) text += "\n" + lastHitText;
         if (FindBow() != null)
             text += bow.gameObject.activeSelf ? "\n武器：弓（不能彈刀）　△ 或 Q：收起弓" : "\n武器：空手（可以彈刀）　△ 或 Q：拿出弓";
-        if (FindAnyObjectByType<BossController>() != null && GameEvents.BossHealth.HasValue)
-            text += $"\nBoss 血量 {GameEvents.BossHealth.Current:0} / {GameEvents.BossHealth.Maximum:0}";
+        if (boss != null && GameEvents.BossHealth.HasValue)
+            text += $"\nBoss 血量 {GameEvents.BossHealth.Current:0} / {GameEvents.BossHealth.Maximum:0}（" +
+                    (boss.TestInTransition ? "進二階段的轉場中" : boss.TestStandingIdle ? "站著" : "出招中") + "）";
         if (player != null && player.IsDead) text += "\n\n你死了！馬上自動重來…";
 
         text += "\n\n【手把測試】" + PadSummary();

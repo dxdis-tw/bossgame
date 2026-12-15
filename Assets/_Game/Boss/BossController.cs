@@ -314,6 +314,8 @@ public partial class BossController : MonoBehaviour, IDamageable
     public void TransitionToState(BossState nextState)
     {
         if (currentState == BossState.Death || ((nextState==BossState.Archfall || nextState==BossState.RisingCut || nextState==BossState.SilverThread) && !DuelSwordDrawn)) return;
+        // 12-15 A：Test_A 站著不動時，二階段轉場結束不自動出開場兩刀，直接持劍待機（要看就按數字鍵；BossController.TestHold.cs）
+        if (HoldAttacksForTest && nextState == BossState.DuelOpening && currentState == BossState.Phase2Transition) nextState = BossState.Idle;
 
         if (nextState == BossState.Idle) endedState = currentState;  // 砍完接彈幕要知道剛結束的是哪一招（12-04）
         if (nextState != BossState.Backstep) afterBackstep = BossState.Idle;
@@ -357,6 +359,8 @@ public partial class BossController : MonoBehaviour, IDamageable
     private IEnumerator IdleRoutine()
     {
         FacePlayer();
+        // 12-15 A：Test_A 叫出來的 Boss 站著不動，只轉身面向玩家，等數字鍵叫它出招（BossController.TestHold.cs；正式遊戲不會設）
+        while (HoldAttacksForTest) { FacePlayer(); yield return null; }
         if (isPhase2)
         {
 #if PHASE_TWO_TRIAL
