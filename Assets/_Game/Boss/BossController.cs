@@ -1366,7 +1366,7 @@ public partial class BossController : MonoBehaviour, IDamageable
         Color c = aimLineColor; c.a *= alpha; line.color = c;
     }
 
-    /// <summary>雷射：從 firePoint 照 dir 打出去，碰到牆、地面就停；只在這一刻判定一次，不能彈（12-04）</summary>
+    /// <summary>雷射只在開火瞬間判定，碰到牆或地面就停。可以普通格擋，無法完美格擋或彈刀。</summary>
     private void FireLaser(Vector2 dir)
     {
         if (firePoint == null) return;
@@ -1384,7 +1384,8 @@ public partial class BossController : MonoBehaviour, IDamageable
                 if (col == null || (col.transform != player && !col.transform.IsChildOf(player))) continue;
                 IDamageable target = player.GetComponent<IDamageable>();
                 if (target == null) target = player.GetComponentInChildren<IDamageable>();
-                if (target != null) target.TakeDamage(DamageInfo.BossAttack(laserDamage, gameObject));
+                if (target != null)
+                    target.TakeDamage(new DamageInfo(laserDamage, gameObject) { guardHit = GuardHitKind.GuardOnly });
                 break;  // 玩家有好幾個碰撞框時也只打一次
             }
         }

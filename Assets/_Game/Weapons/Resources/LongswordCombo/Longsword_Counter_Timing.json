@@ -1,0 +1,11 @@
+{
+  "columns": 4,
+  "rows": 2,
+  "frameDurationsMs": [90, 75, 65, 80, 155, 110],
+  "strikeFrameIndex": 4,
+  "effects": {
+    "columns": 2,
+    "rows": 1,
+    "frameDurationsMs": [40, 45]
+  }
+}

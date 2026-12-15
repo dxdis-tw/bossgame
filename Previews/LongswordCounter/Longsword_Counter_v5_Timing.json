@@ -1,0 +1,42 @@
+{
+    "atlas":  "Longsword_Counter_v5.png",
+    "cellSize":  512,
+    "columns":  4,
+    "rows":  2,
+    "pivotFromBottomLeft":  [
+                                314,
+                                54
+                            ],
+    "pixelsPerUnit":  190,
+    "facing":  "right",
+    "frameOrder":  [
+                       "guard",
+                       "lowerBlade",
+                       "drawIn",
+                       "raiseBlade",
+                       "lowestStrike",
+                       "riseToIdle"
+                   ],
+    "frameDurationsMs":  [
+                             125,
+                             100,
+                             90,
+                             105,
+                             210,
+                             140
+                         ],
+    "strikeFrameIndex":  4,
+    "afterCounter":  "idle",
+    "loop":  false,
+    "effects":  {
+                    "atlas":  "Longsword_Counter_v4_FX.png",
+                    "cellSize":  512,
+                    "columns":  2,
+                    "rows":  1,
+                    "startFrameIndex":  4,
+                    "frameDurationsMs":  [
+                                             50,
+                                             60
+                                         ]
+                }
+}

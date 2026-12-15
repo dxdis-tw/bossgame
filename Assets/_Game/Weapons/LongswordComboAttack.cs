@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>長劍普攻、大招、格擋與收招後的雙手側持待機。</summary>
+/// <summary>長劍普攻、大招、格擋、反擊與雙手側持待機。</summary>
 [DefaultExecutionOrder(-50)]
 public sealed partial class LongswordComboAttack : MonoBehaviour
 {
@@ -62,7 +62,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     bool startRequested, queued, showingGuard;
     float elapsed, previousSpeedMultiplier, groundGraceUntil;
 
-    public bool IsAttacking => stage >= 0 || IsCastingUltimate;
+    public bool IsAttacking => stage >= 0 || IsCastingUltimate || IsCountering;
     bool IsHitFrame => frame == FirstHitFrame || frame == FirstHitFrame + 1;
     bool Unavailable => !player.enabled || (health != null && health.IsDead) ||
         player.CinematicLock || (dash != null && dash.IsDashing);
@@ -100,6 +100,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         hiddenWeapon = new bool[floatingWeapon.Length];
         pose = CreateRenderer("Longsword Pose", original.sortingOrder);
         effect = CreateRenderer("Longsword Effect", original.sortingOrder + 2);
+        LoadCounter();
         LoadUltimate();
     }
 
@@ -208,10 +209,18 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     void Update()
     {
         if (pose == null || Time.timeScale <= 0f) return;
+        bool jumpOrDash = WantsJumpOrDash();
+        if (Unavailable || !player.CanMove || jumpOrDash) ClearCounterWindow();
         if (IsCastingUltimate)
         {
             if (!player.enabled || (health != null && health.IsDead) ||
                 (ultimateFrame < BeamFirstFrame && player.CinematicLock)) StopSequence();
+            return;
+        }
+        if (IsCountering)
+        {
+            if (Unavailable || !player.CanMove || jumpOrDash || (!player.IsGrounded && Time.time > groundGraceUntil))
+                StopSequence();
             return;
         }
         if (CanShowGuard) return;
@@ -222,13 +231,12 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         }
         if (CanStart && TryStartUltimate())
         {
+            ClearCounterWindow();
             showingGuard = false;
             return;
         }
 
-        bool interrupt = (jumpAction?.WasPressedThisFrame() ?? false) ||
-            (dashAction?.WasPressedThisFrame() ?? false) ||
-            (dash != null && dash.gamepadDashAction.WasPressedThisFrame()) ||
+        bool interrupt = jumpOrDash ||
             (parry != null && parry.enabled && parry.parryAction.WasPressedThisFrame());
         // 先解除普攻的速度限制，讓原本的跳躍、閃避或彈反在同一幀接手。
         if (interrupt || (IsAttacking && !player.IsGrounded && Time.time > groundGraceUntil))
@@ -241,6 +249,10 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
         else startRequested = CanStart;
     }
 
+    bool WantsJumpOrDash() =>
+        (jumpAction?.WasPressedThisFrame() ?? false) || (dashAction?.WasPressedThisFrame() ?? false) ||
+        (dash != null && dash.gamepadDashAction.WasPressedThisFrame());
+
     void LateUpdate()
     {
         if (pose == null || !player.enabled || Time.timeScale <= 0f) return;
@@ -249,11 +261,24 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             AdvanceUltimate();
             return;
         }
+        if (IsCountering)
+        {
+            if (Unavailable || !player.CanMove)
+            {
+                StopSequence();
+                return;
+            }
+            ObserveAttackFacing();
+            AdvanceCounter(Time.deltaTime);
+            return;
+        }
         if (CanShowGuard)
         {
             ShowGuard();
+            TryStartCounter();
             return;
         }
+        if (TryStartCounter()) return;
         if (startRequested)
         {
             startRequested = false;
@@ -272,10 +297,7 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
 
         if (IsAttacking)
         {
-            // 根物件翻面會重建地面接觸，給新接觸兩個物理影格恢復。
-            if (observedFacing != player.FacingDirection && player.IsGrounded)
-                groundGraceUntil = Time.time + 2f * Time.fixedDeltaTime;
-            observedFacing = player.FacingDirection;
+            ObserveAttackFacing();
             AdvancePlayback(Time.deltaTime);
             if (IsAttacking) UpdateAttackFacing();
         }
@@ -285,6 +307,14 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             else AdvanceIdle(Time.deltaTime);
         }
         if (pose.enabled) pose.color = original.color;
+    }
+
+    void ObserveAttackFacing()
+    {
+        // 根物件翻面會重建地面接觸，給新接觸兩個物理影格恢復。
+        if (observedFacing != player.FacingDirection && player.IsGrounded)
+            groundGraceUntil = Time.time + 2f * Time.fixedDeltaTime;
+        observedFacing = player.FacingDirection;
     }
 
     void ShowGuard()
@@ -324,17 +354,23 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
 
     void BeginAttack()
     {
+        ClearCounterWindow();
+        PrepareMeleeAttack();
+        StartStage(0);
+    }
+
+    void PrepareMeleeAttack()
+    {
         showingGuard = false;
         HideOriginalRenderers();
         idleFrame = -1;
         previousSpeedMultiplier = player.SpeedMultiplier;
         player.SpeedMultiplier = 0f;
-        body.linearVelocity = new Vector2(0f, body.linearVelocity.y);
+        StopHorizontalMotion();
         observedFacing = player.FacingDirection;
         groundGraceUntil = float.NegativeInfinity;
         elapsed = 0f;
         pose.color = original.color;
-        StartStage(0);
     }
 
     void StartStage(int next)
@@ -392,21 +428,27 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
             if (player.enabled && !Blocked) StopHorizontalMotion();
             return;
         }
-        if (!IsAttacking || !player.enabled || Blocked || Time.timeScale <= 0f) return;
+        if (stage < 0 || !player.enabled || Blocked || Time.timeScale <= 0f) return;
         strike.ApplyAdvance(body, strikeFacing);
         if (IsHitFrame) DealDamage();
     }
 
-    void DealDamage()
+    void DealDamage() => DealDamage(Mathf.Max(0f, damage) * DamageMultipliers[stage]);
+
+    void DealDamage(float amount)
     {
         var size = new Vector2(Mathf.Max(.01f, hitboxSize.x), Mathf.Max(.01f, hitboxSize.y));
-        strike.DealDamage(player, strikeFacing, hitboxOffset, size, targetLayers,
-            Mathf.Max(0f, damage) * DamageMultipliers[stage]);
+        strike.DealDamage(player, strikeFacing, hitboxOffset, size, targetLayers, amount);
     }
 
     void FinishAttack()
     {
         ReleaseAttack();
+        if (CanShowGuard)
+        {
+            ShowGuard();
+            return;
+        }
         if (!CanIdle)
         {
             StopSequence();
@@ -444,7 +486,9 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
 
     void ReleaseAttack()
     {
-        if (stage < 0) return;
+        if (stage < 0 && !IsCountering) return;
+        if (IsCountering && parry != null) parry.SuspendHeldGuard(this, false);
+        counterFrame = -1;
         stage = -1;
         queued = false;
         strike.StopAdvance();
@@ -495,13 +539,22 @@ public sealed partial class LongswordComboAttack : MonoBehaviour
     void OnEnable()
     {
         parry = GetComponentInParent<PlayerParry>();
-        if (parry != null) parry.UseHeldGuard(this);
+        if (parry != null)
+        {
+            parry.UseHeldGuard(this);
+            parry.HeldGuardSucceeded += OpenCounterWindow;
+        }
         EnableUltimateInput();
     }
 
     void OnDisable()
     {
-        if (parry != null) parry.ReleaseHeldGuard(this);
+        if (parry != null)
+        {
+            parry.HeldGuardSucceeded -= OpenCounterWindow;
+            parry.ReleaseHeldGuard(this);
+        }
+        ClearCounterWindow();
         DisableUltimateInput();
         StopSequence();
     }

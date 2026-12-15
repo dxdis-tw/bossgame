@@ -60,14 +60,16 @@ public class PlayerParry : MonoBehaviour
     public bool AllowParry { get; set; } = true;
 
     bool UsesHeldGuard => heldGuardOwner != null && heldGuardOwner.isActiveAndEnabled;
-    bool CanHoldGuard => UsesHeldGuard && isActiveAndEnabled && AllowParry &&
+    bool CanHoldGuard => UsesHeldGuard && !heldGuardSuspended && isActiveAndEnabled && AllowParry &&
         controller != null && controller.isActiveAndEnabled && controller.CanMove && (dash == null || !dash.IsDashing);
     internal bool IsGuarding => CanHoldGuard && parryAction.IsPressed();
     internal bool IsPerfectGuardActive => IsGuarding && Time.time < perfectGuardUntil;
+    internal event System.Action HeldGuardSucceeded;
 
     PlayerController controller;
     PlayerDash dash;
     MonoBehaviour heldGuardOwner;
+    bool heldGuardSuspended;
     bool parriedSomething;
     float cooldownTimer;
     float perfectGuardUntil = float.NegativeInfinity;
@@ -111,6 +113,7 @@ public class PlayerParry : MonoBehaviour
     internal void UseHeldGuard(MonoBehaviour owner)
     {
         heldGuardOwner = owner;
+        heldGuardSuspended = false;
         perfectGuardUntil = float.NegativeInfinity;
         if (parryRoutine == null) return;
 
@@ -134,7 +137,21 @@ public class PlayerParry : MonoBehaviour
     {
         if (heldGuardOwner != owner) return;
         heldGuardOwner = null;
+        heldGuardSuspended = false;
         perfectGuardUntil = float.NegativeInfinity;
+    }
+
+    internal void SuspendHeldGuard(MonoBehaviour owner, bool suspended)
+    {
+        if (heldGuardOwner != owner) return;
+        heldGuardSuspended = suspended;
+        if (suspended) perfectGuardUntil = float.NegativeInfinity;
+    }
+
+    internal void OnHeldGuardSuccess(bool perfect = false)
+    {
+        HeldGuardSucceeded?.Invoke();
+        if (perfect) GameEvents.RaisePlayerParried();
     }
 
     void Update()

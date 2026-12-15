@@ -64,21 +64,26 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (ExtraInvincible) return;   // 例如弓的大招施放中
 
         float damage = info.amount;
+        bool reducedByGuard = false;
         if (parry != null && parry.IsGuarding)
         {
-            if (info.guardHit == GuardHitKind.BossAttack)
+            if (info.guardHit == GuardHitKind.BossAttack || info.guardHit == GuardHitKind.GuardOnly)
             {
-                if (parry.IsPerfectGuardActive)
+                if (info.guardHit == GuardHitKind.BossAttack && parry.IsPerfectGuardActive)
                 {
-                    GameEvents.RaisePlayerParried();
+                    parry.OnHeldGuardSuccess(perfect: true);
                     return;
                 }
-                damage *= HeldGuardDamageMultiplier;
+                reducedByGuard = true;
             }
             else
             {
-                if (info.canBeParried) return;
-                if (info.guardHit == GuardHitKind.Bullet) damage *= HeldGuardDamageMultiplier;
+                if (info.canBeParried)
+                {
+                    parry.OnHeldGuardSuccess();
+                    return;
+                }
+                reducedByGuard = info.guardHit == GuardHitKind.Bullet;
             }
         }
         else if (parry != null && info.canBeParried && parry.IsParryWindowActive)
@@ -90,6 +95,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         bool sameBurst = info.burst != null && ReferenceEquals(info.burst, lastDamagingBurst);
         if (hurtInvincibleTimer > 0f && !sameBurst) return;
 
+        if (reducedByGuard)
+        {
+            damage *= HeldGuardDamageMultiplier;
+            if (damage > 0f) parry.OnHeldGuardSuccess();
+        }
         CurrentHealth = Mathf.Max(CurrentHealth - damage, 0f);
         hurtInvincibleTimer = hurtInvincibleDuration;
         lastDamagingBurst = info.burst;

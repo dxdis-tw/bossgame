@@ -1,6 +1,6 @@
 using UnityEngine;
 
-internal enum GuardHitKind { Default, Bullet, BossAttack }
+internal enum GuardHitKind { Default, Bullet, BossAttack, GuardOnly }
 
 /// <summary>
 /// 一次攻擊的資料。所有攻擊（玩家的刀、Boss 的子彈…）都用這個傳遞傷害。
