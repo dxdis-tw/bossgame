@@ -120,6 +120,35 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 | Shoot | ✅ **11-17 已複製進專案**（拉弓姿勢、弓畫在圖裡、沒有箭，PROMPTS.md 步驟 6）。亮度 85.8 不用調；角色被畫小（約 86%）→ `WandererSpriteSetup.PoseScale` 放大 1.16；弓尖比兜帽高 → `HeadCenterXOverride` 540；搭箭 `ShootNockPixels` (573, 340)。scratchpad 模擬過：大小、頭的位置跟 Idle 對得上，箭架在握弓的手上 → 箭長改 0.8。另修 `BowWeapon` 箭的拉動方向（剛拉時在前、拉滿時箭尾在手上）。使用者已按整理選單、試射回報「還行」。**11-17 箭加重力功能**（使用者問「箭是不是要有重力」），但**使用者決定先設 0（直線）**，程式預設和 Prefab 都是 0；想要時改 `BowWeapon.arrowGravity`（建議 5（Arrow 是 Kinematic，在 `FixedUpdate` 自己加速並把箭頭轉向飛行方向；0 = 直線），弱箭約 11 單位落地、拉滿約 20 單位 → 蓄力也等於射程 | 全副武裝的荒野弓手.png |
 | Hurt（可選） | 想做「受傷姿勢」時再生，`PlayerAnimator` 也要加狀態 | |
 
+### 走廊練習室（A，2026-12-15）
+- 使用者希望從選武器走廊往左進房試武器與大招，並能按按鈕，讓木樁發射打中不扣血的黃彈、紅彈。A 的 `PlayerController.Start` 只在正式走廊接上 `Player/CorridorPracticeRoom.cs`，不改隊友的場景、核心、HUD、選武器、Boss 子彈檔案。練習室使用走廊的地板、牆與鏡像調色的背景，在走廊左方 32 格，開戰仍由 GameFlow 換場、重設快照。
+- `Main` 選好武器後往左走，藍光門進練習室。房內往右走到黃光門回武器台，可換武器再進去。進房暫停走廊選武器元件，保留玩家與武器，回程再開。暫停直接回標題也會還原鏡頭。空手只顯示先選武器的提示。
+- **12-15 下午 Claude：木樁改成砲台＋一鍵充能**（使用者：「訓練台要加個按鍵可以一鍵充能，然後木樁改成砲台」，砲台圖是使用者自己用 ChatGPT 生的）。`PracticeDummy.cs` 改名改寫成 `Player/PracticeTurret.cs`（`.meta` 一起改名、GUID 不變；沒有 Prefab／場景引用，執行時 AddComponent）
+- `PracticeTurret`：`IDamageable` 和 Kinematic 觸發框，不會死，受擊左右震、閃亮、顯示單次傷害。間隔達 3 秒後下一擊重新統計命中數與總傷害。大招由原武器累積，避免重複計算
+  - 會轉向玩家那一側：美術子物件 `Turret Art` 的 scale.x 用 0.2 秒從 1 翻到 -1（像轉盤），玩家離砲台中間 0.35 以內不轉；判定框跟著砲管那側偏移（從底座中間算：後 0.7、前 1.05、高 1.55，尖頂不算）
+  - 轉向中先不開火：預警的光收起來，轉好後在新的砲口從頭亮 0.35 秒（玩家一直穿過砲台的話就一直不開火）
+- 右上角按 `START FIRE` 或 F／手把 △，0.6 秒後先發黃彈，接著每 1.5 秒交替黃、紅彈，朝玩家所在側水平飛行。開火前 0.35 秒砲口亮下一發的顏色（黃＝可以彈、紅＝不能彈），開火有閃光和後座；子彈從砲口出來（離地約 1.11，跟 Boss 的子彈一樣高）。沿用 `BossBullet.Spawn`，傷害 0、速度 9，可練彈刀／格擋／閃避。命中仍有受擊回饋。再按一次 `STOP FIRE` 或 F／△、離開練習室時清掉練習彈與特效。只在練習室使用，沒有改正式戰鬥傷害
+  - 砲口的光借 A 的 `BowUltimate/BowUlt_Glow` 和 `BowUltimateFx.SpriteMaterial`（URP Sprite-Unlit-Default，不受 2D 燈光影響；Main 有 2D 燈光，主角和砲台本體用的 `Sprite-Lit-Default` 會受光）
+  - **黃彈被彈回來打到砲台會碎成新月**、砲台震一下（不算命中、不算傷害；`PracticeTurret.CatchReturnedShots`）。原因：C 的 `BossBullet` 被彈回後只會打原本的 Boss，練習彈沒有 Boss，不收掉會直接穿過砲台和牆。碎掉的特效借 D 的 `BossBulletMoonfire.Break()`（`internal`），**D 改名前要先跟 A 講**
+- **一鍵充能**：射擊鍵正下方的 `CHARGE SUPER [ U / L2 ]` 按鈕、鍵盤 U（跟 Test_A 的「大招條加滿」同一個鍵）、手把 L2（遊戲裡原本沒有用途）
+  - 做法：`GameEvents.RaisePlayerDamageDealt(大招條上限)`，走武器平常累積的同一條路，弓、打刀、大劍各自把自己的大招條加滿再通知 HUD，**沒改 B 的檔案**；施放大招中武器本來就不收，按了沒反應
+  - 大招條滿了按鈕變金色 `SUPER READY`、不能按。只在練習室裡、沒在換房淡入淡出、沒暫停時有用；開戰時 GameFlow 會歸零，不會帶進 Boss 戰。成功加滿時播 `SoundManager.PlayClick`
+- `Player/PracticeRoomHud.cs` 使用 `BossGame Canvas/HUD` 與 `Arena Gate Prompt`，D 改名時需同步調整。點房裡的按鈕（射擊、充能）時，房間元件在 B 的武器讀取左鍵前呼叫 `Player/Attack.Reset()`，避免按鈕也觸發攻擊，沒有改共用按鍵；只在攻擊鍵是這一下才按下去時（`WasPressedThisFrame`）才清，手把 R1／鍵盤 Enter 早就按著在拉弓時不清（不然箭會被提早放掉）。房內右門的字在 LateUpdate 更新成 THE ARMORY，驗證要等該格畫完。按鈕位置（右上角錨點）：射擊 (-252, -77)、充能 (-252, -139)，都是 244×52；右上角的暫停圖章在 x -110～-34，不會疊到
+- 砲台圖：使用者 12-15 用 ChatGPT 生的（「下載」的 `ChatGPT Image Dec 15, 2026, 03_52_50 PM.png`，1374×1145，真的透明、亮度 85.3，跟主角差不多）。Claude 清掉透明度 < 32 的雜點、裁切、2×2 平均縮成一半（先乘透明度再平均）→ `Resources/PracticeTurret.png`（632×568；原圖砲台約 1120 像素高，遊戲裡 1080p 只有約 135 像素，縮一半邊緣比較不會閃）
+  - 量的位置（新圖像素、左上原點）：尖頂 y 3、底座底 y 562、底座中間 x 255、砲口中心 (624, 198)，寫在 `PracticeTurret` 最上面的常數，**換圖要重量**。遊戲裡含尖頂高 1.7 單位、顏色乘 0.88（被打時閃回原色）
+  - 疊圖預覽（背景 `UI/Art/HandPainted/ArmoryCorridor.png` 翻面、乘 (.48, .59, .64)，鏡頭 orthographic size 6.8）確認過大小跟主角差不多、在偏藍的石牆上看得清楚
+  - Claude 原本請 Codex 畫（提示詞在 `codex-art/_prompt_turret.txt`），但 Codex 回報額度到上限（16:00 恢復），沒畫成、沒用掉額度；之後使用者自己傳了這張圖
+- **Codex 審查 7 項（中 4、低 3），採用 4、不採用 3**，改完命令列編譯 0 錯誤（警告還是那 25 個，都在 B、C、D 的檔案），沒有送第二輪：
+  - 採用（中）：玩家在開火前一刻穿過砲台，預警的光亮在舊的那邊、子彈從另一邊出來 → 轉向中先不開火、轉好後從頭預警
+  - 採用（中）：按著手把 R1／鍵盤 Enter 拉弓時用滑鼠點房裡的按鈕，`Attack.Reset()` 會把弓提早放掉 → 只在攻擊鍵是這一下才按下去時才清
+  - 採用（中）：彈回去的黃彈穿過砲台和牆 → 在 A 的砲台這邊收掉（Codex 建議改 C 的 `BossBullet`，沒改）
+  - 採用（低）：開火那一格掉幀很嚴重時閃光整個看不到 → 計時先往前推再開火
+  - 不採用（中）：觸控螢幕點按鈕會順便揮刀。這是 PC 遊戲（滑鼠鍵盤、手把），D 的選單也沒處理觸控
+  - 不採用（低）：施放大招中（大招條已經扣成 0）充能按鈕看起來可以按，按了沒反應。不會出錯，施放完再按就好；要準確判斷得讀 B 的打刀、大劍內部狀態
+  - 不採用（低，**C 的檔案，沒改**）：`BossBullet.lastFireTime`（避免三連發爆音的計時）是 static，Domain Reload 關著時會留到下一次 Play，新的一次 Play 前 N 秒（N＝上一次最後開火的秒數）**子彈發射音都不會響**。正式 Boss 戰也一樣，只在編輯器（出 Build 不會）。要修是在 `BossBullet.cs` 加 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` 把它設回 -100，要先問 C
+- （舊的）木樁圖為內建 imagegen 一次生成，透明原圖在 `Assets/_Game/Player/Resources/PracticeDummy.png`，**12-15 下午起沒在用了**（Resources 裡的檔案一定會被打包進 Build），要不要刪等使用者決定。完整提示詞如下。
+  > 只畫一次。用途是原創 2D 橫向動作遊戲的單張透明去背 sprite。畫一尊古老練功木樁，單一物件，完全正面平視，整體直立，厚實的直木柱、較窄的圓木頭、短而粗的橫木雙臂、結實對稱的木架底座，底邊水平。用麻繩緊密纏繞軀幹，胸前有醒目的圓形稻草靶心，兩圈褪色象牙白與暗朱紅的同心圓，中間是大紅點。肩上綁兩條短暗紅破布，古銅色鐵箍、舊刀痕與琥珀木紋。輪廓簡潔，寬度是高度的約 70%，遊戲中縮到 150 像素仍然清楚。手繪歐洲中古奇幻，細膩不透明水粉筆觸，深褐色輪廓、左上暖金柔光，背光側暗而帶冷色，低飽和度，適合昏暗橄欖灰石拱廊。直幅，主體置中佔畫面高度 90%，全身完整，四周透明邊距。不畫背景、不畫地面與投影，無人物、無臉孔、無文字、無介面、無武器，真正透明背景。
+
 ### 測試工具（都在 `Player/`）
 - `Testing/TestShooter`（扇形彈幕：`bulletsPerShot` 3、`spreadAngle` 30、`fireInterval` 1）、`Testing/TestProjectile`（黃色可彈、紅色不可彈）。
 - `Testing/TestAHelper`：只在 Test_A 自動出現，左上角顯示血量、死亡 1.5 秒後自動重來、**按 T 重來**（12-03 從 R 改成 T：R 是大招鍵；重來時也會清掉大招條等 `GameEvents` 的快照）；**按 U：弓的大招條直接加滿**、左上角顯示大招條（12-03 加，Test_A 沒有 D 的 HUD）；**按 B 叫出 C 的 Boss**（11-17 加；**12-01 改成編輯器裡叫出 C 的正式 `Boss.prefab`（有動畫），位置 (5, -1.7)**，找不到才用紅色方塊＋C 的 `BossController`；會關掉射擊台；12-13 起也在地板兩端（x = ±10）加看不見的牆，Boss 才不會後跳、脫身到地板外面；左上角顯示 Boss 血量）；**按 2：Boss 直接扣到剩一半血進二階段**（12-01 加，測近戰新招用）；**按 3：Boss 馬上跳砍**（12-01 加，看新的跳砍動畫；呼叫 `BossController.ForceAttack`，進二階段的紅光演出中按沒反應）；**按 4／5／6：Boss 馬上突進斬／近身快斬／後跳**（12-03 舊招加回二階段時加的；二階段拿著劍時是新姿勢，一階段是舊圖）；**按 7／8／9：D 的上挑斬／拱門落劍／銀線**（12-03 加，呼叫 D 的 `PreviewRisingCut` 等，只在二階段 Boss 站著待機時有反應）；**按 1：Boss 馬上放雷射**（原本的狙擊，一、二階段都可以）、**按 G／H：Boss 馬上翻身倒射／炸地騰躍**（12-13 加，被逼到牆邊時的脫身招式；12-14 起二階段也有，二階段的 H＝裂地騰躍＋投技；12-14 下午起一階段的 H 也是裂地騰躍＋投技（裂隙短，手掌左右各 3 格）；進二階段的轉場中按沒反應，見隊友狀態 12-13、12-14 那三段）、**按 0：換難度** Easy → Normal → Hard → Hell（12-04 加，Test_A 沒有標題畫面；左上角顯示目前難度）；**按 I：無敵開關**（12-01 使用者說「很難測試」加的：不改 `PlayerHealth`，被打到照常判定，TestAHelper 發現少血就補滿、左上角顯示「被打到了 -25」，看得出有沒有躲掉）。**11-20 加「手把測試」**：左上角顯示 Unity 讀到的手把（型號、是不是被當成「一般搖桿」）、剛按的手把鍵（PS 名稱）、彈刀按鍵實際對應到哪些鍵；按 L1 時記錄彈刀有沒有收到。Console／`Logs/Editor.log` 都有「[手把測試]」開頭的紀錄，Claude 用 `Select-String '\[手把測試\]'` 讀，不用使用者描述。**△ 或鍵盤 Q：收起／拿出弓**（Test_A 的角色手上有弓，拿弓不能彈刀；要測彈刀先收起）。
@@ -617,6 +646,17 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 
 ## 待辦
 > **下次對話從這裡開始**（2026-12-10 交接給 Codex、12-13 Claude 接回來；接手的是 Codex 或 Claude 都先看這段）
+>
+> **最新現況（12-15 下午，Claude 接手 Codex 的練習室）**
+> - 使用者：「訓練台要加個按鍵可以一鍵充能，然後木樁改成砲台」→ 木樁換成砲台（使用者自己用 ChatGPT 生的圖）、加一鍵充能（U／L2／畫面按鈕）。內容見「玩家」一節的「走廊練習室」
+> - 命令列編譯 0 錯誤；Codex 審查 7 項，採用 4、不採用 3（見「走廊練習室」）。**使用者還沒在 Unity 試、還沒上傳**。Unity 15:52 剛好在 Claude 改到一半時編譯過一次（Console 有 `PracticeDummy could not be found` 的紅字），之後 Unity 自己重新編譯成功了、也匯入了砲台圖（16:04 產生 `PracticeTurret.png.meta`）；審查後的修改 Unity 還沒編譯
+> - 上傳時要勾：`Player/PracticeTurret.cs`＋`.meta`（從 `PracticeDummy.cs` 改名）、`Player/Resources/PracticeTurret.png`＋`.meta`、`Player/CorridorPracticeRoom.cs`、`Player/PracticeRoomHud.cs`、`TEAM_RULES.md`（手把配置補一句練習室的鍵）、`CLAUDE.md`，加上 Codex 上午的 `PlayerController.cs`、`CorridorPracticeRoom.cs.meta`、`PracticeRoomHud.cs.meta`、`Resources.meta`。舊的 `Resources/PracticeDummy.png`＋`.meta` 要不要刪，等使用者決定
+> - 群組要講：練習室多了 U／L2（一鍵充能），L2 原本沒人用；正式戰鬥沒變。跟 D 講：練習砲台借了 `BossBulletMoonfire.Break()`。跟 C 講（可選）：`BossBullet.lastFireTime` 在編輯器裡會讓下一次 Play 一開始沒有發射音（見「走廊練習室」的審查結果）
+>
+> **最新現況（12-15，Codex）**
+> - 左側練習室、木樁與可開關的零傷害黃紅彈已完成，詳見「走廊練習室」。使用者尚未回報親自試過最終版。未 Commit、未 Push。
+> - Codex 已用 Unity Main Play、實際滑鼠點 START FIRE 和模擬手把驗證。黃、紅彈各擊中一次，HP 都是 100，黃彈被打刀彈回，△ 可停射及再開，回走廊會清彈。打刀、大劍、弓實際打滿大招並按 R2，各造成 90 傷害。三次回走廊、換武器、暫停再繼續、從暫停回標題、重新進場後帶著練習累積的能量開戰歸零皆通過（Editor.log 最後一輪 `[RoomTest] PASS`）。沒有另測實體手把或出 Build。
+> - 前一輪入口檢查在 LateUpdate 前讀到 THE ARENA，改到影格結束讀取後是 THE ARMORY，畫面也已確認。已停止 Play 並移除所有臨時測試碼，`TestSceneBuilder.cs` 與測試前逐位元組相同。
 >
 > **最新現況（12-14 下午）**：
 > - 使用者接著要：「投技在版邊或平常都使得出來」「一階段也要是投技，只是裂隙的範圍變小」「摔到地上時角色會再多翻一次，不用」「摔到地板上後角色自己再爬起來，爬起來後 boss 才繼續攻擊」→ 做好、命令列編譯 0 錯誤、Codex 審查 7 項（採用 3、部分採用 1、不採用 3）。**使用者還沒試、還沒上傳**（6 個程式＋`Boss/PROMPTS.md`＋`CLAUDE.md`；沒有新檔）。內容、試法見隊友狀態最上面那段

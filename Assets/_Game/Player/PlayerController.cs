@@ -139,6 +139,9 @@ public class PlayerController : MonoBehaviour
         groundFilter.SetNormalAngle(45f, 135f);
     }
 
+    // 等走廊建立完，再讓玩家從左門進入練習室。
+    void Start() => CorridorPracticeRoom.TryAttach(this);
+
     void OnEnable()
     {
         if (disableImeWhilePlaying && Keyboard.current != null) Keyboard.current.SetIMEEnabled(false);
