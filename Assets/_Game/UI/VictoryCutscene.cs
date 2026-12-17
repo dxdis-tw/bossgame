@@ -3,94 +3,116 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>Plays the victory dance on the live arena floor using unscaled time.</summary>
+/// <summary>
+/// 勝利舞：Boss 倒下後，主角在場上照配樂的節拍一格一格擺出誇張的姿勢（用真實時間，不受暫停、慢動作影響）。
+/// 姿勢圖集 Cutscenes/VictoryPoses：8×5 格、每格 416×496，腳底中心在格子正中間、離格子底部 8 px，站姿身高 456 px。
+/// 第 0～15 格是 16 個定格姿勢，第 16～39 格是換姿勢之間的過渡幀（在拍點前一下子閃過，動作才不會直接跳過去）。
+/// 圖怎麼做的、怎麼重做：Art/Cutscenes~/VictoryPoses/README.md
+/// </summary>
 public sealed class VictoryCutscene : MonoBehaviour
 {
-    const int Columns = 12, Rows = 10;
-    const int FramesPerSecond = 60, PageCount = 6;
-    const int FramesPerPage = Columns * Rows;
-    const float Duration = PageCount * FramesPerPage / (float)FramesPerSecond;
+    const string AtlasPath = "Cutscenes/VictoryPoses";
+    const int Columns = 8, Rows = 5, PoseCount = Columns * Rows;
+    const int FirstTween = 16;
+    const float FootMarginPixels = 8f, StandingPixels = 456f;
+    // 配樂 Cutscenes/VictoryGroove.wav：140 BPM、12 秒＝7 小節（鼓點從音檔量出來的）
+    const float Beat = 60f / 140f;
+    const float Duration = 12f;
     const float PushInDuration = 1.12f, PullbackDuration = .96f;
-    static readonly int[] SourceAtTick = BuildDanceTiming();
+    // 換姿勢時的彈跳（先壓扁、再拉長一點、停住）、轉身、小跳
+    const float PopSquash = .09f, PopStretch = .07f, PopDecay = .07f, PopPeriod = .2f;
+    const float BeatBounce = .35f;
+    const float HopTime = .28f, HopHeight = .1f;
+    // 過渡幀比下一個定格姿勢早幾拍出現（0.25 拍 ≈ 0.11 秒；兩張的大動作是 0.3、0.15 拍）
+    const float TweenLead = .25f, TweenLeadFirst = .3f, TweenLeadSecond = .15f;
+
+    // 圖集裡的順序（Art/Cutscenes~/VictoryPoses 的 Codex 原圖 A1～A8、B1～B8）
+    enum Pose
+    {
+        HandsOnHips, Point, Flamingo, CrouchReach, Present, DoubleFlex, KneeSquat, LeanBack,
+        Groove, HandsOnHead, BowLegged, ArmsSpread, DanglingBow, WideSquat, Twist, TaDa,
+    }
+
+    readonly struct Step
+    {
+        public readonly float beat;
+        public readonly int frame;
+        public readonly bool mirror, hop, tween;
+        Step(float beat, int frame, bool mirror, bool hop, bool tween)
+        {
+            this.beat = beat; this.frame = frame; this.mirror = mirror; this.hop = hop; this.tween = tween;
+        }
+        // 定格姿勢：落在拍點上，換上去時會彈一下
+        public static Step Key(float beat, Pose pose, bool mirror = false, bool hop = false) => new(beat, (int)pose, mirror, hop, false);
+        // 過渡幀 I01～I24（圖已經畫好左右方向；mirror 只在拿同一張當「往回擺」時用）
+        public static Step Tween(float beat, int number, bool mirror = false) => new(beat, FirstTween + number - 1, mirror, false, true);
+    }
+
+    // 舞步：第幾拍換成哪個姿勢。mirror＝左右相反，hop＝換姿勢時小跳一下。
+    // 第 0 小節鏡頭還在推近，先插腰跟著拍子點頭；最後在 10.93 秒的大重音張開雙臂，一路停到鏡頭拉回。
+    // 每個定格姿勢前面有一張過渡幀（第一個和最後一個大動作各兩張），數字是過渡幀的編號 I01～I24。
+    // 12-17 使用者：拿掉蹲、彎腰類的姿勢（往前彎腰、蹲手放膝蓋、外八蹲、彎腰垂手、大蹲、扭身）和它們前後的過渡幀，
+    // 空出來的拍子由前一個姿勢多停。圖都還在圖集裡（Pose 的順序沒變），要加回來只改下面這張表。
+    // 過渡幀是照「前一個 → 下一個」畫的，前一個被拿掉時：還算順的照用（I06、I20），
+    // 半蹲的 I12（原本從蹲接往後仰）不用；最後的大動作只留 I24（I23 還是彎腰）。tween 0＝不放過渡幀。
+    // 12-17 使用者：握拳擺臂停太久（原本第 17～22 拍都是它）→ 第 18、19 拍再左右擺一次（往回擺用 I15 翻過來），
+    // 第 20、21 拍左右各指一次（呼應開場，I02、I03）。
+    static readonly Step[] Dance = BuildDance();
+
+    static Step[] BuildDance()
+    {
+        var steps = new List<Step> { Step.Key(0, Pose.HandsOnHips) };
+        void Hit(float beat, Pose pose, int tween, bool mirror = false, bool hop = false, bool tweenMirror = false)
+        {
+            if (tween > 0) steps.Add(Step.Tween(beat - TweenLead, tween, tweenMirror));
+            steps.Add(Step.Key(beat, pose, mirror, hop));
+        }
+        void Hit2(float beat, Pose pose, int firstTween, int secondTween, bool hop = false)
+        {
+            steps.Add(Step.Tween(beat - TweenLeadFirst, firstTween));
+            steps.Add(Step.Tween(beat - TweenLeadSecond, secondTween));
+            steps.Add(Step.Key(beat, pose, false, hop));
+        }
+        Hit2(4, Pose.Point, 1, 2); Hit(5, Pose.Point, 3, mirror: true); Hit(6, Pose.Flamingo, 4, hop: true);
+        Hit(8, Pose.Present, 6); Hit(9, Pose.Present, 7, mirror: true); Hit(10, Pose.DoubleFlex, 8); Hit(11, Pose.HandsOnHead, 9);
+        Hit(14, Pose.LeanBack, 0); Hit(15, Pose.LeanBack, 13, mirror: true);
+        Hit(16, Pose.Groove, 14); Hit(17, Pose.Groove, 15, mirror: true);
+        Hit(18, Pose.Groove, 15, tweenMirror: true); Hit(19, Pose.Groove, 15, mirror: true);
+        Hit(20, Pose.Point, 2); Hit(21, Pose.Point, 3, mirror: true);
+        Hit(22, Pose.Flamingo, 20, mirror: true, hop: true); Hit(23, Pose.TaDa, 21);
+        Hit(25.5f, Pose.ArmsSpread, 24, hop: true);
+        return steps.ToArray();
+    }
+
     readonly List<Renderer> hidden = new List<Renderer>();
-    Sprite[] frames;
+    Sprite[] poses;
     SpriteRenderer dancer;
-    VictoryDanceInsert cutaways;
+    Transform body;
     Camera shot;
     CameraShake shake;
     Vector3 originalCamera, closeCamera, startFeet, floorFeet;
-    float originalSize, closeSize;
+    float originalSize, closeSize, height;
     double startTime;
+    bool synced;
     Text hint;
     AudioSource music;
     public bool IsFinished { get; private set; }
 
-    static int[] BuildDanceTiming()
-    {
-        // Inclusive source cel numbers, counted across the six atlases in reading order.
-        Vector2Int[] cuts =
-        {
-            new(43, 45), new(58, 64), new(100, 103), new(149, 153),
-            new(170, 175), new(191, 194), new(216, 220), new(238, 242),
-            new(249, 252), new(267, 268), new(294, 296), new(307, 317),
-            new(328, 331), new(369, 374), new(416, 418), new(431, 435),
-            new(442, 445), new(473, 474), new(489, 494), new(504, 508),
-            new(517, 519), new(534, 539), new(549, 551), new(557, 558),
-            new(575, 583), new(589, 598), new(617, 622), new(637, 640),
-            new(644, 646), new(660, 662), new(675, 679),
-        };
-        var timing = new int[PageCount * FramesPerPage];
-        for (int tick = 0; tick < timing.Length; tick++) timing[tick] = tick;
-
-        // Spread each removed span across its nearby clean drawings. The endpoints stay on beat.
-        const int margin = 8;
-        for (int i = 0; i < cuts.Length; i++)
-        {
-            int first = cuts[i].x;
-            int last = cuts[i].y;
-            int start = Mathf.Max(0, first - margin);
-            int end = Mathf.Min(timing.Length - 1, last + margin);
-            if (i > 0) start = Mathf.Max(start, (cuts[i - 1].y + first) / 2 + 1);
-            if (i + 1 < cuts.Length) end = Mathf.Min(end, (last + cuts[i + 1].x) / 2);
-
-            int removed = last - first + 1;
-            int span = end - start;
-            for (int tick = start; tick <= end; tick++)
-            {
-                int source = start + ((tick - start) * (span - removed) + span / 2) / span;
-                timing[tick] = source < first ? source : source + removed;
-            }
-        }
-        return timing;
-    }
-
-    // Begin loading all pages during the boss death animation so no frame boundary waits for disk.
-    public static ResourceRequest[] LoadAtlases()
-    {
-        var pages = new ResourceRequest[PageCount + VictoryDanceInsert.PaintingCount];
-        for (int i = 0; i < PageCount; i++)
-        {
-            string suffix = i == 0 ? "" : (i + 1).ToString();
-            pages[i] = Resources.LoadAsync<Texture2D>("Cutscenes/WandererVictory" + suffix);
-        }
-        VictoryDanceInsert.RequestPaintings(pages, PageCount);
-        return pages;
-    }
+    // Boss 倒地時就開始讀圖，開始跳舞時不用等硬碟
+    public static ResourceRequest[] LoadAtlases() => new[] { Resources.LoadAsync<Texture2D>(AtlasPath) };
 
     public static VictoryCutscene Play(GameObject stage, Font font, ResourceRequest[] pages)
     {
         var actor = stage != null ? stage.GetComponentInChildren<PlayerAnimator>() : null;
         var camera = Camera.main;
         if (actor == null || actor.visual == null || camera == null || !camera.orthographic) return null;
-        if (pages == null || pages.Length < PageCount) return null;
-        for (int i = 0; i < PageCount; i++)
-            if (!(pages[i]?.asset is Texture2D)) return null;
+        if (pages == null || pages.Length < 1 || !(pages[0]?.asset is Texture2D atlas)) return null;
         var take = new GameObject("Victory Cutscene").AddComponent<VictoryCutscene>();
-        take.Begin(actor, camera, pages, font);
+        take.Begin(actor, camera, atlas, font);
         return take;
     }
 
-    void Begin(PlayerAnimator actor, Camera camera, ResourceRequest[] pages, Font font)
+    void Begin(PlayerAnimator actor, Camera camera, Texture2D atlas, Font font)
     {
         shot = camera;
         shake = shot.GetComponent<CameraShake>();
@@ -100,10 +122,10 @@ public sealed class VictoryCutscene : MonoBehaviour
         originalSize = shot.orthographicSize;
 
         var source = actor.visual;
-        var body = actor.GetComponent<Collider2D>();
-        startFeet = new Vector3(actor.transform.position.x, body != null ? body.bounds.min.y : source.bounds.min.y, source.transform.position.z);
+        var collider = actor.GetComponent<Collider2D>();
+        startFeet = new Vector3(actor.transform.position.x, collider != null ? collider.bounds.min.y : source.bounds.min.y, source.transform.position.z);
         floorFeet = startFeet;
-        // An arrow can win mid-jump. Land the dancer on the nearest solid surface.
+        // 弓箭可能在跳起來時打倒 Boss：讓主角落到最近的地面上再跳
         foreach (var hit in Physics2D.RaycastAll(startFeet + Vector3.up * .08f, Vector2.down, originalSize * 2f))
         {
             if (hit.collider.isTrigger || hit.normal.y < .65f || hit.collider.transform.IsChildOf(actor.transform)) continue;
@@ -111,9 +133,9 @@ public sealed class VictoryCutscene : MonoBehaviour
             floorFeet.y = hit.point.y;
             break;
         }
-        float height = actor.idleSprite != null ? actor.idleSprite.bounds.size.y * Mathf.Abs(actor.transform.lossyScale.y) : source.bounds.size.y;
+        height = actor.idleSprite != null ? actor.idleSprite.bounds.size.y * Mathf.Abs(actor.transform.lossyScale.y) : source.bounds.size.y;
         height = Mathf.Max(.1f, height);
-        // Frame a standing dancer at roughly 28% of the screen height, feet near the lower third.
+        // 站著的主角約佔畫面高度 28%，腳在畫面下方三分之一附近
         closeSize = Mathf.Min(originalSize, height * 1.8f);
         float margin = (originalSize - closeSize) * shot.aspect;
         closeCamera = new Vector3(Mathf.Clamp(floorFeet.x, originalCamera.x - margin, originalCamera.x + margin),
@@ -125,25 +147,24 @@ public sealed class VictoryCutscene : MonoBehaviour
             hidden.Add(item);
             item.forceRenderingOff = true;
         }
-        dancer = gameObject.AddComponent<SpriteRenderer>();
+        // 縮放、小跳都以腳底為中心，所以另外放一個子物件
+        body = new GameObject("Dancer").transform;
+        body.SetParent(transform, false);
+        dancer = body.gameObject.AddComponent<SpriteRenderer>();
         dancer.sharedMaterial = source.sharedMaterial;
         dancer.sortingLayerID = source.sortingLayerID;
         dancer.sortingOrder = source.sortingOrder;
-        // Common foot pivot and drawing scale keep weight shifts and bent knees intact.
-        frames = new Sprite[PageCount * FramesPerPage];
-        var pivot = new Vector2(.5f, 8f / 352f);
-        foreach (int sourceFrame in SourceAtTick)
+        // 每格同一個腳底 pivot、同一個比例：站姿 456 px＝主角站立圖的高度
+        int w = atlas.width / Columns, h = atlas.height / Rows;
+        var pivot = new Vector2(.5f, FootMarginPixels / h);
+        float pixelsPerUnit = StandingPixels / height;
+        poses = new Sprite[PoseCount];
+        for (int i = 0; i < PoseCount; i++)
         {
-            if (frames[sourceFrame] != null) continue;
-            var atlas = (Texture2D)pages[sourceFrame / FramesPerPage].asset;
-            int cell = sourceFrame % FramesPerPage;
-            int w = atlas.width / Columns, h = atlas.height / Rows;
-            float pixelsPerUnit = h * (326f / 352f) / height;
-            var rect = new Rect(cell % Columns * w, (Rows - 1 - cell / Columns) * h, w, h);
-            frames[sourceFrame] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            var rect = new Rect(i % Columns * w, (Rows - 1 - i / Columns) * h, w, h);
+            poses[i] = Sprite.Create(atlas, rect, pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
-        dancer.sprite = frames[0];
-        cutaways = VictoryDanceInsert.Create(transform, dancer, pages, PageCount);
+        dancer.sprite = poses[Dance[0].frame];
         transform.position = startFeet;
         BuildHint(font);
         var beat = Resources.Load<AudioClip>("Cutscenes/VictoryGroove");
@@ -187,24 +208,60 @@ public sealed class VictoryCutscene : MonoBehaviour
     void LateUpdate()
     {
         if (IsFinished) return;
+        SyncToMusic();
         float t = (float)(Time.unscaledTimeAsDouble - startTime);
         if (shot == null || t >= Duration || (t >= .4f && SkipPressed())) { Finish(); return; }
         Sample(t);
     }
 
+    // 開始那一格要讀配樂、做 40 張圖，音樂比計時晚一點才出聲。
+    // 音樂真的開始播之後，照它播到哪裡把計時對齊一次，換姿勢才會準準落在鼓點上。
+    void SyncToMusic()
+    {
+        if (synced || music == null || music.clip == null) return;
+        if ((float)(Time.unscaledTimeAsDouble - startTime) > 1f) { synced = true; return; }
+        if (!music.isPlaying || music.timeSamples <= 0) return;
+        startTime = Time.unscaledTimeAsDouble - (double)music.timeSamples / music.clip.frequency;
+        synced = true;
+    }
+
     void Sample(float t)
     {
-        int tick = Mathf.Clamp((int)(t * FramesPerSecond), 0, SourceAtTick.Length - 1);
-        dancer.sprite = frames[SourceAtTick[tick]];
+        float beats = t / Beat;
+        int index = 0;
+        while (index + 1 < Dance.Length && Dance[index + 1].beat <= beats) index++;
+        var step = Dance[index];
+        float sincePose = (beats - step.beat) * Beat;
+        float sinceBeat = (beats - Mathf.Floor(beats)) * Beat;
+
+        dancer.sprite = poses[step.frame];
+        dancer.flipX = step.mirror;
+        // 定格姿勢落下那一下彈最大；停著時每拍輕輕點一下；過渡幀是動作途中，完全不壓扁
+        float pop = Spring(sincePose);
+        float bounce = BeatBounce * Spring(sinceBeat);
+        float k = step.tween ? 0f : Mathf.Abs(pop) >= Mathf.Abs(bounce) ? pop : bounce;
+        float sx = 1f + PopStretch * k, sy = 1f - PopSquash * k;
+        float lift = 0f;
+        if (step.hop && sincePose < HopTime)
+        {
+            float u = sincePose / HopTime;
+            lift = HopHeight * height * 4f * u * (1f - u);
+        }
+        body.localScale = new Vector3(sx, sy, 1f);
+        body.localPosition = new Vector3(0f, lift, 0f);
+
         transform.position = Vector3.Lerp(startFeet, floorFeet, Mathf.SmoothStep(0, 1, t / .45f));
         float zoom = Mathf.SmoothStep(0, 1, t / PushInDuration) * (1f - Mathf.SmoothStep(0, 1, (t - (Duration - PullbackDuration)) / PullbackDuration));
         shot.orthographicSize = Mathf.Lerp(originalSize, closeSize, zoom);
         shot.transform.position = Vector3.Lerp(originalCamera, closeCamera, zoom);
-        if (cutaways != null) cutaways.Sample(shot, t);
         var tint = hint.color;
         tint.a = .78f * Mathf.Clamp01((t - .85f) / .35f);
         hint.color = tint;
     }
+
+    // 1 → 很快晃回 0（壓扁 → 拉長一點 → 停住）
+    static float Spring(float seconds) =>
+        seconds < 0f ? 0f : Mathf.Exp(-seconds / PopDecay) * Mathf.Cos(2f * Mathf.PI * seconds / PopPeriod);
 
     static bool SkipPressed()
     {
@@ -231,10 +288,9 @@ public sealed class VictoryCutscene : MonoBehaviour
         if (shake != null) shake.enabled = true;
         foreach (var item in hidden) if (item != null) item.forceRenderingOff = false;
         if (dancer != null) dancer.enabled = false;
-        if (cutaways != null) cutaways.gameObject.SetActive(false);
         if (hint != null) hint.enabled = false;
         if (music != null) music.Stop();
-        if (frames != null) foreach (var frame in frames) if (frame != null) Destroy(frame);
+        if (poses != null) foreach (var pose in poses) if (pose != null) Destroy(pose);
     }
 
     void OnDestroy() => Restore();

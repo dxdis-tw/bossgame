@@ -1,0 +1,20 @@
+$imagegen Image 1 shows the heroine of my 2D game (two frames of her painted animation). Image 3 is the first sheet of 8 dance frames you already drew of her for the same victory dance. Image 2 is a pose guide: 8 simple grey mannequins in a grid of 2 rows x 4 columns. In image 2 the ORANGE limbs are her RIGHT arm and RIGHT leg and the BLUE limbs are her LEFT arm and LEFT leg (she faces the camera, so her right side is on the viewer's left). Draw 8 NEW full-body frames of this exact same heroine striking the 8 poses of image 2, in the same order and at the same places in the grid. It is a theatrical, flamboyant, slightly comical victory dance: every frame is a sharp, held, exaggerated strike-a-pose moment, with a confident, playful expression.
+
+Keep EXACTLY the same character design, art style, body size and position in the cell as image 3 (and image 1): a young woman with the grey-brown hood up, dark brown wavy hair and a long thick braid hanging over her right shoulder, a rust-red scarf around the neck, a long tattered grey-brown cloak fastened with a round brass clasp, a beige linen tunic with layered leather belts and a brass buckle, baggy dark-brown trousers, cloth-wrapped forearms, tall laced brown leather boots. Same realistic proportions (about 7 heads tall), the same painterly look, muted earthy colours, line weight and level of detail. Seen from the front or a slight three-quarter front view.
+
+Image 2 is only a pose reference: do NOT draw the mannequins, the numbers, the borders, the dashed lines or the ground lines.
+
+1. GROOVE: standing with the hips swaying toward the viewer's left and the head tilted toward the viewer's right, her right fist raised up beside her head with the elbow pointing down, her left hand in front of her belly, legs straight and close together, looking toward the viewer's right.
+2. HANDS ON HEAD: standing straight facing the camera, both hands placed on top of the hood, elbows pointing far out to the sides, feet a little apart.
+3. BOW-LEGGED: knees bent and bowed far outward, elbows lifted out to the sides at shoulder height with the forearms hanging straight down and the hands loose like a puppet, facing the camera.
+4. ARMS SPREAD: a wide stance with the knees bent, both arms spread wide out to the sides just below shoulder height with open hands, chest out, chin up, triumphant.
+5. DANGLING BOW: bent forward at the waist toward the camera, knees bent and apart, both arms hanging straight down between the knees with the wrists crossed, head low but the face still looking at the camera.
+6. WIDE SQUAT: a very wide and deep squat with the boots far apart and the knees pointing out to the sides, thighs almost horizontal, both hands pressed on the inner thighs, back upright, facing the camera.
+7. TWIST: knees bent, the upper body bent forward and twisted toward the viewer's left, her right arm flung out back toward the viewer's left, her left arm bent across her chest, looking toward the viewer's left.
+8. TA-DA: standing tall with the knees together and the boots apart, both elbows down at the sides and both forearms raised so the open palms face the camera beside the shoulders.
+
+VERY IMPORTANT: draw NO weapon, NO effects, NO glow, NO dust, NO motion lines and NO shadow. One character per cell, each one centred in its cell, not overlapping, with a margin around her: nothing touches the cell edges. The boots of every frame stand on the same invisible floor line near the bottom of its row, at the same height as in image 3.
+
+Landscape 1536x1024 canvas. Genuinely transparent background (real alpha PNG), no ground line, no shadow, no text, no labels, no frame numbers, no borders.
+
+Generate the image only once; do not make a second attempt. Do not create or edit any files yourself; just report where the generated image was saved.
