@@ -647,10 +647,20 @@ Player（scale 1；Rigidbody2D、BoxCollider2D 0.8×1.2、PlayerController/Dash/
 ## 待辦
 > **下次對話從這裡開始**（2026-12-10 交接給 Codex、12-13 Claude 接回來；接手的是 Codex 或 Claude 都先看這段）
 >
+> **12-15 晚上接手｜Test_A 的場地與手動出招**
+> - 依使用者截圖停用 Test_A 的 Shooter 與 TestTargetDummy，連同碰撞、射擊和靶子文字一起關閉。已核對兩個場景物件為停用，尚未重新試玩。
+> - Test_A 的 Main Camera 已掛 D 的 SoundManager，沿用正式 Boss 攻擊音效。Unity Play Mode 已驗證 B 叫出 Boss 後按 3，蓄力和開火依序請求並載入 sfx_laser_charge、sfx_laser_fire。尚未由使用者試聽。
+> - **12-15 晚上 Claude：Test_A 接上 Main 的音樂和鏡頭震動**（使用者「把test A接上main裡有的音效與音樂等」）。音效本來就走攝影機上的 SoundManager（彈刀、受傷、打中 Boss、Boss 招式、武器、雷射）。音樂：SoundManager 沒有 GameFlowController 不會換曲，`TestAHelper` 自己播（沒叫 Boss＝`bgm_menu`、Boss 出生發 `BossPhaseChanged(1)`＝`bgm_battle`、進二階段＝`bgm_battle2`、Boss 倒下／玩家死＝音樂淡掉＋勝利／失敗音效），兩個音源交叉淡化 0.8 秒（照 SoundManager）、音量吃遊戲設定的音樂／音效音量；勝負音效掛在 TestAHelper 自己身上（自動重來刪掉攝影機時不會斷）。鏡頭震動：`TestAHelper` 在 Main Camera 沒有 `CameraShake` 時加上（Main 是 D 的 GameFlowController 加的）。**沒接的**：D 的 `HitFeedback`（頓幀、Boss 閃白、傷害數字、手把震動）要 GameFlowController 判斷「戰鬥中」才作用；二階段拔劍時音樂壓低一下（`SoundManager.DuckForSwordDraw`，只在 GameFlow 的戰鬥狀態有效）；勝利舞。只改 `Player/Testing/TestAHelper.cs`。命令列編譯 0 錯誤；Codex 額度用完（12-16 03:04 恢復）沒審查。使用者還沒試、還沒上傳
+> - Play 時載入 Main 的 BattleArcade 背景和石台。B 叫出 C 的 Boss，預設原地面向玩家；M 切換自動出招，T 重來會恢復手動。沿用 Claude 留下的 TestAArena 和 Boss 待機支援。
+> - 左上角依階段列出招式。上排和右側數字鍵盤都可用。一階段 1～6 是攻擊，7 或 P 進入含月光大斬的轉場。二階段 1～9 直接按，第 10～14 招先按 0 再按個位數，依序為開場兩刀、上挑斬、拱門落劍、銀線、殘影追斬。等當前招式收完再選下一招。
+> - 靶子的大招累積數字改放右上角，避免蓋住左上的按鍵。走廊練習砲台與 U／L2 一鍵充能已包含在 cf394f1。
+> - 驗證：在 Unity 的 Game 視窗看到手繪拱廊、石台和一階段第 5 招。另在暫存副本用 Unity Play Mode 走實際鍵盤處理，確認 B 叫出後 4 秒內位置不變、一階段 6 招加轉場與二階段 14 招全部進入對應狀態且各自回到待機。最終 C# 編譯 0 錯誤。使用者尚未回報完整試玩結果。
+>
 > **最新現況（12-15 下午，Claude 接手 Codex 的練習室）**
 > - 使用者：「訓練台要加個按鍵可以一鍵充能，然後木樁改成砲台」→ 木樁換成砲台（使用者自己用 ChatGPT 生的圖）、加一鍵充能（U／L2／畫面按鈕）。內容見「玩家」一節的「走廊練習室」
 > - 命令列編譯 0 錯誤；Codex 審查 7 項，採用 4、不採用 3（見「走廊練習室」）。**使用者還沒在 Unity 試、還沒上傳**。Unity 15:52 剛好在 Claude 改到一半時編譯過一次（Console 有 `PracticeDummy could not be found` 的紅字），之後 Unity 自己重新編譯成功了、也匯入了砲台圖（16:04 產生 `PracticeTurret.png.meta`）；審查後的修改 Unity 還沒編譯
-> - 上傳時要勾：`Player/PracticeTurret.cs`＋`.meta`（從 `PracticeDummy.cs` 改名）、`Player/Resources/PracticeTurret.png`＋`.meta`、`Player/CorridorPracticeRoom.cs`、`Player/PracticeRoomHud.cs`、`TEAM_RULES.md`（手把配置補一句練習室的鍵）、`CLAUDE.md`，加上 Codex 上午的 `PlayerController.cs`、`CorridorPracticeRoom.cs.meta`、`PracticeRoomHud.cs.meta`、`Resources.meta`。舊的 `Resources/PracticeDummy.png`＋`.meta` 要不要刪，等使用者決定
+> - **12-15 16:26 使用者自己 Commit＋Push 了**（`cf394f1`「新增訓練室」，14 個檔案；**舊木樁圖 `PracticeDummy.png`＋`.meta` 也一起傳上去了**，Claude 原本建議先不傳。要刪的話要再傳一筆刪除）。上傳前使用者有沒有在 Unity 試過，沒說
+> - （上傳前列的清單）上傳時要勾：`Player/PracticeTurret.cs`＋`.meta`（從 `PracticeDummy.cs` 改名）、`Player/Resources/PracticeTurret.png`＋`.meta`、`Player/CorridorPracticeRoom.cs`、`Player/PracticeRoomHud.cs`、`TEAM_RULES.md`（手把配置補一句練習室的鍵）、`CLAUDE.md`，加上 Codex 上午的 `PlayerController.cs`、`CorridorPracticeRoom.cs.meta`、`PracticeRoomHud.cs.meta`、`Resources.meta`。舊的 `Resources/PracticeDummy.png`＋`.meta` 要不要刪，等使用者決定
 > - 群組要講：練習室多了 U／L2（一鍵充能），L2 原本沒人用；正式戰鬥沒變。跟 D 講：練習砲台借了 `BossBulletMoonfire.Break()`。跟 C 講（可選）：`BossBullet.lastFireTime` 在編輯器裡會讓下一次 Play 一開始沒有發射音（見「走廊練習室」的審查結果）
 >
 > **最新現況（12-15，Codex）**
